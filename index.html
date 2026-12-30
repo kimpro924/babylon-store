@@ -2884,12 +2884,32 @@
 })();
 </script>
 <script>
-  /* PWA Service Worker 등록 (앱 셸만 캐시, API는 네트워크 직통) */
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').catch(function () {});
+  /* PWA Service Worker 등록 — 열 때마다 최신본 확인(HTTP 캐시 우회) + 새 SW 적용 시 1회 자동 리로드 */
+  (function () {
+    if (!('serviceWorker' in navigator)) return;
+    var swReg = null;
+    window.__swReloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (window.__swReloading) return;
+      window.__swReloading = true;
+      window.location.reload();
     });
-  }
+    function checkSwUpdate() {
+      if (!swReg) return;
+      try { swReg.update().catch(function () {}); } catch (e) {}
+    }
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then(function (reg) {
+          swReg = reg;
+          checkSwUpdate();
+        })
+        .catch(function () {});
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) checkSwUpdate();
+    });
+  })();
 </script>
 </body>
 </html>
