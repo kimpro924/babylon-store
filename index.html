@@ -269,6 +269,30 @@
   .m-save { border: 0; background: #2e7bf6; color: #ffffff; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 800; }
   .m-save:disabled { opacity: .55; }
 
+
+  /* ───────── 메뉴 관리 모달 (삭제·단가 수정) ───────── */
+  #manageModal { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: #ffffff; z-index: 45; display: flex; flex-direction: column; }
+  .mg-head { display: flex; align-items: center; gap: 4px; padding: 6px 10px 4px 6px; border-bottom: 1px solid #eceff3; flex: none; }
+  .mg-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 800; color: #111827; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mg-count { flex: none; font-size: 12px; font-weight: 800; color: #6b7280; background: #f1f3f5; border-radius: 10px; padding: 3px 9px; }
+  .mg-searchwrap { padding: 8px 12px 4px; flex: none; }
+  .mg-search { width: 100%; height: 42px; border: 1.5px solid #e5e7eb; border-radius: 12px; padding: 0 12px; font-size: 16px; outline: none; color: #111827; }
+  .mg-search:focus { border-color: #2e7bf6; }
+  .mg-search::placeholder { color: #9aa1ab; }
+  .mg-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 12px 16px; }
+  .mg-row { display: flex; align-items: center; gap: 5px; padding: 8px 0; border-bottom: 1px solid #f1f3f5; }
+  .mg-info { flex: 1; min-width: 0; }
+  .mg-name { font-size: 13.5px; font-weight: 800; color: #111827; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mg-cat { font-size: 11px; font-weight: 700; color: #9aa1ab; margin-top: 2px; padding-left: 20px; }
+  .mg-price { width: 78px; height: 36px; flex: none; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 0 6px; font-size: 15px; font-weight: 700; text-align: right; color: #111827; outline: none; }
+  .mg-price:focus { border-color: #2e7bf6; }
+  .mg-save { flex: none; border: 0; background: #2e7bf6; color: #ffffff; border-radius: 10px; padding: 0 9px; height: 36px; font-size: 12.5px; font-weight: 800; }
+  .mg-save:active { background: #1b5fd9; }
+  .mg-del { flex: none; border: 1px solid #f3c4c4; background: #ffffff; color: #b42318; border-radius: 10px; padding: 0 8px; height: 36px; font-size: 12.5px; font-weight: 800; }
+  .mg-del:active { background: #fdf2f2; }
+  .mg-hint { flex: none; padding: 9px 14px calc(9px + env(safe-area-inset-bottom)); border-top: 1px solid #eceff3; background: #fafbfc; font-size: 11px; color: #8b93a0; line-height: 1.5; font-weight: 600; }
+  .p-chip.p-manage { background: #fff4e5; color: #b45309; border: 1px dashed #f0c98a; }
+
   /* ───────── 토스트 / 로딩 ───────── */
   #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(10px); background: #111827; color: #ffffff;
     padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; z-index: 60; opacity: 0; pointer-events: none;
@@ -386,6 +410,20 @@
   </div>
 </div>
 
+<!-- ═══════════ 메뉴 관리 모달 (삭제·단가 수정) ═══════════ -->
+<div id="manageModal" class="hidden">
+  <div class="mg-head">
+    <button type="button" class="icon-btn" id="mmClose" aria-label="닫기">✕</button>
+    <strong class="mg-title" id="manageTitle">메뉴 관리</strong>
+    <span class="mg-count" id="manageCount"></span>
+  </div>
+  <div class="mg-searchwrap">
+    <input id="mmSearch" class="mg-search" type="search" placeholder="메뉴 검색" autocomplete="off" enterkeyhint="search">
+  </div>
+  <div class="mg-list" id="manageList"></div>
+  <div class="mg-hint">빨간 <b>삭제</b>는 목록에서만 숨겨요 (기존 주문 기록·합계는 그대로). 숨긴 품목은 <b>＋ 추가</b>에서 같은 이름으로 다시 넣으면 되살아나요.<br>※ 단가를 바꾸면 그 품목이 들어간 주문 금액도 새 단가로 다시 계산돼요.</div>
+</div>
+
 <div id="toast"></div>
 <div id="loading">불러오는 중…</div>
 
@@ -435,6 +473,7 @@
     current: null,
     picker: { open: false, group: '매점', cat: '전체', query: '' },
     menuForm: { open: false, group: '매점', cat: '기타', saving: false },
+    manage: { open: false, group: '매점', query: '', prices: {}, saving: false },
     sync: {},
     scrollY: 0,
     lastLoad: 0
@@ -481,10 +520,13 @@
 
   /* ════════════════ 메뉴·주문 도우미 ════════════════ */
   function buildMeta() {
+    // 숨긴 품목의 기존 주문도 원래 구분·카테고리로 보이도록 이전 항목은 남겨 둔다
+    var prev = S.meta || {};
     S.meta = {};
+    for (var k in prev) if (Object.prototype.hasOwnProperty.call(prev, k)) S.meta[k] = prev[k];
     for (var i = 0; i < S.menu.length; i++) {
       var m = S.menu[i];
-      if (!S.meta[m.name]) S.meta[m.name] = m;
+      S.meta[m.name] = m;
     }
   }
   function menuOf(name) { return S.meta[name] || null; }
@@ -1079,6 +1121,7 @@
   }
 
   function closeDetail() {
+    if (S.manage.open) { S.manage.open = false; $('manageModal').classList.add('hidden'); }
     if (S.picker.open) { S.picker.open = false; $('pickerModal').classList.add('hidden'); }
     S.current = null;
     $('detailScreen').classList.add('hidden');
@@ -1228,6 +1271,7 @@
       html += '<button type="button" class="p-chip' + (cats[c] === S.picker.cat ? ' on' : '') + '" data-pchip="' + esc(cats[c]) + '">' + esc(cats[c]) + '</button>';
     }
     html += '<button type="button" class="p-chip p-add" data-menu-add="1">＋ 추가</button>';
+    html += '<button type="button" class="p-chip p-manage" data-menu-manage="1">관리</button>';
     $('pChips').innerHTML = html;
     renderPickerGrid();
   }
@@ -1301,6 +1345,113 @@
       closeMenuForm();
       renderPicker();
       toast(name + ' 메뉴 추가 완료');
+    });
+  }
+
+  /* ════════════════ 메뉴 관리 (삭제·단가 수정) ════════════════ */
+  function openManage() {
+    if (!S.current) return;
+    S.manage.open = true;
+    S.manage.group = S.picker.group === '회사상품' ? '회사상품' : '매점';
+    S.manage.query = '';
+    S.manage.saving = false;
+    resetManagePrices();
+    $('manageTitle').textContent = '메뉴 관리 · ' + S.manage.group;
+    $('mmSearch').value = '';
+    $('mmSearch').setAttribute('placeholder', S.manage.group + ' 메뉴 검색');
+    $('manageModal').classList.remove('hidden');
+    try { history.pushState({ maejeom: 'manage' }, ''); } catch (e) {}
+    renderManage();
+  }
+
+  function closeManage() {
+    S.manage.open = false;
+    S.manage.saving = false;
+    $('manageModal').classList.add('hidden');
+  }
+
+  function resetManagePrices() {
+    S.manage.prices = {};
+    for (var i = 0; i < S.menu.length; i++) {
+      var m = S.menu[i];
+      if (m.group === S.manage.group) S.manage.prices[m.name] = String(m.price);
+    }
+  }
+
+  function manageMenuList() {
+    var q = String(S.manage.query || '').trim().toLowerCase();
+    return S.menu.filter(function (m) {
+      if (m.group !== S.manage.group) return false;
+      if (q && m.name.toLowerCase().indexOf(q) < 0 && String(m.cat || '').toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+
+  function renderManage() {
+    if (!S.manage.open) return;
+    var list = manageMenuList();
+    $('manageCount').textContent = list.length + '개';
+    if (!list.length) {
+      $('manageList').innerHTML = '<div class="empty">' + (S.manage.query ? '검색 결과가 없어요.' : '메뉴가 없어요.') + '</div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      var cat = m.cat || '기타';
+      var val = Object.prototype.hasOwnProperty.call(S.manage.prices, m.name) ? S.manage.prices[m.name] : String(m.price);
+      html += '<div class="mg-row">';
+      html += '<div class="mg-info">';
+      html += '<div class="mg-name"><span class="catdot ' + catClass(cat) + '">' + esc(cat.charAt(0)) + '</span>' + esc(m.name) + '</div>';
+      html += '<div class="mg-cat">' + esc(cat) + '</div>';
+      html += '</div>';
+      html += '<input class="mg-price" type="number" inputmode="numeric" min="0" step="100" value="' + esc(val) + '" data-mg-price="' + enc(m.name) + '" aria-label="' + esc(m.name) + ' 단가">';
+      html += '<button type="button" class="mg-save" data-mg-save="' + enc(m.name) + '">수정</button>';
+      html += '<button type="button" class="mg-del" data-mg-del="' + enc(m.name) + '">삭제</button>';
+      html += '</div>';
+    }
+    setHtmlKeepScroll($('manageList'), html);
+  }
+
+  /* 단가 수정 — 서버 updateMenuItem({ origName, price }) */
+  function saveMenuEdit(name) {
+    if (!S.manage.open || S.manage.saving || !name) return;
+    var raw = Object.prototype.hasOwnProperty.call(S.manage.prices, name) ? String(S.manage.prices[name] == null ? '' : S.manage.prices[name]).trim() : '';
+    raw = raw.replace(/,/g, '');
+    if (raw === '') { toast('단가를 입력해 주세요.'); return; }
+    var price = Number(raw);
+    if (!isFinite(price) || price < 0) { toast('단가는 0 이상의 숫자로 입력해 주세요.'); return; }
+    price = Math.round(price);
+    S.manage.saving = true;
+    api('updateMenuItem', { origName: name, price: price }, function (res) {
+      S.manage.saving = false;
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : '메뉴 수정에 실패했어요'); return; }
+      if (res.menu) S.menu = res.menu;
+      buildMeta();
+      S.manage.prices[name] = String(price);
+      renderManage();
+      if (S.picker.open) renderPickerGrid();
+      if (res.updated === false) { toast('바뀐 단가가 없어요'); return; }
+      toast(name + ' → ' + won(price) + ' 수정 완료');
+    });
+  }
+
+  /* 삭제(숨김) — 줄은 지우지 않고 사용='N' → 과거 주문·합계 유지 */
+  function removeMenuItem(name) {
+    if (!S.manage.open || S.manage.saving || !name) return;
+    var ok = false;
+    try { ok = window.confirm(name + '을(를) 목록에서 삭제(숨김)할까요?\n(기존 주문 기록·합계는 유지돼요)'); } catch (e) { ok = false; }
+    if (!ok) return;
+    S.manage.saving = true;
+    api('updateMenuItem', { origName: name, active: false }, function (res) {
+      S.manage.saving = false;
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : '메뉴 삭제에 실패했어요'); return; }
+      if (res.menu) S.menu = res.menu;
+      buildMeta();
+      if (Object.prototype.hasOwnProperty.call(S.manage.prices, name)) delete S.manage.prices[name];
+      renderManage();
+      if (S.picker.open) renderPicker();
+      toast(name + ' 숨김 완료');
     });
   }
 
@@ -1660,7 +1811,7 @@
   /* ════════════════ 이벤트 ════════════════ */
   function addFreeName() {
     var name = '';
-    try { name = window.prompt('명단에 없는 이름을 입력하세요 (예: 민정)') || ''; } catch (e) { name = ''; }
+    try { name = window.prompt('명단에 없는 이름을 입력하세요 (예: 태구)') || ''; } catch (e) { name = ''; }
     name = name.trim();
     if (!name) return;
     var i;
@@ -1691,6 +1842,15 @@
 
     el = t.closest('[data-menu-add]');
     if (el) { openMenuForm(); return; }
+
+    el = t.closest('[data-menu-manage]');
+    if (el) { openManage(); return; }
+
+    el = t.closest('[data-mg-save]');
+    if (el) { saveMenuEdit(dec(el.getAttribute('data-mg-save'))); return; }
+
+    el = t.closest('[data-mg-del]');
+    if (el) { removeMenuItem(dec(el.getAttribute('data-mg-del'))); return; }
 
     el = t.closest('[data-mcat]');
     if (el) { S.menuForm.cat = el.getAttribute('data-mcat') || '기타'; renderMenuCats(); return; }
@@ -1822,12 +1982,21 @@
     $('menuModal').addEventListener('click', function (ev) { if (ev.target === this) closeMenuForm(); });
     $('mName').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} saveMenuItem(); } });
     $('mPrice').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} saveMenuItem(); } });
+    $('mmClose').addEventListener('click', closeManage);
+    $('mmSearch').addEventListener('input', function () { S.manage.query = this.value || ''; renderManage(); });
+    $('manageList').addEventListener('input', function (ev) {
+      var mt = ev && ev.target;
+      if (!mt || !mt.getAttribute) return;
+      var mn = mt.getAttribute('data-mg-price');
+      if (mn != null) S.manage.prices[dec(mn)] = mt.value;
+    });
     $('dSettle').addEventListener('click', function () { if (S.current) toggleTargetSettle(S.current.key); });
     $('staffInput').addEventListener('change', function () { changeStaff(this.value); });
     document.addEventListener('click', onDocClick);
     if (typeof window !== 'undefined' && window.addEventListener) {
       window.addEventListener('popstate', function () {
-        if (S.menuForm.open) { closeMenuForm(); }
+        if (S.manage.open) { closeManage(); }
+        else if (S.menuForm.open) { closeMenuForm(); }
         else if (S.picker.open) { closePicker(); }
         else if (S.current) { closeDetail(); }
       });
@@ -1859,6 +2028,7 @@
       groupByTarget: groupByTarget, parseRoomKey: parseRoomKey, summaryHtml: summaryHtml, logHtml: logHtml,
       roomsHtml: roomsHtml, personsHtml: personsHtml, recentCardHtml: recentCardHtml, recentOrderList: recentOrderList, recentOrderListBy: recentOrderListBy, recentCounts: recentCounts, targetLabel: targetLabel, canonicalizeOrder: canonicalizeOrder, mergePeople: mergePeople, openDetail: openDetail, closeDetail: closeDetail,
       openPicker: openPicker, closePicker: closePicker, openMenuForm: openMenuForm, closeMenuForm: closeMenuForm, saveMenuItem: saveMenuItem, renderMenuCats: renderMenuCats, cancelOrder: cancelOrder, bumpItem: bumpItem, bumpDetailRow: bumpDetailRow,
+      openManage: openManage, closeManage: closeManage, saveMenuEdit: saveMenuEdit, removeMenuItem: removeMenuItem, renderManage: renderManage, manageMenuList: manageMenuList,
       renderDetailData: renderDetailData, renderPicker: renderPicker, renderPickerGrid: renderPickerGrid,
       toggleTargetSettle: toggleTargetSettle, toggleRowSettle: toggleRowSettle, changeStaff: changeStaff,
       reloadAll: reloadAll, toast: toast, dec: dec, enc: enc
