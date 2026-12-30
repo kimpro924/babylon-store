@@ -85,6 +85,9 @@
   .roomcard.has { background: #e8f2fe; border-color: #7fb3fb; }
   .rc-head { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
   .rc-no { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  /* v9: 전체룸 카드 왼쪽 방진행 방순(고유번호) 배지 */
+  .rc-seq { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 6px; background: #111827; color: #ffffff; font-size: 11px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; align-self: center; flex: none; }
+  .roomcard:not(.has) .rc-seq { background: #9aa1ab; }
   .rc-seat { font-size: 11.5px; font-weight: 700; color: #6b7280; }
   .rc-dup { font-size: 10px; font-weight: 800; color: #6d28d9; background: #ede9fe; border-radius: 6px; padding: 1px 4px; }
   .roomcard:not(.has) .rc-no { color: #9aa1ab; font-weight: 700; }
@@ -1594,7 +1597,9 @@
       var c = shown[i];
       var g2 = c.g;
       html += '<button type="button" class="roomcard' + (g2 ? ' has' : '') + '" data-room="' + enc(c.key) + '">';
-      html += '<div class="rc-head"><span class="rc-no">' + esc(c.roomNo || '?') + '</span>';
+      html += '<div class="rc-head">';
+      if (c.seq) html += '<span class="rc-seq">' + esc(c.seq) + '</span>';
+      html += '<span class="rc-no">' + esc(c.roomNo || '?') + '</span>';
       var dupM = String(c.key).match(/\((\d+)\)\s*$/);
       if (dupM) html += '<span class="rc-dup">회차' + esc(dupM[1]) + '</span>';
       if (c.seat) html += '<span class="rc-seat">' + esc(c.seat) + '</span>';
