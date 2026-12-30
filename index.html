@@ -147,6 +147,7 @@
   .cancel-row { border-color: #f6d5d5; background: #fffafa; }
   .cancel-badge { display: inline-block; font-size: 10.5px; color: #b42318; background: #fde8e8; border: 1px solid #f3c4c4; border-radius: 6px; padding: 1px 5px; font-weight: 800; margin-right: 5px; }
   .cancel-amt { color: #b42318; }
+  .cancel-by { display: inline-block; font-size: 10px; color: #334155; background: #eef2f7; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 5px; font-weight: 800; margin-right: 5px; vertical-align: 1px; white-space: nowrap; }
   .log-l3 { font-size: 11px; color: #8b93a0; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
   /* 경리요약 */
@@ -170,8 +171,8 @@
   .tempty { padding: 14px 12px; color: #9aa1ab; font-size: 12.5px; }
 
   /* ───────── v8: 경리요약 — 층별 수기 장부 ───────── */
-  .sumview-chips { display: flex; gap: 6px; margin-bottom: 8px; }
-  .sumview-chips .chip { flex: 1 1 0; text-align: center; padding: 8px 4px; border-radius: 11px; font-size: 13px; white-space: nowrap; }
+  .sumview-chips { display: flex; gap: 5px; margin-bottom: 8px; }
+  .sumview-chips .chip { flex: 1 1 0; min-width: 0; text-align: center; padding: 8px 2px; border-radius: 11px; font-size: 12.5px; white-space: nowrap; }
   .sumview-chips .chip.on { background: #111827; border-color: #111827; color: #ffffff; }
   .sumfilter { margin-bottom: 9px; }
   .lg-date { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 2px 7px; }
@@ -212,6 +213,11 @@
   .lg-etc-meta { font-size: 10.5px; font-weight: 800; color: #8b93a0; }
   .lg-etc .lg-track { width: 100%; }
   .lg-etc-none { padding: 11px 10px; font-size: 12px; color: #9aa1ab; font-weight: 700; }
+  /* ───────── v9: 방순 장부 (방진행 순번 오름차순) ───────── */
+  .lg-seqwrap { border: 1.5px solid #b9c2cf; border-radius: 11px; background: #cfd6e0; overflow: hidden; margin-bottom: 12px; }
+  .lg-seqgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 1px; background: #d5dbe3; }
+  .lg-seqgrid .lg-cell { width: auto; min-width: 0; border-right: 0; }
+  .lg-seqgrid .lg-cell:last-child { border-right: 0; }
 
   /* ───────── 방 상세 (전체 화면 오버레이) ───────── */
   #detailScreen { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: #ffffff; display: flex; flex-direction: column; z-index: 20; }
@@ -1731,7 +1737,7 @@
       var cl = cancels.slice();
       if (q) {
         cl = cl.filter(function (c) {
-          return (cancelTargetLabel(c) + ' ' + c.target + ' ' + c.item + ' ' + (c.staff || '')).toLowerCase().indexOf(q) >= 0;
+          return (cancelTargetLabel(c) + ' ' + c.target + ' ' + c.item + ' ' + (c.staff || '') + ' ' + (c.canceledBy || '')).toLowerCase().indexOf(q) >= 0;
         });
       }
       var csum = 0;
@@ -1748,7 +1754,7 @@
         ch += '<div class="log-main">';
         ch += '<div class="log-l1"><span class="log-target' + (cRoom ? '' : ' person') + '">' + esc(cancelTargetLabel(cc)) + '</span><span class="log-amt cancel-amt">' + won(cc.amount) + '</span></div>';
         ch += '<div class="log-l2"><span class="cancel-badge">취소됨</span>' + esc(cc.item) + ' × ' + (Number(cc.qty) || 0) + ' · ' + num(cc.price) + '원 · ' + esc(cancelPayLabel(cc.pay)) + '</div>';
-        ch += '<div class="log-l3">' + esc(cc.ts || '') + (cc.origDate ? ' · 원래 ' + esc(cc.origDate) : '') + (cc.staff ? ' · 담당 ' + esc(cc.staff) : '') + (cc.memo ? ' · ' + esc(cc.memo) : '') + '</div>';
+        ch += '<div class="log-l3">' + (cc.canceledBy ? '<span class="cancel-by">취소자: ' + esc(cc.canceledBy) + '</span>' : '') + esc(cc.ts || '') + (cc.origDate ? ' · 원래 ' + esc(cc.origDate) : '') + (cc.staff ? ' · 담당 ' + esc(cc.staff) : '') + (cc.memo ? ' · ' + esc(cc.memo) : '') + '</div>';
         ch += '</div></div>';
       }
       return ch + '</div>';
@@ -1856,7 +1862,7 @@
   function ledgerCellHtml(cell, isPerson) {
     var g = cell.g;
     var cls = 'lg-cell' + (!g ? ' none' : (g.allSettled ? ' done' : ''));
-    var h = '<div class="' + cls + '" ' + (isPerson ? 'data-person="' : 'data-room="') + enc(cell.key) + '" role="button" tabindex="0">';
+    var h = '<div class="' + cls + '"' + (cell.seq ? ' data-seq="' + esc(cell.seq) + '"' : '') + ' ' + (isPerson ? 'data-person="' : 'data-room="') + enc(cell.key) + '" role="button" tabindex="0">';
     h += '<div class="lg-cell-head">' + esc(cell.head) + (cell.dup ? '<span class="lg-dup">회차' + esc(cell.dup) + '</span>' : '') + '</div>';
     h += '<div class="lg-cell-items">';
     if (!g) {
@@ -1875,10 +1881,10 @@
     h += '</div>';
     return h;
   }
-  function floorLedgerHtml(filtered) {
+  /* v9: 방 칸 모델 — 방진행 진행 중인 방(S.rooms) + 주문은 있지만 방진행에 없는 방 */
+  function ledgerRoomCells(gr) {
     var f = S.summaryFilter || 'all';
-    var gr = ledgerGroups(filtered);
-    var seen = {}, cells = [], i, j;
+    var seen = {}, cells = [], i;
     for (i = 0; i < S.rooms.length; i++) {
       var rm = S.rooms[i];
       if (seen[rm.key]) continue;
@@ -1887,7 +1893,8 @@
       if (f !== 'all' && !hasG) continue;
       var pr = parseRoomKey(rm.key);
       var hd = ledgerRoomHead(rm.key);
-      cells.push({ key: rm.key, roomNo: pr.roomNo, seqNum: Number(pr.seq) || 0, head: hd.text, dup: hd.dup, g: hasG ? gr.map[rm.key] : null });
+      var sq = (rm.seq != null && String(rm.seq).trim() !== '') ? String(rm.seq).trim() : String(pr.seq || '').trim();
+      cells.push({ key: rm.key, roomNo: pr.roomNo, seq: sq, seqNum: Number(sq) || 0, head: hd.text, dup: hd.dup, g: hasG ? gr.map[rm.key] : null });
     }
     for (i = 0; i < gr.list.length; i++) {
       var g2 = gr.list[i];
@@ -1895,8 +1902,68 @@
       seen[g2.key] = 1;
       var p2 = parseRoomKey(g2.key);
       var h2 = ledgerRoomHead(g2.key);
-      cells.push({ key: g2.key, roomNo: p2.roomNo, seqNum: Number(p2.seq) || 0, head: h2.text, dup: h2.dup, g: g2 });
+      var sq2 = String(p2.seq || '').trim();
+      cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: h2.text, dup: h2.dup, g: g2 });
     }
+    return cells;
+  }
+  /* v9: 개인·외상 구역 (층별 장부 · 방순 장부 공통) */
+  function ledgerPersonsHtml(gr) {
+    var persons = [], i;
+    for (i = 0; i < gr.list.length; i++) if (!gr.list[i].isRoom) persons.push(gr.list[i]);
+    persons.sort(function (a, b) { return b.amount - a.amount; });
+    var pSum = 0;
+    for (i = 0; i < persons.length; i++) pSum += persons[i].amount;
+    var h = '<div class="lg-etc">';
+    h += '<div class="lg-etc-head"><span class="lg-etc-name">개인·외상</span><span class="lg-etc-meta">' + persons.length + '명 · ' + won(pSum) + '</span></div>';
+    if (!persons.length) {
+      h += '<div class="lg-etc-none">개인·외상 주문이 없어요.</div>';
+    } else {
+      h += '<div class="lg-track">';
+      for (i = 0; i < persons.length; i++) {
+        var gp = persons[i];
+        h += ledgerCellHtml({ key: gp.key, head: targetLabel(gp.sample), dup: '', g: gp }, true);
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  /* v9: 방순 장부 — 방진행 순번(방순) 오름차순 그대로, 카드 머리글 `순번 · 방번호 담당` (예: 3 · 409 W찰스) */
+  function seqHeadText(cell) {
+    return (cell.seq ? cell.seq + ' · ' : '') + cell.head;
+  }
+  function seqLedgerHtml(filtered) {
+    var f = S.summaryFilter || 'all';
+    var gr = ledgerGroups(filtered);
+    var cells = ledgerRoomCells(gr);
+    cells.sort(function (a, b) {
+      var sa = a.seqNum > 0 ? a.seqNum : 1e9;
+      var sb = b.seqNum > 0 ? b.seqNum : 1e9;
+      if (sa !== sb) return sa - sb;
+      var na = Number(a.roomNo) || 0, nb = Number(b.roomNo) || 0;
+      if (na !== nb) return na - nb;
+      return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0);
+    });
+    var h = '<div class="lg-date"><b>' + esc(summaryDateLabel()) + '</b><span>' + (f === 'unsettled' ? '방순 장부 · 미정산만' : (f === 'settled' ? '방순 장부 · 정산완료만' : '방순 장부')) + '</span></div>';
+    h += '<div class="lg-seqwrap">';
+    if (!cells.length) h += '<div class="lg-etc-none">표시할 방 주문이 없어요.</div>';
+    else {
+      h += '<div class="lg-seqgrid">';
+      for (var i = 0; i < cells.length; i++) {
+        h += ledgerCellHtml({ key: cells[i].key, head: seqHeadText(cells[i]), dup: cells[i].dup, g: cells[i].g, seq: cells[i].seq }, false);
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+    h += ledgerPersonsHtml(gr);
+    return h;
+  }
+  function floorLedgerHtml(filtered) {
+    var f = S.summaryFilter || 'all';
+    var gr = ledgerGroups(filtered);
+    var cells = ledgerRoomCells(gr);
+    var i, j;
     var floorMap = {}, floorKeys = [];
     for (i = 0; i < cells.length; i++) {
       var fl = ledgerFloorOf(cells[i].roomNo);
@@ -1931,24 +1998,7 @@
     }
     h += '</div>';
 
-    var persons = [];
-    for (i = 0; i < gr.list.length; i++) if (!gr.list[i].isRoom) persons.push(gr.list[i]);
-    persons.sort(function (a, b) { return b.amount - a.amount; });
-    var pSum = 0;
-    for (i = 0; i < persons.length; i++) pSum += persons[i].amount;
-    h += '<div class="lg-etc">';
-    h += '<div class="lg-etc-head"><span class="lg-etc-name">개인·외상</span><span class="lg-etc-meta">' + persons.length + '명 · ' + won(pSum) + '</span></div>';
-    if (!persons.length) {
-      h += '<div class="lg-etc-none">개인·외상 주문이 없어요.</div>';
-    } else {
-      h += '<div class="lg-track">';
-      for (i = 0; i < persons.length; i++) {
-        var gp = persons[i];
-        h += ledgerCellHtml({ key: gp.key, head: targetLabel(gp.sample), dup: '', g: gp }, true);
-      }
-      h += '</div>';
-    }
-    h += '</div>';
+    h += ledgerPersonsHtml(gr);
     return h;
   }
   function staffViewHtml(filtered) {
@@ -2015,7 +2065,7 @@
 
   function summaryHtml() {
     var all = workingOrders();
-    var view = (S.summaryView === 'staff' || S.summaryView === 'person') ? S.summaryView : 'floor';
+    var view = (S.summaryView === 'staff' || S.summaryView === 'person' || S.summaryView === 'seq') ? S.summaryView : 'floor';
     var filt = (S.summaryFilter === 'unsettled' || S.summaryFilter === 'settled') ? S.summaryFilter : 'all';
     var total = 0, roomTotal = 0, personTotal = 0, unsettledCnt = 0, unsettledAmt = 0;
     var i;
@@ -2029,6 +2079,7 @@
 
     var html = '<div class="sumview-chips">';
     html += '<button type="button" class="chip sumview' + (view === 'floor' ? ' on' : '') + '" data-sumview="floor">층별 장부</button>';
+    html += '<button type="button" class="chip sumview' + (view === 'seq' ? ' on' : '') + '" data-sumview="seq">방순 장부</button>';
     html += '<button type="button" class="chip sumview' + (view === 'staff' ? ' on' : '') + '" data-sumview="staff">담당별</button>';
     html += '<button type="button" class="chip sumview' + (view === 'person' ? ' on' : '') + '" data-sumview="person">개인·언니</button>';
     html += '</div>';
@@ -2055,6 +2106,7 @@
 
     if (view === 'staff') html += staffViewHtml(filtered);
     else if (view === 'person') html += personViewHtml(filtered);
+    else if (view === 'seq') html += seqLedgerHtml(filtered);
     else html += floorLedgerHtml(filtered);
 
     return html;
@@ -3089,6 +3141,7 @@
       S: S, renderMain: renderMain, applyBootstrap: applyBootstrap, buildCurrent: buildCurrent,
       groupByTarget: groupByTarget, parseRoomKey: parseRoomKey, summaryHtml: summaryHtml, logHtml: logHtml,
       ledgerGroups: ledgerGroups, ledgerFloorOf: ledgerFloorOf, ledgerRoomHead: ledgerRoomHead, summaryDateLabel: summaryDateLabel, groupLabel: groupLabel,
+      seqLedgerHtml: seqLedgerHtml, ledgerRoomCells: ledgerRoomCells, ledgerPersonsHtml: ledgerPersonsHtml,
       roomsHtml: roomsHtml, personsHtml: personsHtml, recentCardHtml: recentCardHtml, recentOrderList: recentOrderList, recentOrderListBy: recentOrderListBy, recentCounts: recentCounts, targetLabel: targetLabel, canonicalizeOrder: canonicalizeOrder, mergePeople: mergePeople, openDetail: openDetail, closeDetail: closeDetail,
       openPicker: openPicker, closePicker: closePicker, openMenuForm: openMenuForm, closeMenuForm: closeMenuForm, saveMenuItem: saveMenuItem, renderMenuCats: renderMenuCats, cancelOrder: cancelOrder, bumpItem: bumpItem, bumpDetailRow: bumpDetailRow,
       openManage: openManage, closeManage: closeManage, saveMenuEdit: saveMenuEdit, removeMenuItem: removeMenuItem, renderManage: renderManage, manageMenuList: manageMenuList,
