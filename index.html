@@ -221,6 +221,12 @@
   .lg-seqgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 1px; background: #d5dbe3; }
   .lg-seqgrid .lg-cell { width: auto; min-width: 0; border-right: 0; }
   .lg-seqgrid .lg-cell:last-child { border-right: 0; }
+  /* ───────── v10: 방진행 (방순·방번호) 불일치 붉은 표시 ───────── */
+  .lg-cell.mismatch { border: 2px solid #DC2626; background: #FEF2F2; }
+  .lg-cell.mismatch .lg-cell-head { color: #B91C1C; background: #FEE2E2; border-bottom-color: #DC2626; }
+  .lg-cell.mismatch .lg-cell-foot { border-top-color: #DC2626; }
+  .lg-cell.mismatch .lg-amt { color: #B91C1C; }
+  .lg-mis { align-self: flex-start; margin: 4px 8px 0; padding: 2px 6px; border-radius: 6px; background: #DC2626; color: #ffffff; font-size: 9.5px; font-weight: 900; letter-spacing: -0.01em; white-space: nowrap; }
 
   /* ───────── 방 상세 (전체 화면 오버레이) ───────── */
   #detailScreen { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: #ffffff; display: flex; flex-direction: column; z-index: 20; }
@@ -646,6 +652,7 @@
     error: '',
     today: '',
     rooms: [],
+    allRooms: [],
     people: [],
     personalList: [],
     menu: [],
@@ -1866,9 +1873,10 @@
   }
   function ledgerCellHtml(cell, isPerson) {
     var g = cell.g;
-    var cls = 'lg-cell' + (!g ? ' none' : (g.allSettled ? ' done' : ''));
+    var cls = 'lg-cell' + (!g ? ' none' : (g.allSettled ? ' done' : '')) + (cell.mismatch ? ' mismatch' : '');
     var h = '<div class="' + cls + '"' + (cell.seq ? ' data-seq="' + esc(cell.seq) + '"' : '') + ' ' + (isPerson ? 'data-person="' : 'data-room="') + enc(cell.key) + '" role="button" tabindex="0">';
     h += '<div class="lg-cell-head">' + esc(cell.head) + (cell.dup ? '<span class="lg-dup">회차' + esc(cell.dup) + '</span>' : '') + '</div>';
+    if (cell.mismatch) h += '<div class="lg-mis">방진행 불일치</div>';
     h += '<div class="lg-cell-items">';
     if (!g) {
       h += '<div class="lg-empty">—</div>';
@@ -1912,6 +1920,85 @@
     }
     return cells;
   }
+  /* v10: 방순 장부 칸 모델 — 방진행 전체(S.allRooms, 아웃=TRUE 포함) + 주문 방.
+     allRooms의 (seq, 방번호) 쌍과 맞지 않는 주문 방은 mismatch=true (붉은 표시). */
+  function seqPairKey(seq, room) {
+    var s = String(seq == null ? '' : seq).trim();
+    if (/^[0-9]+$/.test(s)) s = String(Number(s));
+    var r = String(room == null ? '' : room).trim();
+    return s + '|' + r;
+  }
+  function seqLedgerCells(gr) {
+    var f = S.summaryFilter || 'all';
+    var all = (S.allRooms && S.allRooms.length) ? S.allRooms : [];
+    var cells = [], i, j;
+    var used = {};
+    var pairMap = {};
+
+    function matchGroup(key, seq, roomNo) {
+      if (Object.prototype.hasOwnProperty.call(gr.map, key) && !used[key]) return gr.map[key];
+      var pk = seqPairKey(seq, roomNo);
+      for (var k = 0; k < gr.list.length; k++) {
+        var g = gr.list[k];
+        if (!g.isRoom || used[g.key]) continue;
+        var p = parseRoomKey(g.key);
+        if (seqPairKey(p.seq, p.roomNo) === pk) return g;
+      }
+      return null;
+    }
+
+    if (all.length) {
+      for (i = 0; i < all.length; i++) {
+        var r = all[i];
+        var rseq = String(r.seq == null ? '' : r.seq).trim();
+        var rroom = String(r.room == null ? '' : r.room).trim();
+        if (!rroom) continue;
+        var rname = String(r.name == null ? '' : r.name).trim();
+        var rteam = String(r.team == null ? '' : r.team).trim();
+        var rkey = String(r.key || ((rseq ? rseq + ' · ' : '') + rroom + (rname ? ' · ' + rname : '')));
+        pairMap[seqPairKey(rseq, rroom)] = 1;
+        var g1 = matchGroup(rkey, rseq, rroom);
+        if (f !== 'all' && !g1) continue;
+        if (g1) used[g1.key] = 1;
+        var ckey = g1 ? g1.key : rkey;
+        var dupM = String(ckey).match(/\((\d+)\)\s*$/);
+        var nm = rname ? (rteam + rname) : '';
+        var head = (rroom + (nm ? ' ' + nm : '')).trim();
+        cells.push({ key: ckey, roomNo: rroom, seq: rseq, seqNum: Number(rseq) || 0, head: head, dup: dupM ? dupM[1] : '', g: g1 });
+      }
+      for (i = 0; i < S.rooms.length; i++) {
+        var rm0 = S.rooms[i];
+        if (pairMap[seqPairKey(rm0.seq, rm0.roomNo)]) continue;
+        var hasKey = false;
+        for (j = 0; j < cells.length; j++) if (cells[j].key === rm0.key) { hasKey = true; break; }
+        if (hasKey) continue;
+        var g0 = Object.prototype.hasOwnProperty.call(gr.map, rm0.key) && !used[rm0.key] ? gr.map[rm0.key] : null;
+        if (f !== 'all' && !g0) continue;
+        if (g0) used[g0.key] = 1;
+        var hd0 = ledgerRoomHead(rm0.key);
+        var sq0 = String(rm0.seq == null ? '' : rm0.seq).trim();
+        cells.push({ key: rm0.key, roomNo: rm0.roomNo, seq: sq0, seqNum: Number(sq0) || 0, head: hd0.text, dup: hd0.dup, g: g0 });
+      }
+    } else {
+      var oldCells = ledgerRoomCells(gr);
+      for (i = 0; i < oldCells.length; i++) {
+        if (oldCells[i].g) used[oldCells[i].g.key] = 1;
+        cells.push(oldCells[i]);
+      }
+    }
+
+    for (i = 0; i < gr.list.length; i++) {
+      var g2 = gr.list[i];
+      if (!g2.isRoom || used[g2.key]) continue;
+      used[g2.key] = 1;
+      var p2 = parseRoomKey(g2.key);
+      var sq2 = String(p2.seq || '').trim();
+      var hd2 = ledgerRoomHead(g2.key);
+      var mismatch = !!(all.length && !pairMap[seqPairKey(sq2, p2.roomNo)]);
+      cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: hd2.text, dup: hd2.dup, g: g2, mismatch: mismatch });
+    }
+    return cells;
+  }
   /* v9: 개인·외상 구역 (층별 장부 · 방순 장부 공통) */
   function ledgerPersonsHtml(gr) {
     var persons = [], i;
@@ -1941,7 +2028,7 @@
   function seqLedgerHtml(filtered) {
     var f = S.summaryFilter || 'all';
     var gr = ledgerGroups(filtered);
-    var cells = ledgerRoomCells(gr);
+    var cells = seqLedgerCells(gr);
     cells.sort(function (a, b) {
       var sa = a.seqNum > 0 ? a.seqNum : 1e9;
       var sb = b.seqNum > 0 ? b.seqNum : 1e9;
@@ -1956,7 +2043,7 @@
     else {
       h += '<div class="lg-seqgrid">';
       for (var i = 0; i < cells.length; i++) {
-        h += ledgerCellHtml({ key: cells[i].key, head: seqHeadText(cells[i]), dup: cells[i].dup, g: cells[i].g, seq: cells[i].seq }, false);
+        h += ledgerCellHtml({ key: cells[i].key, head: seqHeadText(cells[i]), dup: cells[i].dup, g: cells[i].g, seq: cells[i].seq, mismatch: cells[i].mismatch }, false);
       }
       h += '</div>';
     }
@@ -2827,6 +2914,7 @@
     if (res.pendingDevices != null) S.pendingDevices = Number(res.pendingDevices) || 0;
     S.today = res.today || '';
     S.rooms = res.rooms || [];
+    S.allRooms = res.allRooms || [];
     S.people = mergePeople(res.people || [], res.personalList || []);
     S.personalList = res.personalList || [];
     S.menu = res.menu || [];
@@ -3146,7 +3234,7 @@
       S: S, renderMain: renderMain, applyBootstrap: applyBootstrap, buildCurrent: buildCurrent,
       groupByTarget: groupByTarget, parseRoomKey: parseRoomKey, summaryHtml: summaryHtml, logHtml: logHtml,
       ledgerGroups: ledgerGroups, ledgerFloorOf: ledgerFloorOf, ledgerRoomHead: ledgerRoomHead, summaryDateLabel: summaryDateLabel, groupLabel: groupLabel,
-      seqLedgerHtml: seqLedgerHtml, ledgerRoomCells: ledgerRoomCells, ledgerPersonsHtml: ledgerPersonsHtml,
+      seqLedgerHtml: seqLedgerHtml, seqLedgerCells: seqLedgerCells, ledgerRoomCells: ledgerRoomCells, ledgerPersonsHtml: ledgerPersonsHtml,
       roomsHtml: roomsHtml, personsHtml: personsHtml, recentCardHtml: recentCardHtml, recentOrderList: recentOrderList, recentOrderListBy: recentOrderListBy, recentCounts: recentCounts, targetLabel: targetLabel, canonicalizeOrder: canonicalizeOrder, mergePeople: mergePeople, openDetail: openDetail, closeDetail: closeDetail,
       openPicker: openPicker, closePicker: closePicker, openMenuForm: openMenuForm, closeMenuForm: closeMenuForm, saveMenuItem: saveMenuItem, renderMenuCats: renderMenuCats, cancelOrder: cancelOrder, bumpItem: bumpItem, bumpDetailRow: bumpDetailRow,
       openManage: openManage, closeManage: closeManage, saveMenuEdit: saveMenuEdit, removeMenuItem: removeMenuItem, renderManage: renderManage, manageMenuList: manageMenuList,
