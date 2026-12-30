@@ -300,6 +300,98 @@
   #toast.show { opacity: .95; transform: translateX(-50%) translateY(0); }
   #loading { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: #ffffff; display: flex; align-items: center; justify-content: center;
     color: #6b7280; font-size: 14px; font-weight: 700; z-index: 50; text-align: center; padding: 24px; line-height: 1.6; }
+
+  /* ───────── v7: 기기 승인 게이트 (다크골드) ───────── */
+  #gateScreen { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 90; background: #0d0f13;
+    display: flex; align-items: center; justify-content: center; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  .gate-card { width: 100%; max-width: 420px; background: #16191f; border: 1px solid #3a3222; border-radius: 22px;
+    padding: 22px 18px 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); color: #f3e9d2; }
+  .gate-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 18px; }
+  .gate-mark { width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(135deg, #d9b25f, #8a6a2a); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+  .gate-name { font-size: 19px; font-weight: 800; color: #f6e7c1; letter-spacing: -0.01em; }
+  .gate-sub { font-size: 11.5px; color: #a99b7c; font-weight: 700; margin-top: 2px; }
+  .gate-sec { display: flex; flex-direction: column; gap: 9px; }
+  .gate-h { font-size: 16px; font-weight: 800; color: #f6e7c1; }
+  .gate-p { font-size: 13px; color: #b9ad92; line-height: 1.5; font-weight: 600; }
+  .gate-label { font-size: 12px; font-weight: 800; color: #c8b88f; margin-top: 4px; }
+  .gate-input { width: 100%; height: 46px; border-radius: 12px; border: 1.5px solid #4a4130; background: #0f1217; color: #f6e7c1;
+    padding: 0 12px; font-size: 16px; outline: none; }
+  .gate-input:focus { border-color: #d9b25f; }
+  .gate-btn { width: 100%; height: 48px; border: 0; border-radius: 13px; font-size: 15.5px; font-weight: 800; margin-top: 6px; }
+  .gate-btn.gold { background: linear-gradient(135deg, #d9b25f, #b08a3e); color: #1a1406; }
+  .gate-btn.gold:active { filter: brightness(.95); }
+  .gate-btn:disabled { opacity: .55; }
+  .gate-link { border: 0; background: transparent; color: #a99b7c; font-size: 12.5px; font-weight: 700; text-decoration: underline; padding: 8px 2px 2px; }
+  .gate-spin { font-size: 34px; text-align: center; padding: 6px 0 2px; }
+  .gate-err { margin-top: 10px; padding: 10px 12px; border-radius: 11px; background: #3a1d1d; border: 1px solid #7a3b3b; color: #ffb4b4; font-size: 13px; font-weight: 700; line-height: 1.45; }
+  .gate-foot { margin-top: 14px; text-align: center; }
+
+  /* ───────── v7: 상단 알림/승인관리 버튼 + 5탭 ───────── */
+  .top-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+  .sound-btn { border: 1.5px solid #e5e7eb; background: #ffffff; color: #374151; border-radius: 11px; padding: 7px 8px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .sound-btn.off { color: #9aa1ab; background: #f3f4f6; }
+  .admin-chip { border: 1.5px solid #f0c98a; background: #fff4e5; color: #b45309; border-radius: 11px; padding: 7px 8px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .tabs .tab { font-size: 13.5px; padding-left: 1px; padding-right: 1px; }
+  .tab-badge { display: inline-block; min-width: 17px; margin-left: 3px; padding: 0 4px; border-radius: 9px; background: #ef4444; color: #ffffff; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center; vertical-align: 1px; }
+
+  /* ───────── v7: 5층 매점 탭 ───────── */
+  .f5-sum { font-size: 12px; color: #8b93a0; font-weight: 700; margin: 0 2px 10px; }
+  .f5-sec { margin-bottom: 16px; }
+  .f5-h { display: flex; align-items: center; gap: 6px; margin: 0 2px 8px; font-size: 14px; font-weight: 800; color: #111827; }
+  .f5-h .f5-n { font-size: 11.5px; font-weight: 800; background: #eef1f5; color: #4b5563; border-radius: 9px; padding: 1px 7px; }
+  .f5-sec.prep .f5-h { color: #b45309; }
+  .f5-sec.done .f5-h { color: #0f8a4b; }
+  .f5-card { display: flex; align-items: center; gap: 10px; border: 1.5px solid #f0c98a; background: #fffaf0; border-radius: 15px; padding: 12px 12px; margin-bottom: 8px; }
+  .f5-card.done { border-color: #9adbb8; background: #f2fbf6; }
+  .f5-main { flex: 1; min-width: 0; }
+  .f5-target { font-size: 15px; font-weight: 800; color: #1b5fd9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .f5-target.person { color: #7c3aed; }
+  .f5-item { font-size: 16px; font-weight: 800; color: #111827; margin-top: 3px; word-break: keep-all; overflow-wrap: anywhere; }
+  .f5-sub { font-size: 11px; color: #8b93a0; font-weight: 600; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .f5-btn { flex: none; border: 0; border-radius: 13px; padding: 14px 13px; min-width: 78px; font-size: 15px; font-weight: 800; color: #ffffff; }
+  .f5-btn.cook { background: #16a34a; }
+  .f5-btn.cook:active { background: #0f8a4b; }
+  .f5-btn.recv { background: #2e7bf6; }
+  .f5-btn.recv:active { background: #1b5fd9; }
+  .f5-served-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #f1f3f5; font-size: 12.5px; color: #6b7280; font-weight: 700; }
+  .f5-served-row:last-child { border-bottom: 0; }
+  .f5-served-row b { color: #374151; }
+  .f5-served-tag { margin-left: auto; flex: none; font-size: 10.5px; color: #0f8a4b; background: #e3f7ec; border-radius: 6px; padding: 1px 5px; font-weight: 800; }
+
+  /* ───────── v7: 완성 알림 배너 ───────── */
+  #alertBanner { position: fixed; left: 10px; right: 10px; top: calc(8px + env(safe-area-inset-top)); z-index: 70; display: flex; align-items: center; gap: 8px;
+    background: #16a34a; color: #ffffff; border-radius: 16px; padding: 11px 10px 11px 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .28); }
+  .ab-ico { font-size: 20px; flex: none; }
+  .ab-text { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 800; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+  .ab-done { flex: none; border: 0; border-radius: 11px; background: #ffffff; color: #0f8a4b; padding: 10px 10px; font-size: 13px; font-weight: 800; }
+  .ab-close { flex: none; border: 0; background: transparent; color: #ffffff; font-size: 17px; font-weight: 800; width: 30px; height: 34px; }
+
+  /* ───────── v7: 승인관리 모달 ───────── */
+  #adminModal { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: #ffffff; z-index: 46; display: flex; flex-direction: column; }
+  .ad-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 12px 16px; }
+  .ad-pin { border: 1.5px solid #e9ebef; border-radius: 13px; padding: 10px 11px; margin-bottom: 10px; background: #fafbfc; }
+  .ad-pin label { display: block; font-size: 11.5px; font-weight: 800; color: #6b7280; margin-bottom: 6px; }
+  .ad-pinrow { display: flex; gap: 6px; }
+  .ad-pinrow input { flex: 1; min-width: 0; height: 40px; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 0 10px; font-size: 16px; outline: none; }
+  .ad-pinrow button { flex: none; border: 0; border-radius: 10px; background: #2e7bf6; color: #ffffff; padding: 0 13px; font-size: 13px; font-weight: 800; }
+  .ad-row { display: flex; align-items: center; gap: 8px; border: 1.5px solid #e9ebef; border-radius: 13px; padding: 10px 11px; margin-bottom: 8px; }
+  .ad-row.pending { border-color: #f0c98a; background: #fffaf0; }
+  .ad-row.blocked { border-color: #f3c4c4; background: #fff6f6; }
+  .ad-info { flex: 1; min-width: 0; }
+  .ad-name { font-size: 14px; font-weight: 800; color: #111827; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ad-meta { font-size: 11px; color: #8b93a0; font-weight: 600; margin-top: 2px; line-height: 1.45; }
+  .ad-btns { display: flex; flex-direction: column; gap: 4px; flex: none; }
+  .ad-btn { border: 0; border-radius: 9px; padding: 7px 8px; font-size: 11.5px; font-weight: 800; min-width: 50px; white-space: nowrap; }
+  .ad-btn.ok { background: #e3f7ec; color: #0f8a4b; border: 1px solid #9adbb8; }
+  .ad-btn.no { background: #fef3c7; color: #b45309; border: 1px solid #f0c98a; }
+  .ad-btn.del { background: #ffffff; color: #b42318; border: 1px solid #f3c4c4; }
+  .ad-btn.role { background: #e8f2fe; color: #1b5fd9; border: 1px solid #7fb3fb; }
+  .ad-tag { display: inline-block; font-size: 10px; font-weight: 800; border-radius: 6px; padding: 1px 5px; margin-left: 4px; }
+  .ad-tag.admin { background: #fff4e5; color: #b45309; }
+  .ad-tag.pending { background: #fef3c7; color: #b45309; }
+  .ad-tag.ok { background: #e3f7ec; color: #0f8a4b; }
+  .ad-tag.blocked { background: #fde8e8; color: #b42318; }
+
 </style>
 </head>
 <body>
@@ -312,7 +404,11 @@
       <span class="brand-name">바빌론 매점</span>
       <span class="brand-sub">회사상품 · 외상</span>
     </div>
-    <button type="button" class="icon-btn" id="btnRefresh" aria-label="새로고침">⟳</button>
+    <div class="top-actions">
+      <button type="button" class="sound-btn" id="btnSound" data-sound-toggle="1">🔔 알림음 ON</button>
+      <button type="button" class="admin-chip hidden" id="btnAdmin" data-admin-open="1">승인관리 (대기 0)</button>
+      <button type="button" class="icon-btn" id="btnRefresh" aria-label="새로고침">⟳</button>
+    </div>
   </header>
   <div class="searchwrap" id="searchWrap">
     <span class="search-ico">🔍</span>
@@ -321,6 +417,7 @@
   <nav class="tabs" id="tabBar">
     <button type="button" class="tab on" data-tab="rooms">전체룸</button>
     <button type="button" class="tab" data-tab="persons">개인외상</button>
+    <button type="button" class="tab" data-tab="fifth">5층 매점</button>
     <button type="button" class="tab" data-tab="log">주문로그</button>
     <button type="button" class="tab" data-tab="summary">경리요약</button>
   </nav>
@@ -424,6 +521,46 @@
   <div class="mg-hint">빨간 <b>삭제</b>는 목록에서만 숨겨요 (기존 주문 기록·합계는 그대로). 숨긴 품목은 <b>＋ 추가</b>에서 같은 이름으로 다시 넣으면 되살아나요.<br>※ 단가를 바꾸면 그 품목이 들어간 주문 금액도 새 단가로 다시 계산돼요.</div>
 </div>
 
+<!-- ═══════════ v7: 5층 완성 알림 배너 ═══════════ -->
+<div id="alertBanner" class="hidden"></div>
+
+<!-- ═══════════ v7: 승인관리 모달 (관리자 전용) ═══════════ -->
+<div id="adminModal" class="hidden">
+  <div class="mg-head">
+    <button type="button" class="icon-btn" id="adClose" aria-label="닫기">✕</button>
+    <strong class="mg-title" id="adTitle">승인관리</strong>
+    <span class="mg-count" id="adCount"></span>
+  </div>
+  <div class="ad-body">
+    <div class="ad-pin">
+      <label for="adNewPin">관리자 비밀번호 변경 (4~8자리 숫자)</label>
+      <div class="ad-pinrow">
+        <input id="adNewPin" type="password" inputmode="numeric" maxlength="8" placeholder="새 비밀번호" autocomplete="off">
+        <button type="button" id="adPinSave" data-admin-pin-save="1">변경</button>
+      </div>
+    </div>
+    <div id="adList"></div>
+  </div>
+  <div class="mg-hint">기기는 관리자가 <b>승인</b>해야만 주문·매출 데이터를 받을 수 있어요. 차단한 기기는 즉시 잠겨요.</div>
+</div>
+
+<!-- ═══════════ v7: 기기 승인 게이트 (미승인 기기 전체 화면) ═══════════ -->
+<div id="gateScreen" class="hidden">
+  <div class="gate-card">
+    <div class="gate-brand">
+      <span class="gate-mark">🧾</span>
+      <div>
+        <div class="gate-name">바빌론 매점</div>
+        <div class="gate-sub">5층 매점 · 회사상품 · 외상</div>
+      </div>
+    </div>
+    <div id="gateBody"></div>
+    <div class="gate-foot">
+      <button type="button" class="gate-link" id="gateAdminLink" data-gate-action="admin">관리자 등록</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 <div id="loading">불러오는 중…</div>
 
@@ -476,21 +613,63 @@
     manage: { open: false, group: '매점', query: '', prices: {}, saving: false },
     sync: {},
     scrollY: 0,
-    lastLoad: 0
+    lastLoad: 0,
+    deviceId: '',
+    device: { status: '미등록', role: '', name: '', approved: false },
+    gate: { name: '', adminName: '', showAdmin: false, busy: false, error: '', timer: null },
+    soundOn: true,
+    audio: null,
+    chimeCount: 0,
+    lastChime: '',
+    alerts: [],
+    statusByRow: {},
+    statusInit: false,
+    pollTimer: null,
+    pollBusy: false,
+    pendingDevices: 0,
+    devices: [],
+    adminBusy: false
   };
 
   var searchTimer = null;
   var pickerTimer = null;
 
-  /* ════════════════ 서버 호출 ════════════════ */
-  /* Apps Script 웹앱(google.script.run)이 있으면 그대로 쓰고,
-     GitHub Pages PWA에서는 같은 Apps Script 배포 URL의 JSON API로 호출한다. */
+  /* ════════════════ v7: 기기 ID (승인제) + 로컬 저장 ════════════════ */
+  function readStore(key) {
+    try { if (typeof localStorage !== 'undefined' && localStorage) return localStorage.getItem(key); } catch (e) {}
+    return null;
+  }
+  function writeStore(key, val) {
+    try { if (typeof localStorage !== 'undefined' && localStorage) localStorage.setItem(key, val); } catch (e) {}
+  }
+  function newDeviceId() {
+    try {
+      if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') return 'd-' + crypto.randomUUID();
+    } catch (e) {}
+    var rnd = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
+    return 'd-' + Date.now().toString(36) + '-' + rnd;
+  }
+  function getDeviceId() {
+    var id = readStore('babylon_device_id');
+    if (!id) { id = newDeviceId(); writeStore('babylon_device_id', id); }
+    return id;
+  }
+  function loadSoundPref() {
+    var v = readStore('babylon_alert_sound');
+    S.soundOn = (v !== 'off');
+  }
+
+  /* ════════════════ 서버 호출 (모든 요청에 deviceId 포함) ════════════════ */
   function api(fn, arg, cb) {
+    var args = (arg && typeof arg === 'object') ? arg : {};
+    args.deviceId = S.deviceId;
+    /* Apps Script 웹앱(google.script.run)이 있으면 그대로 쓰고,
+       GitHub Pages PWA에서는 같은 Apps Script 배포 URL의 JSON API로 호출한다. */
     if (IS_GAS) {
       var runner = google.script.run
         .withSuccessHandler(function (res) { cb(res); })
         .withFailureHandler(function (err) { cb({ ok: false, error: (err && err.message) ? err.message : String(err) }); });
-      runner[fn](arg);
+      runner[fn](args);
       return;
     }
     if (!IS_JSON_API) { cb({ ok: false, error: '이 화면은 바판 시트의 웹앱 주소나 GitHub Pages 주소로 열어야 동작해요.' }); return; }
@@ -498,7 +677,7 @@
     function done(res) { if (finished) return; finished = true; cb(res); }
     function fail(err) { done({ ok: false, error: (err && err.message) ? err.message : String(err) }); }
     if (fn === 'getBootstrapData') {
-      fetch(API_URL + '?api=1&t=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' })
+      fetch(API_URL + '?api=1&deviceId=' + encodeURIComponent(S.deviceId) + '&t=' + Date.now(), { method: 'GET', redirect: 'follow', cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function (j) { done((j && typeof j === 'object') ? j : { ok: false, error: '서버 응답이 비어 있어요.' }); })
         .catch(fail);
@@ -508,14 +687,606 @@
       method: 'POST',
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: fn, args: (arg == null ? {} : arg) })
+      body: JSON.stringify({ action: fn, args: args })
     })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) {
         if (j && j.ok === true) done(j.data !== undefined ? j.data : j);
+        else if (j && j.code === 'DEVICE_NOT_APPROVED') done(j);
         else done({ ok: false, error: (j && j.error) ? j.error : '서버 오류가 났어요.' });
       })
       .catch(fail);
+  }
+
+  /* ════════════════ v7: 알림음 (Web Audio 2음 차임 · 외부 파일 0개) ════════════════ */
+  function vibrateNow() {
+    try { if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') navigator.vibrate([200, 100, 200]); } catch (e) {}
+  }
+  function audioCtor() {
+    try { if (typeof window !== 'undefined') return window.AudioContext || window.webkitAudioContext || null; } catch (e) {}
+    return null;
+  }
+  function unlockAudio() {
+    if (!S.soundOn) return;
+    try {
+      var AC = audioCtor();
+      if (!AC) return;
+      if (!S.audio) S.audio = new AC();
+      if (S.audio && S.audio.state === 'suspended' && S.audio.resume) S.audio.resume();
+    } catch (e) {}
+  }
+  function dingDong(kind) {
+    if (!S.soundOn) return;
+    S.chimeCount = (S.chimeCount || 0) + 1;
+    S.lastChime = kind || '';
+    vibrateNow();
+    try {
+      var AC = audioCtor();
+      if (!AC) return;
+      if (!S.audio) S.audio = new AC();
+      var ac = S.audio;
+      if (!ac) return;
+      if (ac.state === 'suspended' && ac.resume) ac.resume();
+      var t0 = ac.currentTime + 0.02;
+      var notes = kind === 'done' ? [[783.99, 0], [587.33, 0.26]] : [[659.25, 0], [523.25, 0.26]];
+      for (var i = 0; i < notes.length; i++) {
+        var osc = ac.createOscillator();
+        var g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = notes[i][0];
+        var at = t0 + notes[i][1];
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(0.32, at + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.42);
+        osc.connect(g); g.connect(ac.destination);
+        osc.start(at); osc.stop(at + 0.46);
+      }
+    } catch (e) {}
+  }
+  function renderSoundBtn() {
+    var b = $('btnSound');
+    if (!b) return;
+    b.textContent = S.soundOn ? '🔔 알림음 ON' : '🔕 알림음 OFF';
+    b.className = 'sound-btn' + (S.soundOn ? '' : ' off');
+  }
+  function toggleSound() {
+    S.soundOn = !S.soundOn;
+    writeStore('babylon_alert_sound', S.soundOn ? 'on' : 'off');
+    renderSoundBtn();
+    if (S.soundOn) { unlockAudio(); dingDong('test'); toast('알림음 ON'); }
+    else toast('알림음 OFF');
+  }
+
+  /* ════════════════ v7: 상단 버튼 ════════════════ */
+  function updateTopbar() {
+    var isAdmin = !!(S.device.approved && S.device.role === 'admin');
+    var b = $('btnAdmin');
+    if (b) {
+      b.className = 'admin-chip' + (isAdmin ? '' : ' hidden');
+      if (isAdmin) b.textContent = '승인관리 (대기 ' + (S.pendingDevices || 0) + ')';
+    }
+    renderSoundBtn();
+  }
+
+  /* ════════════════ v7: 기기 승인 게이트 ════════════════ */
+  function setGateError(msg) {
+    S.gate.error = msg || '';
+    var e = $('gateError');
+    if (e) { e.textContent = S.gate.error; e.className = 'gate-err' + (S.gate.error ? '' : ' hidden'); }
+  }
+  function fieldVal(id, fallback) {
+    var el = $(id);
+    var v = (el && el.value != null) ? String(el.value) : '';
+    if (v === '' && fallback) v = fallback;
+    return v.trim();
+  }
+  function bindGateInputs() {
+    try {
+      var n = $('gateName');
+      if (n && n.addEventListener) n.addEventListener('input', function () { S.gate.name = this.value || ''; });
+      var an = $('gateAdminName');
+      if (an && an.addEventListener) an.addEventListener('input', function () { S.gate.adminName = this.value || ''; });
+    } catch (e) {}
+  }
+  function renderGate() {
+    var st = S.device.status || '미등록';
+    var h = '';
+    if (S.gate.showAdmin) {
+      h += '<div class="gate-sec">';
+      h += '<div class="gate-h">관리자 기기 등록</div>';
+      h += '<div class="gate-p">관리자 비밀번호를 넣으면 이 기기가 바로 관리자로 승인돼요.</div>';
+      h += '<label class="gate-label" for="gateAdminName">이름</label>';
+      h += '<input id="gateAdminName" class="gate-input" type="text" placeholder="예: 태구 폰" autocomplete="off" value="' + esc(S.gate.adminName || '') + '">';
+      h += '<label class="gate-label" for="gateAdminPin">관리자 비밀번호</label>';
+      h += '<input id="gateAdminPin" class="gate-input" type="password" inputmode="numeric" placeholder="비밀번호" autocomplete="off">';
+      h += '<button type="button" class="gate-btn gold" id="gateAdminBtn" data-gate-action="claim">관리자로 등록</button>';
+      h += '<button type="button" class="gate-link" data-gate-action="back">← 돌아가기</button>';
+      h += '</div>';
+    } else if (st === '대기') {
+      h += '<div class="gate-sec">';
+      h += '<div class="gate-spin">⏳</div>';
+      h += '<div class="gate-h">관리자 승인 대기 중...</div>';
+      h += '<div class="gate-p">기기 이름: <b>' + esc(S.device.name || '') + '</b></div>';
+      h += '<div class="gate-p">관리자가 승인하면 자동으로 들어가요.<br>(10초마다 상태를 확인해요)</div>';
+      h += '</div>';
+    } else if (st === '차단') {
+      h += '<div class="gate-sec">';
+      h += '<div class="gate-spin">🚫</div>';
+      h += '<div class="gate-h">사용이 차단된 기기예요.</div>';
+      h += '<div class="gate-p">관리자에게 문의해 주세요.</div>';
+      h += '</div>';
+    } else if (st === '승인') {
+      h += '<div class="gate-sec"><div class="gate-h">승인된 기기예요</div></div>';
+    } else {
+      h += '<div class="gate-sec">';
+      h += '<div class="gate-h">기기 승인 요청</div>';
+      h += '<div class="gate-p">처음 쓰는 기기예요. 이름을 적고 승인을 요청하면 관리자가 승인해요.</div>';
+      h += '<label class="gate-label" for="gateName">기기 이름</label>';
+      h += '<input id="gateName" class="gate-input" type="text" placeholder="예: 5층 매점 태블릿" autocomplete="off" value="' + esc(S.gate.name || '') + '">';
+      h += '<button type="button" class="gate-btn gold" id="gateRegisterBtn" data-gate-action="register">승인 요청</button>';
+      h += '</div>';
+    }
+    h += '<div id="gateError" class="gate-err' + (S.gate.error ? '' : ' hidden') + '">' + esc(S.gate.error || '') + '</div>';
+    $('gateBody').innerHTML = h;
+    var link = $('gateAdminLink');
+    if (link) link.className = 'gate-link' + (S.gate.showAdmin ? ' hidden' : '');
+  }
+  function startGate(status) {
+    S.device.approved = false;
+    S.device.role = '';
+    S.device.status = status || '미등록';
+    S.gate.showAdmin = false;
+    S.gate.error = '';
+    S.gate.busy = false;
+    stopPolling();
+    renderGate();
+    bindGateInputs();
+    $('gateScreen').classList.remove('hidden');
+    $('loading').classList.add('hidden');
+    document.body.classList.add('locked');
+    renderMain();
+    if (S.device.status === '대기') startGatePolling(); else stopGatePolling();
+  }
+  function startGatePolling() {
+    if (S.gate.timer) return;
+    if (typeof setInterval !== 'function') return;
+    S.gate.timer = setInterval(function () {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      pollGateStatus();
+    }, 10000);
+  }
+  function stopGatePolling() {
+    if (S.gate.timer && typeof clearInterval === 'function') clearInterval(S.gate.timer);
+    S.gate.timer = null;
+  }
+  function pollGateStatus() {
+    if (S.device.approved || S.device.status !== '대기') return;
+    api('checkDevice', null, function (res) {
+      if (!res || !res.ok) return;
+      if (res.approved || res.status === '승인') {
+        S.device.role = res.role || 'user';
+        S.device.name = res.name || S.device.name;
+        onDeviceApproved();
+        return;
+      }
+      if (res.status && res.status !== S.device.status) {
+        S.device.status = res.status;
+        S.device.name = res.name || S.device.name;
+        if (res.status === '대기') { renderGate(); bindGateInputs(); }
+        else { stopGatePolling(); renderGate(); bindGateInputs(); }
+      }
+    });
+  }
+  function requestDeviceApproval() {
+    if (S.gate.busy) return;
+    var name = fieldVal('gateName', S.gate.name);
+    if (!name) { setGateError('기기 이름을 입력해 주세요.'); return; }
+    S.gate.name = name;
+    setGateError('');
+    S.gate.busy = true;
+    var btn = $('gateRegisterBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '요청 중…'; }
+    api('registerDevice', { name: name }, function (res) {
+      S.gate.busy = false;
+      if (!res || !res.ok) {
+        if (btn) { btn.disabled = false; btn.textContent = '승인 요청'; }
+        setGateError((res && res.error) ? res.error : '승인 요청에 실패했어요.');
+        return;
+      }
+      S.device.name = res.name || name;
+      S.device.role = res.role || 'user';
+      S.device.status = res.status || '대기';
+      if (S.device.status === '승인') { onDeviceApproved(); return; }
+      renderGate();
+      bindGateInputs();
+      if (S.device.status === '대기') startGatePolling();
+    });
+  }
+  function submitClaimAdmin() {
+    if (S.gate.busy) return;
+    var name = fieldVal('gateAdminName', S.gate.adminName) || '관리자';
+    var pinEl = $('gateAdminPin');
+    var pin = (pinEl && pinEl.value != null) ? String(pinEl.value).trim() : '';
+    if (!pin) { setGateError('관리자 비밀번호를 입력해 주세요.'); return; }
+    S.gate.adminName = name;
+    setGateError('');
+    S.gate.busy = true;
+    var btn = $('gateAdminBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
+    api('claimAdmin', { name: name, pin: pin }, function (res) {
+      S.gate.busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '관리자로 등록'; }
+      if (!res || !res.ok) {
+        setGateError((res && res.error) ? res.error : '관리자 등록에 실패했어요.');
+        return;
+      }
+      if (pinEl) pinEl.value = '';
+      S.device.name = res.name || name;
+      S.device.role = 'admin';
+      S.device.status = '승인';
+      onDeviceApproved();
+    });
+  }
+  function onDeviceApproved() {
+    stopGatePolling();
+    S.device.approved = true;
+    S.device.status = '승인';
+    $('gateScreen').classList.add('hidden');
+    document.body.classList.remove('locked');
+    $('loading').classList.remove('hidden');
+    api('getBootstrapData', null, function (res) {
+      if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { startGate(res.status); return; }
+      if (!res || !res.ok) {
+        S.error = (res && res.error) ? res.error : '데이터를 불러오지 못했어요.';
+        S.loaded = true;
+        $('loading').classList.add('hidden');
+        renderMain();
+        return;
+      }
+      applyBootstrap(res);
+      startPolling();
+    });
+  }
+  function loadInitial() {
+    api('getBootstrapData', null, function (res) {
+      if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') {
+        S.loaded = true;
+        startGate(res.status);
+        return;
+      }
+      if (!res || !res.ok) {
+        S.error = (res && res.error) ? res.error : '데이터를 불러오지 못했어요.';
+        S.loaded = true;
+        $('loading').classList.add('hidden');
+        renderMain();
+        return;
+      }
+      applyBootstrap(res);
+      startPolling();
+    });
+  }
+
+  /* ════════════════ v7: 5층 매점 (준비중 → 완성 → 수령완료) ════════════════ */
+  function fifthOrders() {
+    return workingOrders().filter(function (o) { return o.status === '준비중' || o.status === '완성' || o.status === '수령완료'; });
+  }
+  function fifthPrepCount() {
+    var n = 0;
+    var ws = workingOrders();
+    for (var i = 0; i < ws.length; i++) if (ws[i].status === '준비중') n++;
+    return n;
+  }
+  function fifthCardHtml(o, btnText, toStatus, btnCls) {
+    var isRoom = isRoomTarget(o.target, o.kind);
+    var h = '<div class="f5-card' + (toStatus === '수령완료' ? ' done' : '') + '" data-f5-row="' + o.row + '">';
+    h += '<div class="f5-main">';
+    h += '<div class="f5-target' + (isRoom ? '' : ' person') + '">' + esc(targetLabel(o)) + '</div>';
+    h += '<div class="f5-item">' + esc(o.item) + ' × ' + o.qty + '</div>';
+    var sub = [];
+    if (o.date) sub.push(o.date);
+    if (o.staff) sub.push('담당 ' + o.staff);
+    if (o.memo) sub.push(o.memo);
+    if (sub.length) h += '<div class="f5-sub">' + esc(sub.join(' · ')) + '</div>';
+    h += '</div>';
+    h += '<button type="button" class="f5-btn ' + btnCls + '" data-status-row="' + o.row + '" data-status-to="' + toStatus + '">' + btnText + '</button>';
+    h += '</div>';
+    return h;
+  }
+  function fifthHtml() {
+    var list = fifthOrders();
+    var prep = [], done = [], served = [];
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i];
+      if (o.status === '준비중') prep.push(o);
+      else if (o.status === '완성') done.push(o);
+      else served.push(o);
+    }
+    prep.sort(function (a, b) { return (Number(a.row) || 0) - (Number(b.row) || 0); });
+    done.sort(function (a, b) { return (Number(a.row) || 0) - (Number(b.row) || 0); });
+    served.sort(function (a, b) { return (Number(b.row) || 0) - (Number(a.row) || 0); });
+
+    var h = '<div class="f5-sum">준비중 ' + prep.length + ' · 완성됨 ' + done.length + ' · 수령완료 ' + served.length + ' · 12초마다 자동 확인</div>';
+    h += '<section class="f5-sec prep">';
+    h += '<div class="f5-h">⏳ 준비중 <span class="f5-n">' + prep.length + '</span></div>';
+    if (!prep.length) h += '<div class="empty">준비할 주문이 없어요.</div>';
+    else for (var p = 0; p < prep.length; p++) h += fifthCardHtml(prep[p], '완성!', '완성', 'cook');
+    h += '</section>';
+    h += '<section class="f5-sec done">';
+    h += '<div class="f5-h">✅ 완성됨 (수령 대기) <span class="f5-n">' + done.length + '</span></div>';
+    if (!done.length) h += '<div class="empty">완성돼서 기다리는 주문이 없어요.</div>';
+    else for (var d = 0; d < done.length; d++) h += fifthCardHtml(done[d], '수령완료', '수령완료', 'recv');
+    h += '</section>';
+    if (served.length) {
+      h += '<section class="f5-sec">';
+      h += '<div class="f5-h">📦 수령완료 <span class="f5-n">' + served.length + '</span></div>';
+      h += '<div class="card-sec">';
+      for (var s = 0; s < served.length; s++) {
+        var so = served[s];
+        h += '<div class="f5-served-row"><b>' + esc(targetLabel(so)) + '</b> · ' + esc(so.item) + ' × ' + so.qty + '<span class="f5-served-tag">수령완료</span></div>';
+      }
+      h += '</div></section>';
+    }
+    return h;
+  }
+  function setOrderStatus(row, status) {
+    row = Number(row);
+    if (!row) return;
+    var o = null;
+    for (var i = 0; i < S.orders.length; i++) if (S.orders[i].row === row) { o = S.orders[i]; break; }
+    if (!o) { toast('주문을 찾지 못했어요'); return; }
+    var prev = o.status || '';
+    o.status = status;
+    S.statusByRow[String(row)] = status;
+    afterLocalChange();
+    api('setOrderStatus', { row: row, status: status }, function (res) {
+      if (!res || !res.ok) {
+        o.status = prev;
+        S.statusByRow[String(row)] = prev;
+        toast((res && res.error) ? res.error : '상태 저장에 실패했어요');
+        afterLocalChange();
+        return;
+      }
+      if (res.row) upsertOrder(res.row);
+      if (res.totals) S.sheetTotals = res.totals;
+      S.statusByRow[String(row)] = res.row ? (res.row.status || status) : status;
+      afterLocalChange();
+    });
+  }
+  function alertText(o) {
+    return targetLabel(o) + ' · ' + o.item + ' × ' + o.qty + ' 나왔어요!';
+  }
+  function renderAlertBanner() {
+    var el = $('alertBanner');
+    if (!el) return;
+    if (!S.alerts.length) { el.innerHTML = ''; el.className = 'hidden'; return; }
+    var a = S.alerts[0];
+    var h = '<span class="ab-ico">🔔</span>';
+    h += '<span class="ab-text">' + esc(a.text) + '</span>';
+    h += '<button type="button" class="ab-done" data-alert-receive="' + a.row + '">수령완료</button>';
+    h += '<button type="button" class="ab-close" data-alert-close="1" aria-label="알림 닫기">✕</button>';
+    el.innerHTML = h;
+    el.className = '';
+  }
+  function receiveAlertRow(row) {
+    row = Number(row);
+    S.alerts = S.alerts.filter(function (a) { return a.row !== row; });
+    renderAlertBanner();
+    setOrderStatus(row, '수령완료');
+  }
+  function closeAlert() {
+    S.alerts.shift();
+    renderAlertBanner();
+  }
+  function processStatusChanges(feed) {
+    var firstRun = !S.statusInit;
+    var seen = {};
+    var newPrep = [];
+    var doneList = [];
+    for (var i = 0; i < feed.length; i++) {
+      var o = feed[i];
+      if (!o || !o.row) continue;
+      var row = String(o.row);
+      var st = String(o.status || '');
+      seen[row] = true;
+      if (!firstRun) {
+        var prev = Object.prototype.hasOwnProperty.call(S.statusByRow, row) ? S.statusByRow[row] : undefined;
+        if (prev === undefined) {
+          if (st === '준비중') newPrep.push(o);
+        } else if (prev !== st) {
+          if (st === '완성') doneList.push(o);
+          else if (st === '준비중') newPrep.push(o);
+        }
+      }
+      S.statusByRow[row] = st;
+    }
+    for (var k in S.statusByRow) {
+      if (Object.prototype.hasOwnProperty.call(S.statusByRow, k) && !seen[k]) delete S.statusByRow[k];
+    }
+    S.statusInit = true;
+    if (firstRun) return;
+    if (newPrep.length) {
+      dingDong('new');
+      toast('새 주문 ' + newPrep.length + '건이 들어왔어요');
+    }
+    if (doneList.length) {
+      for (var d = 0; d < doneList.length; d++) S.alerts.push({ row: doneList[d].row, text: alertText(doneList[d]) });
+      dingDong('done');
+      renderAlertBanner();
+    }
+  }
+  function applyFeed(res) {
+    if (!res || !res.ok) return false;
+    if (res.today) S.today = res.today;
+    if (res.sheetTotals) S.sheetTotals = res.sheetTotals;
+    var feed = res.orders || [];
+    var changed = false;
+    var byRow = {};
+    var i, j;
+    for (i = 0; i < feed.length; i++) {
+      var f = feed[i];
+      if (!f || !f.row) continue;
+      canonicalizeOrder(f);
+      byRow[f.row] = f;
+    }
+    for (j = 0; j < S.orders.length; j++) {
+      var cur = S.orders[j];
+      if (!cur.row) continue;
+      var fresh = byRow[cur.row];
+      if (!fresh) {
+        var syncing = S.sync['r' + cur.row] && S.sync['r' + cur.row].running;
+        if (!syncing) { S.orders.splice(j, 1); j--; changed = true; }
+        continue;
+      }
+      if (S.sync['r' + cur.row] && S.sync['r' + cur.row].running) {
+        if ((cur.status || '') !== (fresh.status || '')) { cur.status = fresh.status; changed = true; }
+        continue;
+      }
+      var same = cur.target === fresh.target && cur.item === fresh.item && cur.qty === fresh.qty &&
+        cur.amount === fresh.amount && cur.settle === fresh.settle && cur.staff === fresh.staff &&
+        cur.memo === fresh.memo && (cur.status || '') === (fresh.status || '') && cur.date === fresh.date;
+      if (!same) { S.orders[j] = fresh; changed = true; }
+    }
+    for (var rk in byRow) {
+      if (!Object.prototype.hasOwnProperty.call(byRow, rk)) continue;
+      var rowNo = Number(rk);
+      var exists = false;
+      for (var k = 0; k < S.orders.length; k++) if (S.orders[k].row === rowNo) { exists = true; break; }
+      if (exists) continue;
+      var f2 = byRow[rk];
+      var tempIdx = -1;
+      for (var t = 0; t < S.orders.length; t++) {
+        if (!S.orders[t].row && S.orders[t].target === f2.target && S.orders[t].item === f2.item) { tempIdx = t; break; }
+      }
+      if (tempIdx >= 0) S.orders[tempIdx] = f2; else S.orders.push(f2);
+      changed = true;
+    }
+    processStatusChanges(feed);
+    return changed;
+  }
+  function startPolling() {
+    if (S.pollTimer) return;
+    if (typeof setInterval !== 'function') return;
+    S.pollTimer = setInterval(pollTick, 12000);
+  }
+  function stopPolling() {
+    if (S.pollTimer && typeof clearInterval === 'function') clearInterval(S.pollTimer);
+    S.pollTimer = null;
+  }
+  function pollTick() {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (!S.device.approved || !S.loaded) return;
+    pollFeed();
+  }
+  function pollFeed() {
+    if (S.pollBusy) return;
+    S.pollBusy = true;
+    api('getStatusFeed', null, function (res) {
+      S.pollBusy = false;
+      if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { startGate(res.status); return; }
+      if (!res || !res.ok) return;
+      S.lastLoad = Date.now();
+      var changed = applyFeed(res);
+      if (changed) afterLocalChange();
+    });
+  }
+
+  /* ════════════════ v7: 승인관리 (관리자 전용) ════════════════ */
+  function openAdminModal() {
+    if (!S.device.approved || S.device.role !== 'admin') return;
+    $('adminModal').classList.remove('hidden');
+    $('adNewPin').value = '';
+    $('adTitle').textContent = '승인관리 (대기 ' + (S.pendingDevices || 0) + ')';
+    $('adList').innerHTML = '<div class="empty">불러오는 중…</div>';
+    api('listDevices', null, function (res) {
+      if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { closeAdminModal(); startGate(res.status); return; }
+      if (!res || !res.ok) {
+        $('adList').innerHTML = '<div class="empty">' + esc((res && res.error) || '기기 목록을 불러오지 못했어요.') + '</div>';
+        return;
+      }
+      S.devices = res.devices || [];
+      updatePendingFromDevices();
+      renderAdminModal();
+    });
+  }
+  function closeAdminModal() {
+    S.adminBusy = false;
+    $('adminModal').classList.add('hidden');
+  }
+  function updatePendingFromDevices() {
+    var n = 0;
+    for (var i = 0; i < S.devices.length; i++) if (S.devices[i].status === '대기') n++;
+    S.pendingDevices = n;
+    updateTopbar();
+  }
+  function renderAdminModal() {
+    var devs = S.devices || [];
+    $('adCount').textContent = devs.length + '대';
+    $('adTitle').textContent = '승인관리 (대기 ' + (S.pendingDevices || 0) + ')';
+    if (!devs.length) { $('adList').innerHTML = '<div class="empty">등록된 기기가 없어요.</div>'; return; }
+    var order = { '대기': 0, '승인': 1, '차단': 2 };
+    devs = devs.slice().sort(function (a, b) {
+      var da = (order[a.status] == null ? 9 : order[a.status]);
+      var db = (order[b.status] == null ? 9 : order[b.status]);
+      if (da !== db) return da - db;
+      return (a.requestedAt || '') < (b.requestedAt || '') ? -1 : 1;
+    });
+    var h = '';
+    for (var i = 0; i < devs.length; i++) {
+      var dv = devs[i];
+      var cls = dv.status === '대기' ? ' pending' : (dv.status === '차단' ? ' blocked' : '');
+      var tag = dv.status === '대기' ? '<span class="ad-tag pending">대기</span>'
+        : (dv.status === '차단' ? '<span class="ad-tag blocked">차단</span>' : '<span class="ad-tag ok">승인</span>');
+      if (dv.role === 'admin') tag += '<span class="ad-tag admin">관리자</span>';
+      if (dv.self) tag += '<span class="ad-tag">이 기기</span>';
+      h += '<div class="ad-row' + cls + '">';
+      h += '<div class="ad-info">';
+      h += '<div class="ad-name">' + esc(dv.name || '이름 없음') + tag + '</div>';
+      h += '<div class="ad-meta">요청 ' + esc(dv.requestedAt || '-') + (dv.approvedAt ? ' · 승인 ' + esc(dv.approvedAt) : '') + (dv.lastSeen ? ' · 최근 ' + esc(dv.lastSeen) : '') + '</div>';
+      h += '</div>';
+      h += '<div class="ad-btns">';
+      var tid = esc(dv.deviceId);
+      if (dv.status !== '승인') h += '<button type="button" class="ad-btn ok" data-ad-act="approve" data-ad-target="' + tid + '">승인</button>';
+      if (dv.status !== '차단' && !dv.self) h += '<button type="button" class="ad-btn no" data-ad-act="block" data-ad-target="' + tid + '">차단</button>';
+      if (dv.status === '승인' && dv.role !== 'admin' && !dv.self) h += '<button type="button" class="ad-btn role" data-ad-act="approve" data-ad-role="admin" data-ad-target="' + tid + '">관리자</button>';
+      if (dv.status === '승인' && dv.role === 'admin' && !dv.self) h += '<button type="button" class="ad-btn role" data-ad-act="approve" data-ad-role="user" data-ad-target="' + tid + '">일반</button>';
+      if (!dv.self) h += '<button type="button" class="ad-btn del" data-ad-act="delete" data-ad-target="' + tid + '">삭제</button>';
+      h += '</div></div>';
+    }
+    $('adList').innerHTML = h;
+  }
+  function adminManageDevice(targetId, action, role) {
+    if (S.adminBusy) return;
+    if (action === 'delete') {
+      var ok = false;
+      try { ok = window.confirm('이 기기를 목록에서 삭제할까요?\n삭제하면 승인 상태가 풀려 다시 승인받아야 해요'); } catch (e) { ok = false; }
+      if (!ok) return;
+    }
+    S.adminBusy = true;
+    var payload = { targetDeviceId: targetId, action: action };
+    if (role) payload.role = role;
+    api('manageDevice', payload, function (res) {
+      S.adminBusy = false;
+      if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { closeAdminModal(); startGate(res.status); return; }
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : '기기 관리에 실패했어요'); return; }
+      S.devices = res.devices || [];
+      updatePendingFromDevices();
+      renderAdminModal();
+      toast(action === 'approve' ? '기기를 승인했어요' : (action === 'block' ? '기기를 차단했어요' : '기기를 삭제했어요'));
+    });
+  }
+  function saveAdminPin() {
+    if (S.adminBusy) return;
+    var el = $('adNewPin');
+    var pin = (el && el.value != null) ? String(el.value).trim() : '';
+    if (!/^\d{4,8}$/.test(pin)) { toast('비밀번호는 4~8자리 숫자로 입력해 주세요.'); return; }
+    S.adminBusy = true;
+    api('changeAdminPin', { newPin: pin }, function (res) {
+      S.adminBusy = false;
+      if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { closeAdminModal(); startGate(res.status); return; }
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : '비밀번호 변경에 실패했어요'); return; }
+      if (el) el.value = '';
+      toast('관리자 비밀번호를 바꿨어요');
+    });
   }
 
   /* ════════════════ 메뉴·주문 도우미 ════════════════ */
@@ -691,10 +1462,16 @@
   function renderMain() {
     var tabs = document.querySelectorAll('#tabBar .tab');
     for (var i = 0; i < tabs.length; i++) {
-      var on = tabs[i].getAttribute('data-tab') === S.tab;
+      var tk = tabs[i].getAttribute('data-tab');
+      var on = tk === S.tab;
       tabs[i].className = 'tab' + (on ? ' on' : '');
+      if (tk === 'fifth') {
+        var pc = fifthPrepCount();
+        tabs[i].innerHTML = '5층 매점' + (pc > 0 ? '<span class="tab-badge">' + pc + '</span>' : '');
+      }
     }
-    $('searchWrap').style.display = (S.tab === 'summary') ? 'none' : '';
+    updateTopbar();
+    $('searchWrap').style.display = (S.tab === 'summary' || S.tab === 'fifth') ? 'none' : '';
     var ph = S.tab === 'rooms' ? '룸 전체 검색' : (S.tab === 'persons' ? '이름 검색' : '대상·품목 검색');
     $('searchInput').setAttribute('placeholder', ph);
 
@@ -703,6 +1480,7 @@
       el.innerHTML = '<div class="errorbox">이 화면은 인터넷 주소(웹앱 또는 GitHub Pages)로 열어야 동작해요.<br>스마트폰에서 <b>바빌론 매점</b> 주소를 열어 주세요.</div>';
       return;
     }
+    if (!S.device.approved) { el.innerHTML = ''; return; }
     if (S.error) {
       el.innerHTML = '<div class="errorbox">불러오지 못했어요.<br>' + esc(S.error) + '<br><br>오른쪽 위 ⟳ 를 눌러 다시 시도해 주세요.</div>';
       return;
@@ -711,6 +1489,7 @@
 
     if (S.tab === 'rooms') el.innerHTML = roomsHtml();
     else if (S.tab === 'persons') el.innerHTML = personsHtml();
+    else if (S.tab === 'fifth') el.innerHTML = fifthHtml();
     else if (S.tab === 'log') el.innerHTML = logHtml();
     else el.innerHTML = summaryHtml();
   }
@@ -1650,6 +2429,7 @@
 
   function upsertOrder(r) {
     canonicalizeOrder(r);
+    if (r && r.row != null && typeof r.status === 'string') S.statusByRow[String(r.row)] = r.status;
     var i;
     for (i = 0; i < S.orders.length; i++) if (S.orders[i].row === r.row) { S.orders[i] = r; return; }
     for (i = 0; i < S.orders.length; i++) {
@@ -1758,6 +2538,16 @@
   function applyBootstrap(res) {
     S.error = '';
     S.loaded = true;
+    if (res.device) {
+      S.device.approved = true;
+      S.device.status = '승인';
+      S.device.role = res.device.role || 'user';
+      S.device.name = res.device.name || S.device.name || '';
+    } else if (!S.device.approved) {
+      S.device.approved = true;
+      S.device.status = '승인';
+    }
+    if (res.pendingDevices != null) S.pendingDevices = Number(res.pendingDevices) || 0;
     S.today = res.today || '';
     S.rooms = res.rooms || [];
     S.people = mergePeople(res.people || [], res.personalList || []);
@@ -1769,6 +2559,7 @@
     S.sheetTotals = res.sheetTotals || null;
     S.lastLoad = Date.now();
     buildMeta();
+    processStatusChanges(S.orders);
     $('loading').classList.add('hidden');
     if (S.current) {
       var cur = buildCurrent(S.current.key, S.current.type);
@@ -1786,6 +2577,7 @@
     btn.classList.add('busy');
     api('getBootstrapData', null, function (res) {
       btn.classList.remove('busy');
+      if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { startGate(res.status); return; }
       if (!res || !res.ok) {
         S.error = (res && res.error) ? res.error : '데이터를 불러오지 못했어요.';
         S.loaded = true;
@@ -1825,6 +2617,44 @@
     var t = ev.target;
     if (!t || !t.closest) return;
     var el;
+    if (S.soundOn) unlockAudio();
+
+    el = t.closest('[data-sound-toggle]');
+    if (el) { toggleSound(); return; }
+
+    el = t.closest('[data-admin-open]');
+    if (el) { openAdminModal(); return; }
+
+    el = t.closest('[data-admin-pin-save]');
+    if (el) { saveAdminPin(); return; }
+
+    el = t.closest('[data-ad-act]');
+    if (el) {
+      adminManageDevice(dec(el.getAttribute('data-ad-target') || ''), el.getAttribute('data-ad-act') || '', el.getAttribute('data-ad-role') || '');
+      return;
+    }
+
+    el = t.closest('[data-status-row]');
+    if (el) {
+      setOrderStatus(Number(el.getAttribute('data-status-row')), el.getAttribute('data-status-to') || '완성');
+      return;
+    }
+
+    el = t.closest('[data-alert-receive]');
+    if (el) { receiveAlertRow(Number(el.getAttribute('data-alert-receive'))); return; }
+
+    el = t.closest('[data-alert-close]');
+    if (el) { closeAlert(); return; }
+
+    el = t.closest('[data-gate-action]');
+    if (el) {
+      var ga = el.getAttribute('data-gate-action');
+      if (ga === 'register') requestDeviceApproval();
+      else if (ga === 'claim') submitClaimAdmin();
+      else if (ga === 'admin') { S.gate.showAdmin = true; S.gate.error = ''; renderGate(); bindGateInputs(); }
+      else if (ga === 'back') { S.gate.showAdmin = false; S.gate.error = ''; renderGate(); bindGateInputs(); }
+      return;
+    }
 
     el = t.closest('[data-log-cancel]');
     if (el) {
@@ -1960,6 +2790,8 @@
   }
 
   function init() {
+    loadSoundPref();
+    S.deviceId = getDeviceId();
     $('searchInput').addEventListener('input', function () {
       S.query = this.value || '';
       clearTimeout(searchTimer);
@@ -2001,24 +2833,28 @@
         else if (S.current) { closeDetail(); }
       });
     }
+    $('adClose').addEventListener('click', closeAdminModal);
+    $('adPinSave').addEventListener('click', saveAdminPin);
+    $('adNewPin').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} saveAdminPin(); } });
+    $('gateBody').addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      var tg = ev.target;
+      if (!tg || !tg.id) return;
+      try { ev.preventDefault(); } catch (e) {}
+      if (tg.id === 'gateName') requestDeviceApproval();
+      else if (tg.id === 'gateAdminPin' || tg.id === 'gateAdminName') submitClaimAdmin();
+    });
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && API_OK && S.loaded && (Date.now() - (S.lastLoad || 0)) > 15000) reloadAll();
+      if (document.hidden) return;
+      if (!S.device.approved) return;
+      if (API_OK && S.loaded && (Date.now() - (S.lastLoad || 0)) > 15000) reloadAll();
     });
     if (!API_OK) {
       $('loading').classList.add('hidden');
       renderMain();
       return;
     }
-    api('getBootstrapData', null, function (res) {
-      if (!res || !res.ok) {
-        S.error = (res && res.error) ? res.error : '데이터를 불러오지 못했어요.';
-        S.loaded = true;
-        $('loading').classList.add('hidden');
-        renderMain();
-        return;
-      }
-      applyBootstrap(res);
-    });
+    loadInitial();
   }
 
   // 테스트용 노출 (브라우저 동작에는 영향 없음)
@@ -2031,7 +2867,15 @@
       openManage: openManage, closeManage: closeManage, saveMenuEdit: saveMenuEdit, removeMenuItem: removeMenuItem, renderManage: renderManage, manageMenuList: manageMenuList,
       renderDetailData: renderDetailData, renderPicker: renderPicker, renderPickerGrid: renderPickerGrid,
       toggleTargetSettle: toggleTargetSettle, toggleRowSettle: toggleRowSettle, changeStaff: changeStaff,
-      reloadAll: reloadAll, toast: toast, dec: dec, enc: enc
+      reloadAll: reloadAll, toast: toast, dec: dec, enc: enc,
+      startGate: startGate, renderGate: renderGate, requestDeviceApproval: requestDeviceApproval, submitClaimAdmin: submitClaimAdmin,
+      pollGateStatus: pollGateStatus, startGatePolling: startGatePolling, stopGatePolling: stopGatePolling, onDeviceApproved: onDeviceApproved,
+      loadInitial: loadInitial, startPolling: startPolling, stopPolling: stopPolling, pollTick: pollTick, pollFeed: pollFeed,
+      applyFeed: applyFeed, processStatusChanges: processStatusChanges, fifthHtml: fifthHtml, fifthOrders: fifthOrders, fifthPrepCount: fifthPrepCount,
+      setOrderStatus: setOrderStatus, receiveAlertRow: receiveAlertRow, closeAlert: closeAlert, renderAlertBanner: renderAlertBanner,
+      toggleSound: toggleSound, dingDong: dingDong, renderSoundBtn: renderSoundBtn,
+      openAdminModal: openAdminModal, closeAdminModal: closeAdminModal, renderAdminModal: renderAdminModal, adminManageDevice: adminManageDevice, saveAdminPin: saveAdminPin,
+      updateTopbar: updateTopbar, getDeviceId: getDeviceId, bindGateInputs: bindGateInputs
     };
   }
 

@@ -1,5 +1,5 @@
 /* 바빌론 매점 PWA Service Worker — 앱 셸만 가볍게 캐시, API·주문 데이터는 항상 네트워크 직통 */
-var CACHE_NAME = 'babylon-maejeom-shell-v2';
+var CACHE_NAME = 'babylon-maejeom-shell-v3';
 var SHELL = [
   './',
   './index.html',
