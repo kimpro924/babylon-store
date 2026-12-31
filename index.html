@@ -984,7 +984,7 @@
     adminBusy: false,
     hideClosed: true,
     closeBusy: false,
-    catSound: { '매점': true, '회사상품': true, '셋트': true },
+    catSound: { '매점통합': true, '룸주문': true, '개인주문': true },
     catSeen: {},
     floorSeen: {},
     floorView: { '5': true, '4': true, '3': true, '2': true },
@@ -1034,27 +1034,34 @@
   function saveHideClosedPref() {
     writeStore('babylon_hide_closed', S.hideClosed ? 'on' : 'off');
   }
-  /* v12: 매점주문 / 가게주문 / 셋트주문 알림음 ON·OFF (기기별 localStorage) */
+  /* v21: 주문상태 3분류(매점통합 / 룸주문 / 개인주문) 알림음·표시 ON·OFF — 기기별 localStorage
+     새 키 babylon_cat_sound_v2 사용. 예전 babylon_cat_sound_v1 만 있으면 '매점' 설정을 승계(매점 OFF 였으면 세 분류 모두 OFF). */
+  var FIFTH_CAT_KEYS = ['매점통합', '룸주문', '개인주문'];
   function loadCatSoundPref() {
-    var out = { '매점': true, '회사상품': true, '셋트': true };
+    var out = { '매점통합': true, '룸주문': true, '개인주문': true };
     try {
-      var raw = readStore('babylon_cat_sound_v1');
+      var raw = readStore('babylon_cat_sound_v2');
       if (raw) {
         var j = JSON.parse(raw);
         if (j && typeof j === 'object') {
-          if (j['매점'] === false) out['매점'] = false;
-          if (j['회사상품'] === false) out['회사상품'] = false;
-          if (j['셋트'] === false) out['셋트'] = false;
+          for (var i = 0; i < FIFTH_CAT_KEYS.length; i++) if (j[FIFTH_CAT_KEYS[i]] === false) out[FIFTH_CAT_KEYS[i]] = false;
+        }
+      } else {
+        var rawOld = readStore('babylon_cat_sound_v1');
+        if (rawOld) {
+          var jo = JSON.parse(rawOld);
+          if (jo && typeof jo === 'object' && jo['매점'] === false) {
+            out['매점통합'] = false; out['룸주문'] = false; out['개인주문'] = false;
+          }
         }
       }
     } catch (e) {}
     S.catSound = out;
   }
   function saveCatSoundPref() {
-    try { writeStore('babylon_cat_sound_v1', JSON.stringify(S.catSound)); } catch (e) {}
+    try { writeStore('babylon_cat_sound_v2', JSON.stringify(S.catSound)); } catch (e) {}
   }
   function catSoundOn(cat) {
-    cat = normGroup(cat);
     return S.catSound[cat] !== false;
   }
   /* v19: 알림음 토글을 ON 으로 켤 때 — 그 시점에 이미 있는 주문은 기준선(seen)에 넣어 '새 주문'으로 울리지 않는다 */
@@ -1062,12 +1069,11 @@
     return String(o && o.row != null ? o.row : '') + '|' + String(o && o.target != null ? o.target : '') + '|' + String(o && o.item != null ? o.item : '');
   }
   function snapshotCatSeen(cat) {
-    cat = normGroup(cat);
     var m = {};
     for (var i = 0; i < S.orders.length; i++) {
       var o = S.orders[i];
       if (!o) continue;
-      if (normGroup(groupOf(o.item)) !== cat) continue;
+      if (fifthCatsOf(o).indexOf(cat) < 0) continue;
       if (o.status !== '준비중' && o.status !== '완성') continue;
       m[catSeenKey_(o)] = true;
     }
@@ -1075,9 +1081,13 @@
     return m;
   }
   function catSeenHas_(o) {
-    var g = normGroup(groupOf(o && o.item));
-    var m = S.catSeen && S.catSeen[g];
-    return !!(m && Object.prototype.hasOwnProperty.call(m, catSeenKey_(o)));
+    var cats = fifthCatsOf(o);
+    var key = catSeenKey_(o);
+    for (var i = 0; i < cats.length; i++) {
+      var m = S.catSeen && S.catSeen[cats[i]];
+      if (m && Object.prototype.hasOwnProperty.call(m, key)) return true;
+    }
+    return false;
   }
   /* v19: 각층룸 층별 알림 기준선 — ON 시점의 방 키(순번|방번호)를 저장해 기존 방으로 울리지 않게 */
   function roomSeenId_(r) {
@@ -1496,21 +1506,37 @@
   }
 
   /* ════════════════ v7: 주문상태 (준비중 → 완성 → 수령완료) ════════════════ */
+  /* v21: 주문상태는 매점 구분 주문만 — 술추(회사상품)·셋트주문은 완전히 제외 (주문 저장·집계·주문로그·정산은 그대로) */
   function fifthOrders() {
-    return workingOrders().filter(function (o) { return o.status === '준비중' || o.status === '완성' || o.status === '수령완료'; });
+    return workingOrders().filter(function (o) {
+      if (normGroup(groupOf(o && o.item)) !== '매점') return false;
+      return o.status === '준비중' || o.status === '완성' || o.status === '수령완료';
+    });
   }
-  /* v13: 3분류 ON/OFF 가 표시·카운트에도 적용 — 꺼진 분류는 카운트에서 제외 */
-  function orderCatOn(o) { return catSoundOn(normGroup(groupOf(o && o.item))); }
+  /* v21: 한 주문이 속한 주문상태 분류 — 매점 주문만. 방 → 매점통합+룸주문 / 개인·외상 → 매점통합+개인주문 / 술추·셋트 → 없음 */
+  function fifthCatsOf(o) {
+    if (!o) return [];
+    if (normGroup(groupOf(o.item)) !== '매점') return [];
+    if (isRoomTarget(o.target, o.kind)) return ['매점통합', '룸주문'];
+    return ['매점통합', '개인주문'];
+  }
+  /* v13/v21: 분류 ON/OFF 가 표시·카운트에도 적용 — 주문이 속한 분류 중 하나라도 ON 이면 표시 */
+  function orderCatOn(o) {
+    var cats = fifthCatsOf(o);
+    for (var i = 0; i < cats.length; i++) if (catSoundOn(cats[i])) return true;
+    return false;
+  }
   function fifthPrepCount() {
     var n = 0;
-    var ws = workingOrders();
+    var ws = fifthOrders();
     for (var i = 0; i < ws.length; i++) if (ws[i].status === '준비중' && orderCatOn(ws[i])) n++;
     return n;
   }
+  /* v21: 주문상태 3칸 — 기존 매점주문/술추/셋트주문 자리 → 매점통합/룸주문/개인주문 */
   var FIFTH_GROUPS = [
-    { key: '매점', label: '매점주문', ico: '🛒' },
-    { key: '회사상품', label: '술추', ico: '🍾' },
-    { key: '셋트', label: '셋트주문', ico: '🎁' }
+    { key: '매점통합', label: '매점통합', ico: '🛒' },
+    { key: '룸주문', label: '룸주문', ico: '🚪' },
+    { key: '개인주문', label: '개인주문', ico: '👤' }
   ];
   /* v12: 1줄 — 메뉴명 (+ 수량 ×2, 2개 이상일 때만) / v16: 메뉴이름 오른쪽에 (금액) — amount > 0 일 때만 */
   function fifthItemLine(o) {
@@ -1576,7 +1602,7 @@
       var grp = FIFTH_GROUPS[gi];
       if (!catSoundOn(grp.key)) continue;   // v13: 꺼진 분류 섹션은 숨김
       var gl = [];
-      for (var pi = 0; pi < prep.length; pi++) if (normGroup(groupOf(prep[pi].item)) === grp.key) gl.push(prep[pi]);
+      for (var pi = 0; pi < prep.length; pi++) if (fifthCatsOf(prep[pi]).indexOf(grp.key) >= 0) gl.push(prep[pi]);
       h += '<div class="f5-grp' + (gl.length ? '' : ' none') + '" data-f5-group="' + grp.key + '">';
       h += '<div class="f5-grp-h">' + grp.ico + ' ' + grp.label + ' <span class="f5-n">' + gl.length + '</span></div>';
       if (!gl.length) h += '<div class="f5-grp-empty">없음</div>';
@@ -1660,6 +1686,7 @@
     for (var i = 0; i < feed.length; i++) {
       var o = feed[i];
       if (!o || !o.row) continue;
+      if (fifthCatsOf(o).length === 0) continue; // v21: 술추(회사상품)·셋트주문은 주문상태·완성 알림에서 제외
       var row = String(o.row);
       var st = String(o.status || '');
       seen[row] = true;
@@ -1688,15 +1715,13 @@
     S.statusInit = true;
     if (firstRun) return;
     if (newPrep.length) {
-      // v12: 매점주문 / 가게주문 / 셋트주문 3분류 — 켜 둔 분류의 새 주문만 알림음
-      var catHit = {};
+      // v21: 매점통합 / 룸주문 / 개인주문 — 주문이 속한 분류가 하나라도 ON 이면 알림. 한 주문이 두 분류(매점통합+룸주문)에 걸려도 소리는 한 번만.
       var onCount = 0;
-      for (var cp = 0; cp < newPrep.length; cp++) {
-        var cg = normGroup(groupOf(newPrep[cp].item));
-        if (catSoundOn(cg)) { catHit[cg] = true; onCount++; }
+      for (var cp = 0; cp < newPrep.length; cp++) if (orderCatOn(newPrep[cp])) onCount++;
+      if (onCount) {
+        dingDong('new');
+        toast('새 주문 ' + onCount + '건이 들어왔어요');
       }
-      for (var ck in catHit) if (Object.prototype.hasOwnProperty.call(catHit, ck)) dingDong('new');
-      if (onCount) toast('새 주문 ' + onCount + '건이 들어왔어요');
     }
     if (doneList.length) {
       // v11: 주문 넣은 사람에게만 완성 알람 — orderedByDevice == 내 기기 deviceId 인 주문만
@@ -2283,9 +2308,10 @@
     }
     return changed;
   }
-  /* v12: 매점주문 / 가게주문 / 셋트주문 알림음 토글 */
+  /* v12/v21: 매점통합 / 룸주문 / 개인주문 알림음·표시 토글 */
   function toggleCatSound(cat) {
-    cat = normGroup(cat);
+    cat = String(cat == null ? '' : cat);
+    if (FIFTH_CAT_KEYS.indexOf(cat) < 0) return;
     var was = catSoundOn(cat);
     S.catSound[cat] = !was;
     saveCatSoundPref();
@@ -4998,7 +5024,7 @@
     }
 
     el = t.closest('[data-cat-sound]');
-    if (el) { toggleCatSound(el.getAttribute('data-cat-sound') || '매점'); return; }
+    if (el) { toggleCatSound(el.getAttribute('data-cat-sound') || '매점통합'); return; }
 
     el = t.closest('[data-room-status]');
     if (el) {
@@ -5354,7 +5380,7 @@
       roomCardSort: roomCardSort, roomCardHtml: roomCardHtml,
       orderStamp: orderStamp, orderDateStamp: orderDateStamp, orderWhoLine: orderWhoLine, carrierLabel: carrierLabel,
       fifthCardHtml: fifthCardHtml, fifthItemLine: fifthItemLine, fifthStampLine: fifthStampLine, fifthSoundBarHtml: fifthSoundBarHtml,
-      toggleCatSound: toggleCatSound, catSoundOn: catSoundOn, loadCatSoundPref: loadCatSoundPref,
+      toggleCatSound: toggleCatSound, catSoundOn: catSoundOn, loadCatSoundPref: loadCatSoundPref, fifthCatsOf: fifthCatsOf,
       toggleHideClosed: toggleHideClosed, setRoomStatus: setRoomStatus,
       processRoomEvents: processRoomEvents, renderRoomBanner: renderRoomBanner, closeRoomAlert: closeRoomAlert,
       openPinModal: openPinModal, closePinModal: closePinModal, confirmPinModal: confirmPinModal, onLogSettleTap: onLogSettleTap,
