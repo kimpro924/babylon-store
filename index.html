@@ -50,7 +50,7 @@
   .empty { text-align: center; color: #9aa1ab; padding: 44px 12px; font-size: 14px; line-height: 1.6; }
   .errorbox { margin: 24px 6px; padding: 16px; border: 1.5px solid #f3c4c4; background: #fdf2f2; color: #b42318; border-radius: 14px; font-size: 13.5px; line-height: 1.6; word-break: break-all; }
 
-  /* 최근 주문 (전체룸 상단 컴팩트 카드) */
+  /* 최근 주문 (총 상단 컴팩트 카드) */
   .recent-card { border: 1.5px solid #e5e7eb; border-radius: 14px; background: #ffffff; margin-bottom: 12px; overflow: hidden; }
   .recent-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px 8px; background: #f7f8fa; border-bottom: 1px solid #eceff3; }
   .recent-title { font-size: 13.5px; font-weight: 800; color: #111827; }
@@ -85,7 +85,7 @@
   .roomcard.has { background: #e8f2fe; border-color: #7fb3fb; }
   .rc-head { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
   .rc-no { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-  /* v9: 전체룸 카드 왼쪽 방진행 방순(고유번호) 배지 */
+  /* v9: 총 카드 왼쪽 방진행 방순(고유번호) 배지 */
   .rc-seq { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 6px; background: #111827; color: #ffffff; font-size: 11px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; align-self: center; flex: none; }
   .roomcard:not(.has) .rc-seq { background: #9aa1ab; }
   .rc-seat { font-size: 11.5px; font-weight: 700; color: #6b7280; }
@@ -251,7 +251,7 @@
   .mv-ok { flex: none; border: 0; border-radius: 12px; background: #DC2626; color: #ffffff; font-weight: 800; font-size: 14px; padding: 12px 14px; white-space: nowrap; }
   .mv-ok:disabled { opacity: .45; }
   .mv-ok:active { filter: brightness(.95); }
-  /* ───────── v11: 전체룸 층별 섹션 고정(5·4·3·2층) ───────── */
+  /* ───────── v11: 총 층별 섹션 고정(5·4·3·2층) ───────── */
   .roomgrid.fg-sections { display: flex; flex-direction: column; gap: 12px; }
   .fg-sec { border: 1.5px solid #b9c2cf; border-radius: 13px; background: #fbfcfd; padding: 8px 9px 10px; }
   .fg-head { display: flex; align-items: center; gap: 8px; margin: 0 1px 8px; }
@@ -493,6 +493,63 @@
   .ad-tag.ok { background: #e3f7ec; color: #0f8a4b; }
   .ad-tag.blocked { background: #fde8e8; color: #b42318; }
 
+  /* ───────── v12: 새로고침(pull-to-refresh) 차단 + 총 화면 토글/방 상태 버튼 ───────── */
+  html, body { overscroll-behavior-y: none; overscroll-behavior-x: none; }
+  .rooms-tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 0 2px 8px; }
+  .hide-closed { border: 1.5px solid #d1d5db; background: #ffffff; color: #6b7280; border-radius: 11px; padding: 8px 12px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+  .hide-closed.on { border-color: #2e7bf6; background: #e8f2fe; color: #1b5fd9; }
+  .rc-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; margin-top: 6px; }
+  .rc-act { border: 0; border-radius: 8px; padding: 7px 2px; font-size: 11.5px; font-weight: 900; color: #ffffff; white-space: nowrap; }
+  .rc-act.out { background: #b45309; }
+  .rc-act.obi { background: #1b5fd9; }
+  .rc-act.active { background: #0f8a4b; }
+  .rc-act:active { filter: brightness(.92); }
+  /* ───────── v12: 5층 매점 — 3분류 + 알림음 토글 + 카드 3줄 ───────── */
+  .f5-sndbar { display: flex; gap: 5px; margin: 0 2px 10px; }
+  .f5-snd { flex: 1 1 0; min-width: 0; border: 1.5px solid #e5e7eb; background: #ffffff; color: #6b7280; border-radius: 10px; padding: 7px 2px; font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .f5-snd.on { border-color: #f0c98a; background: #fffaf0; color: #b45309; }
+  .f5-item { font-size: 20px; font-weight: 900; color: #111827; line-height: 1.2; letter-spacing: -0.02em; word-break: keep-all; overflow-wrap: anywhere; }
+  .f5-item .f5-qty { font-size: 17px; font-weight: 900; color: #1b5fd9; margin-left: 5px; }
+  .f5-who { font-size: 14.5px; font-weight: 800; color: #1b5fd9; margin-top: 4px; word-break: keep-all; overflow-wrap: anywhere; }
+  .f5-who.person { color: #7c3aed; }
+  .f5-stamp { font-size: 11.5px; font-weight: 700; color: #6b7280; margin-top: 3px; letter-spacing: -0.01em; }
+  .f5-btns { flex: none; display: flex; flex-direction: column; gap: 6px; }
+  .f5-btn { padding: 12px 13px; min-width: 72px; font-size: 14.5px; }
+  .f5-btn.cancel { background: #ffffff; color: #b42318; border: 1.5px solid #f3c4c4; padding: 10px 12px; }
+  .f5-btn.cancel:active { background: #fdf2f2; }
+  .f5-grp { margin-bottom: 12px; }
+  .f5-grp-h { display: flex; align-items: center; gap: 6px; margin: 0 2px 6px; font-size: 13px; font-weight: 800; color: #374151; }
+  .f5-grp-h .f5-n { font-size: 11px; font-weight: 800; background: #eef1f5; color: #4b5563; border-radius: 9px; padding: 1px 7px; }
+  .f5-grp.none .f5-grp-h { color: #9aa1ab; }
+  .f5-grp-empty { padding: 4px 4px 4px; font-size: 12px; color: #b6bcc6; font-weight: 700; }
+  /* ───────── v12: 주문로그 3줄 레이아웃 ───────── */
+  .log-item { font-size: 16.5px; font-weight: 900; color: #111827; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .log-who { font-size: 13px; font-weight: 800; color: #1b5fd9; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .log-who.person { color: #7c3aed; }
+  .log-stamp { font-size: 11px; font-weight: 700; color: #6b7280; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* ───────── v12: 관리자 PIN 입력 팝업 ───────── */
+  #pinModal, #nameModal { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(17, 24, 39, .5); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .pin-card { width: 100%; max-width: 380px; background: #ffffff; border-radius: 18px; padding: 18px 16px 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .3); }
+  .pin-title { font-size: 16.5px; font-weight: 800; color: #111827; }
+  .pin-msg { font-size: 13px; color: #6b7280; font-weight: 600; line-height: 1.5; margin-top: 6px; white-space: pre-line; }
+  .pin-input { width: 100%; height: 46px; border: 1.5px solid #e5e7eb; border-radius: 12px; padding: 0 12px; font-size: 17px; outline: none; margin-top: 10px; letter-spacing: 2px; color: #111827; }
+  .pin-input:focus { border-color: #2e7bf6; }
+  .pin-err { margin-top: 8px; font-size: 12.5px; color: #b42318; font-weight: 800; }
+  .pin-acts { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 12px; }
+  .pin-cancel { border: 1.5px solid #e5e7eb; background: #ffffff; color: #6b7280; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 800; }
+  .pin-ok { border: 0; background: #2e7bf6; color: #ffffff; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 800; }
+  /* ───────── v12: 방트랜스·구좌변경 전체 알림 배너 + 중복 기기 배지 ───────── */
+  #roomBanner { position: fixed; left: 10px; right: 10px; top: calc(8px + env(safe-area-inset-top)); z-index: 72; display: flex; align-items: center; gap: 8px; background: #6d28d9; color: #ffffff; border-radius: 16px; padding: 12px 10px 12px 13px; box-shadow: 0 10px 28px rgba(0, 0, 0, .28); }
+  .rb-ico { font-size: 19px; flex: none; }
+  .rb-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 800; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+  .rb-close { flex: none; border: 0; background: transparent; color: #ffffff; font-size: 17px; font-weight: 800; width: 30px; height: 34px; }
+  .ad-dup { display: inline-block; font-size: 10px; font-weight: 800; border-radius: 6px; padding: 1px 5px; margin-left: 4px; background: #fde8e8; color: #b42318; }
+  .ad-duphint { font-size: 11px; color: #b42318; font-weight: 700; margin-top: 3px; line-height: 1.4; }
+  /* ───────── v12(14): 승인관리 — 버튼 가로 배치(이름변경 | 차단 | 관리자 | 삭제) ───────── */
+  .ad-row { flex-direction: column; align-items: stretch; }
+  .ad-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .ad-acts .ad-btn { flex: 1 1 auto; padding: 8px 6px; min-width: 0; }
+  .ad-btn.rename { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
 </style>
 </head>
 <body>
@@ -516,7 +573,7 @@
     <input id="searchInput" type="search" placeholder="룸 전체 검색" autocomplete="off" enterkeyhint="search">
   </div>
   <nav class="tabs" id="tabBar">
-    <button type="button" class="tab on" data-tab="rooms">전체룸</button>
+    <button type="button" class="tab on" data-tab="rooms">총</button>
     <button type="button" class="tab" data-tab="persons">개인외상</button>
     <button type="button" class="tab" data-tab="fifth">5층 매점</button>
     <button type="button" class="tab" data-tab="log">주문로그</button>
@@ -541,7 +598,7 @@
     <button type="button" class="act-btn set" id="btnSet">🎁 셋트주문</button>
   </div>
   <div class="d-staffrow">
-    <label for="staffInput">달 사람(담당)</label>
+    <label for="staffInput" id="staffLabel">달 사람(담당)</label>
     <input id="staffInput" class="staff-input" list="staffList" placeholder="담당 이름" autocomplete="off">
     <datalist id="staffList"></datalist>
     <button type="button" class="settle-chip" id="dSettle">미정산</button>
@@ -685,6 +742,37 @@
   </div>
 </div>
 
+<!-- ═══════════ v12: 방트랜스·구좌변경 전체 알림 배너 ═══════════ -->
+<div id="roomBanner" class="hidden"></div>
+
+<!-- ═══════════ v12: 관리자 비밀번호 입력 팝업 ═══════════ -->
+<div id="pinModal" class="hidden">
+  <div class="pin-card">
+    <div class="pin-title" id="pinTitle">관리자 확인</div>
+    <div class="pin-msg" id="pinMsg"></div>
+    <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="관리자 비밀번호" autocomplete="off">
+    <div id="pinErr" class="pin-err hidden"></div>
+    <div class="pin-acts">
+      <button type="button" class="pin-cancel" id="pinCancel">취소</button>
+      <button type="button" class="pin-ok" id="pinOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ v12(14): 기기 이름 강제변경 입력 팝업 ═══════════ -->
+<div id="nameModal" class="hidden">
+  <div class="pin-card">
+    <div class="pin-title" id="nmTitle">이름 변경</div>
+    <div class="pin-msg" id="nmMsg"></div>
+    <input id="nmInput" class="m-input" type="text" maxlength="30" placeholder="새 이름" autocomplete="off" style="margin-top:10px;">
+    <div id="nmErr" class="pin-err hidden"></div>
+    <div class="pin-acts">
+      <button type="button" class="pin-cancel" id="nmCancel">취소</button>
+      <button type="button" class="pin-ok" id="nmOk">변경</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 <div id="loading">불러오는 중…</div>
 
@@ -756,7 +844,13 @@
     pollBusy: false,
     pendingDevices: 0,
     devices: [],
-    adminBusy: false
+    adminBusy: false,
+    hideClosed: true,
+    catSound: { '매점': true, '회사상품': true, '셋트': true },
+    roomAlerts: [],
+    roomAlertTimer: null,
+    pin: { open: false, title: '', msg: '', onOk: null, busy: false },
+    rename: { open: false, deviceId: '', onOk: null, busy: false }
   };
 
   var searchTimer = null;
@@ -785,6 +879,37 @@
   function loadSoundPref() {
     var v = readStore('babylon_alert_sound');
     S.soundOn = (v !== 'off');
+  }
+  /* v12: 총 화면 '종료방 숨김' 토글 (기본 ON) */
+  function loadHideClosedPref() {
+    var v = readStore('babylon_hide_closed');
+    S.hideClosed = (v !== 'off');
+  }
+  function saveHideClosedPref() {
+    writeStore('babylon_hide_closed', S.hideClosed ? 'on' : 'off');
+  }
+  /* v12: 매점주문 / 가게주문 / 셋트주문 알림음 ON·OFF (기기별 localStorage) */
+  function loadCatSoundPref() {
+    var out = { '매점': true, '회사상품': true, '셋트': true };
+    try {
+      var raw = readStore('babylon_cat_sound_v1');
+      if (raw) {
+        var j = JSON.parse(raw);
+        if (j && typeof j === 'object') {
+          if (j['매점'] === false) out['매점'] = false;
+          if (j['회사상품'] === false) out['회사상품'] = false;
+          if (j['셋트'] === false) out['셋트'] = false;
+        }
+      }
+    } catch (e) {}
+    S.catSound = out;
+  }
+  function saveCatSoundPref() {
+    try { writeStore('babylon_cat_sound_v1', JSON.stringify(S.catSound)); } catch (e) {}
+  }
+  function catSoundOn(cat) {
+    cat = normGroup(cat);
+    return S.catSound[cat] !== false;
   }
 
   /* ════════════════ 서버 호출 (모든 요청에 deviceId 포함) ════════════════ */
@@ -1104,23 +1229,46 @@
     for (var i = 0; i < ws.length; i++) if (ws[i].status === '준비중') n++;
     return n;
   }
+  var FIFTH_GROUPS = [
+    { key: '매점', label: '매점주문', ico: '🛒' },
+    { key: '회사상품', label: '가게주문', ico: '🍾' },
+    { key: '셋트', label: '셋트주문', ico: '🎁' }
+  ];
+  /* v12: 1줄 — 메뉴명 (+ 수량 ×2, 2개 이상일 때만) */
+  function fifthItemLine(o) {
+    var qty = Number(o.qty) || 0;
+    return esc(o.item) + (qty > 1 ? '<span class="f5-qty">×' + qty + '</span>' : '');
+  }
+  /* v12: 3줄 — '261231목 12:16 태구' (+ 완성 카드는 ' · 완료 12:30') */
+  function fifthStampLine(o, withDone) {
+    var s = orderStamp(o);
+    if (withDone && o.doneTime) s += ' · 완료 ' + o.doneTime;
+    return s;
+  }
   function fifthCardHtml(o, btnText, toStatus, btnCls) {
     var isRoom = isRoomTarget(o.target, o.kind);
     var isDoneCard = (toStatus === '수령완료');
     var h = '<div class="f5-card' + (isDoneCard ? ' done' : '') + '" data-f5-row="' + o.row + '">';
     h += '<div class="f5-main">';
-    h += '<div class="f5-target' + (isRoom ? '' : ' person') + '">' + esc(targetLabel(o)) + '</div>';
-    h += '<div class="f5-item">' + esc(o.item) + ' × ' + o.qty + '</div>';
-    // v11: 준비중 = '주문 HH:mm' / 완성됨 = '주문 HH:mm · 완료 HH:mm' 선명하게
-    var tl = orderTimeLine(o, isDoneCard);
-    if (tl) h += '<div class="f5-time">' + esc(tl) + '</div>';
-    var sub = [];
-    if (o.date) sub.push(o.date);
-    if (o.staff) sub.push('담당 ' + o.staff);
-    if (o.memo) sub.push(o.memo);
-    if (sub.length) h += '<div class="f5-sub">' + esc(sub.join(' · ')) + '</div>';
+    h += '<div class="f5-item">' + fifthItemLine(o) + '</div>';
+    h += '<div class="f5-who' + (isRoom ? '' : ' person') + '">' + esc(orderWhoLine(o)) + '</div>';
+    h += '<div class="f5-stamp">' + esc(fifthStampLine(o, isDoneCard)) + '</div>';
+    if (o.memo) h += '<div class="f5-sub">' + esc(o.memo) + '</div>';
     h += '</div>';
+    h += '<div class="f5-btns">';
     h += '<button type="button" class="f5-btn ' + btnCls + '" data-status-row="' + o.row + '" data-status-to="' + toStatus + '">' + btnText + '</button>';
+    if (!isDoneCard) h += '<button type="button" class="f5-btn cancel" data-f5-cancel="' + o.row + '">취소</button>';
+    h += '</div>';
+    h += '</div>';
+    return h;
+  }
+  function fifthSoundBarHtml() {
+    var h = '<div class="f5-sndbar">';
+    for (var i = 0; i < FIFTH_GROUPS.length; i++) {
+      var g = FIFTH_GROUPS[i];
+      var on = catSoundOn(g.key);
+      h += '<button type="button" class="f5-snd' + (on ? ' on' : '') + '" data-cat-sound="' + esc(g.key) + '">' + (on ? '🔔 ' : '🔕 ') + esc(g.label) + ' ' + (on ? 'ON' : 'OFF') + '</button>';
+    }
     h += '</div>';
     return h;
   }
@@ -1138,10 +1286,20 @@
     served.sort(function (a, b) { return (Number(b.row) || 0) - (Number(a.row) || 0); });
 
     var h = '<div class="f5-sum">준비중 ' + prep.length + ' · 완성됨 ' + done.length + ' · 수령완료 ' + served.length + ' · 12초마다 자동 확인</div>';
+    h += fifthSoundBarHtml();
     h += '<section class="f5-sec prep">';
     h += '<div class="f5-h">⏳ 준비중 <span class="f5-n">' + prep.length + '</span></div>';
     if (!prep.length) h += '<div class="empty">준비할 주문이 없어요.</div>';
-    else for (var p = 0; p < prep.length; p++) h += fifthCardHtml(prep[p], '완성!', '완성', 'cook');
+    for (var gi = 0; gi < FIFTH_GROUPS.length; gi++) {
+      var grp = FIFTH_GROUPS[gi];
+      var gl = [];
+      for (var pi = 0; pi < prep.length; pi++) if (normGroup(groupOf(prep[pi].item)) === grp.key) gl.push(prep[pi]);
+      h += '<div class="f5-grp' + (gl.length ? '' : ' none') + '" data-f5-group="' + grp.key + '">';
+      h += '<div class="f5-grp-h">' + grp.ico + ' ' + grp.label + ' <span class="f5-n">' + gl.length + '</span></div>';
+      if (!gl.length) h += '<div class="f5-grp-empty">없음</div>';
+      else for (var pj = 0; pj < gl.length; pj++) h += fifthCardHtml(gl[pj], '완성', '완성', 'cook');
+      h += '</div>';
+    }
     h += '</section>';
     h += '<section class="f5-sec done">';
     h += '<div class="f5-h">✅ 완성됨 (수령 대기) <span class="f5-n">' + done.length + '</span></div>';
@@ -1154,7 +1312,7 @@
       h += '<div class="card-sec">';
       for (var s = 0; s < served.length; s++) {
         var so = served[s];
-        h += '<div class="f5-served-row"><b>' + esc(targetLabel(so)) + '</b> · ' + esc(so.item) + ' × ' + so.qty + '<span class="f5-served-tag">수령완료</span></div>';
+        h += '<div class="f5-served-row"><b>' + esc(orderWhoLine(so)) + '</b> · ' + esc(so.item) + ' × ' + so.qty + '<span class="f5-served-tag">수령완료</span></div>';
       }
       h += '</div></section>';
     }
@@ -1238,7 +1396,13 @@
     S.statusInit = true;
     if (firstRun) return;
     if (newPrep.length) {
-      dingDong('new');
+      // v12: 매점주문 / 가게주문 / 셋트주문 3분류 — 켜 둔 분류의 새 주문만 알림음
+      var catHit = {};
+      for (var cp = 0; cp < newPrep.length; cp++) {
+        var cg = normGroup(groupOf(newPrep[cp].item));
+        if (catSoundOn(cg)) catHit[cg] = true;
+      }
+      for (var ck in catHit) if (Object.prototype.hasOwnProperty.call(catHit, ck)) dingDong('new');
       toast('새 주문 ' + newPrep.length + '건이 들어왔어요');
     }
     if (doneList.length) {
@@ -1288,7 +1452,7 @@
         cur.amount === fresh.amount && cur.settle === fresh.settle && cur.staff === fresh.staff &&
         cur.memo === fresh.memo && (cur.status || '') === (fresh.status || '') && cur.date === fresh.date &&
         (cur.orderTime || '') === (fresh.orderTime || '') && (cur.doneTime || '') === (fresh.doneTime || '') &&
-        (cur.orderedByDevice || '') === (fresh.orderedByDevice || '');
+        (cur.orderedByDevice || '') === (fresh.orderedByDevice || '') && (cur.orderer || '') === (fresh.orderer || '');
       if (!same) { S.orders[j] = fresh; changed = true; }
     }
     for (var rk in byRow) {
@@ -1306,6 +1470,7 @@
       changed = true;
     }
     processStatusChanges(feed);
+    if (res.roomEvents) processRoomEvents(res.roomEvents);
     return changed;
   }
   function startPolling() {
@@ -1333,6 +1498,41 @@
       var changed = applyFeed(res);
       if (changed) afterLocalChange();
     });
+  }
+
+  /* ════════════════ v12: 관리자 비밀번호 입력 팝업 ════════════════ */
+  function openPinModal(title, msg, onOk) {
+    S.pin.open = true;
+    S.pin.title = String(title || '관리자 확인');
+    S.pin.msg = String(msg || '');
+    S.pin.onOk = (typeof onOk === 'function') ? onOk : null;
+    S.pin.busy = false;
+    var ti = $('pinTitle'); if (ti) ti.textContent = S.pin.title;
+    var ms = $('pinMsg'); if (ms) ms.textContent = S.pin.msg;
+    var inp = $('pinInput'); if (inp) inp.value = '';
+    var er = $('pinErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
+    var md = $('pinModal'); if (md) md.classList.remove('hidden');
+    try { if (inp && inp.focus) inp.focus(); } catch (e) {}
+  }
+  function closePinModal() {
+    S.pin.open = false;
+    S.pin.onOk = null;
+    S.pin.busy = false;
+    var md = $('pinModal'); if (md) md.classList.add('hidden');
+  }
+  function confirmPinModal() {
+    if (!S.pin.open || S.pin.busy) return;
+    var inp = $('pinInput');
+    var pin = (inp && inp.value != null) ? String(inp.value).trim() : '';
+    if (!pin) {
+      var er = $('pinErr'); if (er) { er.textContent = '관리자 비밀번호를 입력해 주세요.'; er.className = 'pin-err'; }
+      return;
+    }
+    var cb = S.pin.onOk;
+    S.pin.open = false;
+    S.pin.onOk = null;
+    var md = $('pinModal'); if (md) md.classList.add('hidden');
+    if (cb) cb(pin);
   }
 
   /* ════════════════ v7: 승인관리 (관리자 전용) ════════════════ */
@@ -1363,10 +1563,51 @@
     S.pendingDevices = n;
     updateTopbar();
   }
+  /* v12: 기기 이름 → 사람 키 ('Wt병찬 01022814782' → '병찬') */
+  function devicePersonKey(name) {
+    var x = String(name == null ? '' : name).trim();
+    x = x.replace(/[0-9]+/g, ' ');
+    var m = x.match(/[\uAC00-\uD7A3]+/g);
+    var k = m ? m.join('') : x.replace(/[\s._\-]/g, '');
+    return k.toLowerCase();
+  }
+  function samePersonName(a, b) {
+    var x = devicePersonKey(a), y = devicePersonKey(b);
+    if (!x || !y) return false;
+    if (x === y) return true;
+    if (x.length >= 2 && y.length >= 2 && (x.slice(-y.length) === y || y.slice(-x.length) === x)) return true;
+    return false;
+  }
+  /* v12: 승인된 일반 기기들의 중복 정보 — deviceId → 같은 사람 다른 기기 목록 */
+  function approvedDupInfo(devs) {
+    var approved = [];
+    var i;
+    for (i = 0; i < (devs || []).length; i++) if (devs[i] && devs[i].status === '승인' && devs[i].role !== 'admin') approved.push(devs[i]);
+    var dupMap = {};
+    var dupDevices = 0;
+    var groups = [];
+    for (i = 0; i < approved.length; i++) {
+      var a = approved[i];
+      var same = [];
+      var j;
+      for (j = 0; j < approved.length; j++) {
+        if (i === j) continue;
+        if (samePersonName(a.name, approved[j].name)) same.push(approved[j]);
+      }
+      if (same.length) { dupMap[a.deviceId] = same; dupDevices++; }
+      var put = false;
+      for (j = 0; j < groups.length; j++) {
+        if (samePersonName(groups[j], a.name)) { put = true; break; }
+      }
+      if (!put) groups.push(a.name);
+    }
+    return { dupMap: dupMap, dupDevices: dupDevices, approvedDevices: approved.length, approvedPeople: groups.length };
+  }
   function renderAdminModal() {
     var devs = S.devices || [];
-    $('adCount').textContent = devs.length + '대';
-    $('adTitle').textContent = '승인관리 (대기 ' + (S.pendingDevices || 0) + ')';
+    var dup = approvedDupInfo(devs);
+    $('adCount').textContent = '승인 ' + dup.approvedPeople + '명 · ' + dup.approvedDevices + '대' + (dup.dupDevices ? ' · 중복 ' + dup.dupDevices + '대' : '');
+    $('adTitle').textContent = '승인관리 (승인 ' + dup.approvedPeople + '명 · 기기 ' + dup.approvedDevices + '대 · 대기 ' + (S.pendingDevices || 0) + ')';
     if (!devs.length) { $('adList').innerHTML = '<div class="empty">등록된 기기가 없어요.</div>'; return; }
     var order = { '대기': 0, '승인': 1, '차단': 2 };
     devs = devs.slice().sort(function (a, b) {
@@ -1376,6 +1617,9 @@
       return (a.requestedAt || '') < (b.requestedAt || '') ? -1 : 1;
     });
     var h = '';
+    if (dup.dupDevices) {
+      h += '<div class="ad-row blocked"><div class="ad-info"><div class="ad-name">같은 사람이 여러 기기로 승인돼 있어요</div><div class="ad-meta">1인 1기기 원칙 — 남길 기기 하나만 두고 나머지는 차단·삭제해 주세요. (승인 ' + dup.approvedPeople + '명 · 기기 ' + dup.approvedDevices + '대)</div></div></div>';
+    }
     for (var i = 0; i < devs.length; i++) {
       var dv = devs[i];
       var cls = dv.status === '대기' ? ' pending' : (dv.status === '차단' ? ' blocked' : '');
@@ -1383,47 +1627,158 @@
         : (dv.status === '차단' ? '<span class="ad-tag blocked">차단</span>' : '<span class="ad-tag ok">승인</span>');
       if (dv.role === 'admin') tag += '<span class="ad-tag admin">관리자</span>';
       if (dv.self) tag += '<span class="ad-tag">이 기기</span>';
+      var sameList = dup.dupMap[dv.deviceId] || null;
+      if (sameList && sameList.length) tag += '<span class="ad-dup">중복</span>';
       h += '<div class="ad-row' + cls + '">';
       h += '<div class="ad-info">';
       h += '<div class="ad-name">' + esc(dv.name || '이름 없음') + tag + '</div>';
       h += '<div class="ad-meta">요청 ' + esc(dv.requestedAt || '-') + (dv.approvedAt ? ' · 승인 ' + esc(dv.approvedAt) : '') + (dv.lastSeen ? ' · 최근 ' + esc(dv.lastSeen) : '') + '</div>';
+      if (sameList && sameList.length) {
+        var sames = [];
+        for (var sj = 0; sj < sameList.length; sj++) sames.push(sameList[sj].name + (sameList[sj].lastSeen ? ' (' + sameList[sj].lastSeen + ')' : ''));
+        h += '<div class="ad-duphint">같은 사람으로 승인된 다른 기기: ' + esc(sames.join(', ')) + '</div>';
+      }
       h += '</div>';
-      h += '<div class="ad-btns">';
+      // v12(14): 왼쪽 → 오른쪽  이름변경 | 승인(대기일 때) | 퇴사·차단 | 관리자 | 삭제  (모두 팝업 확인 뒤 실행)
+      h += '<div class="ad-acts">';
       var tid = esc(dv.deviceId);
+      h += '<button type="button" class="ad-btn rename" data-ad-act="rename" data-ad-target="' + tid + '">이름변경</button>';
       if (dv.status !== '승인') h += '<button type="button" class="ad-btn ok" data-ad-act="approve" data-ad-target="' + tid + '">승인</button>';
-      if (dv.status !== '차단' && !dv.self) h += '<button type="button" class="ad-btn no" data-ad-act="block" data-ad-target="' + tid + '">차단</button>';
-      if (dv.status === '승인' && dv.role !== 'admin' && !dv.self) h += '<button type="button" class="ad-btn role" data-ad-act="approve" data-ad-role="admin" data-ad-target="' + tid + '">관리자</button>';
-      if (dv.status === '승인' && dv.role === 'admin' && !dv.self) h += '<button type="button" class="ad-btn role" data-ad-act="approve" data-ad-role="user" data-ad-target="' + tid + '">일반</button>';
+      if (dv.status !== '차단' && !dv.self) h += '<button type="button" class="ad-btn no" data-ad-act="block" data-ad-target="' + tid + '">' + (dv.status === '승인' ? '퇴사·차단' : '차단') + '</button>';
+      if (dv.status === '승인' && dv.role !== 'admin') h += '<button type="button" class="ad-btn role" data-ad-act="promote" data-ad-target="' + tid + '">관리자</button>';
+      if (dv.status === '승인' && dv.role === 'admin' && !dv.self) h += '<button type="button" class="ad-btn role" data-ad-act="demote" data-ad-target="' + tid + '">관리자해제</button>';
       if (!dv.self) h += '<button type="button" class="ad-btn del" data-ad-act="delete" data-ad-target="' + tid + '">삭제</button>';
       h += '</div></div>';
     }
     $('adList').innerHTML = h;
   }
+  function findDeviceRec(targetId) {
+    for (var i = 0; i < (S.devices || []).length; i++) if (S.devices[i].deviceId === targetId) return S.devices[i];
+    return null;
+  }
+  /* v12(14): 승인관리 버튼 — 이름변경/승인/퇴사·차단/관리자/삭제 모두 팝업 확인 뒤에만 실행 */
   function adminManageDevice(targetId, action, role) {
     if (S.adminBusy) return;
-    if (action === 'delete') {
-      var ok = false;
-      try { ok = window.confirm('이 기기를 목록에서 삭제할까요?\n삭제하면 승인 상태가 풀려 다시 승인받아야 해요'); } catch (e) { ok = false; }
-      if (!ok) return;
-    }
-    S.adminBusy = true;
-    var payload = { targetDeviceId: targetId, action: action };
-    if (role) payload.role = role;
-    api('manageDevice', payload, function (res) {
+    var target = findDeviceRec(targetId);
+    var displayName = target ? (target.name || '이름 없음') : '이 기기';
+    if (!target) { toast('기기를 찾을 수 없어요'); return; }
+    var finish = function (res, okMsg, errMsg) {
       S.adminBusy = false;
       if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { closeAdminModal(); startGate(res.status); return; }
-      if (!res || !res.ok) { toast((res && res.error) ? res.error : '기기 관리에 실패했어요'); return; }
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : (errMsg || '기기 관리에 실패했어요')); return; }
       S.devices = res.devices || [];
       updatePendingFromDevices();
       renderAdminModal();
-      toast(action === 'approve' ? '기기를 승인했어요' : (action === 'block' ? '기기를 차단했어요' : '기기를 삭제했어요'));
-    });
+      toast(okMsg);
+    };
+
+    if (action === 'rename') {
+      // 이름 강제변경 → 새 이름 입력 팝업
+      openNameModal(targetId, displayName, function (newName) {
+        S.adminBusy = true;
+        api('renameDevice', { targetDeviceId: targetId, name: newName }, function (res) {
+          finish(res, '이름을 "' + newName + '"(으)로 바꿨어요', '이름 변경에 실패했어요');
+        });
+      });
+      return;
+    }
+    if (action === 'block') {
+      var okB = false;
+      try { okB = window.confirm('"' + displayName + '" 기기를 퇴사·차단할까요?\n차단하면 이 기기는 즉시 잠겨 주문·매출 데이터를 볼 수 없어요.'); } catch (e) { okB = false; }
+      if (!okB) return;
+      S.adminBusy = true;
+      api('blockDevice', { targetDeviceId: targetId }, function (res) { finish(res, displayName + ' 기기를 차단했어요', '차단에 실패했어요'); });
+      return;
+    }
+    if (action === 'delete') {
+      var okD = false;
+      try { okD = window.confirm('"' + displayName + '" 기기를 목록에서 삭제할까요?\n삭제하면 승인 상태가 풀려 다시 승인받아야 해요'); } catch (e) { okD = false; }
+      if (!okD) return;
+      S.adminBusy = true;
+      api('deleteDevice', { targetDeviceId: targetId }, function (res) { finish(res, '기기를 삭제했어요', '삭제에 실패했어요'); });
+      return;
+    }
+    if (action === 'promote' || action === 'demote') {
+      var wantAdmin = (action === 'promote');
+      var okA = false;
+      try { okA = window.confirm(wantAdmin ? '"' + displayName + '" 기기에 관리자 권한을 줄까요?' : '"' + displayName + '" 기기의 관리자 권한을 해제할까요?'); } catch (e) { okA = false; }
+      if (!okA) return;
+      S.adminBusy = true;
+      api('setDeviceAdmin', { targetDeviceId: targetId, admin: wantAdmin }, function (res) { finish(res, wantAdmin ? '관리자 권한을 줬어요' : '관리자 권한을 해제했어요', '권한 변경에 실패했어요'); });
+      return;
+    }
+    if (action === 'approve') {
+      var okApp = false;
+      try { okApp = window.confirm('"' + displayName + '" 기기를 승인할까요?'); } catch (e) { okApp = false; }
+      if (!okApp) return;
+      var payload = { targetDeviceId: targetId, action: action };
+      if (role) payload.role = role;
+      // v12: 1인 1기기 — 같은 이름으로 이미 승인된 기기가 있으면 교체(기존 기기 차단) 확인 팝업
+      if (role !== 'admin') {
+        var dups = [];
+        for (var jj = 0; jj < (S.devices || []).length; jj++) {
+          var d2 = S.devices[jj];
+          if (d2.deviceId === targetId || d2.status !== '승인' || d2.role === 'admin') continue;
+          if (samePersonName(d2.name, target.name)) dups.push(d2);
+        }
+        if (dups.length) {
+          var lines = [];
+          for (var dk = 0; dk < dups.length; dk++) lines.push('- ' + dups[dk].name + (dups[dk].lastSeen ? ' (최근 ' + dups[dk].lastSeen + ')' : ''));
+          var msgDup = '같은 이름(' + dups[0].name + ')으로 이미 승인된 기기가 있어요.\n\n' + lines.join('\n') + '\n\n교체할까요? 확인을 누르면 기존 기기를 차단하고 이 기기를 승인해요.';
+          var okRep = false;
+          try { okRep = window.confirm(msgDup); } catch (e) { okRep = false; }
+          if (!okRep) return;
+          payload.replace = true;
+        }
+      }
+      S.adminBusy = true;
+      api('manageDevice', payload, function (res) { finish(res, '기기를 승인했어요', '기기 관리에 실패했어요'); });
+      return;
+    }
+    toast('알 수 없는 관리 동작이에요');
+  }
+  /* v12(14): 기기 이름 강제변경 — 새 이름 입력 팝업 */
+  function openNameModal(deviceId, oldName, onOk) {
+    S.rename.open = true;
+    S.rename.deviceId = String(deviceId || '');
+    S.rename.onOk = (typeof onOk === 'function') ? onOk : null;
+    S.rename.busy = false;
+    var ti = $('nmTitle'); if (ti) ti.textContent = '이름 변경 — ' + (oldName || '');
+    var ms = $('nmMsg'); if (ms) ms.textContent = '이 기기의 승인 이름을 강제로 바꿔요. 주문로그 주문자·취소자·새 주문에도 새 이름이 쓰여요.';
+    var inp = $('nmInput'); if (inp) inp.value = String(oldName || '');
+    var er = $('nmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
+    var md = $('nameModal'); if (md) md.classList.remove('hidden');
+    try { if (inp && inp.focus) inp.focus(); } catch (e) {}
+  }
+  function closeNameModal() {
+    S.rename.open = false;
+    S.rename.onOk = null;
+    S.rename.busy = false;
+    var md = $('nameModal'); if (md) md.classList.add('hidden');
+  }
+  function confirmNameModal() {
+    if (!S.rename.open || S.rename.busy) return;
+    var inp = $('nmInput');
+    var v = (inp && inp.value != null) ? String(inp.value).trim().replace(/\s+/g, ' ') : '';
+    if (!v) {
+      var er = $('nmErr'); if (er) { er.textContent = '새 이름을 입력해 주세요.'; er.className = 'pin-err'; }
+      return;
+    }
+    var cb = S.rename.onOk;
+    S.rename.open = false;
+    S.rename.onOk = null;
+    var md = $('nameModal'); if (md) md.classList.add('hidden');
+    if (cb) cb(v);
   }
   function saveAdminPin() {
     if (S.adminBusy) return;
     var el = $('adNewPin');
     var pin = (el && el.value != null) ? String(el.value).trim() : '';
     if (!/^\d{4,8}$/.test(pin)) { toast('비밀번호는 4~8자리 숫자로 입력해 주세요.'); return; }
+    // v12: '변경'을 눌렀을 때 바로 바꾸지 않고 확인 팝업을 한 번 거친다
+    var okChange = false;
+    try { okChange = window.confirm('관리자 비밀번호를 변경할까요?'); } catch (e) { okChange = false; }
+    if (!okChange) return;
     S.adminBusy = true;
     api('changeAdminPin', { newPin: pin }, function (res) {
       S.adminBusy = false;
@@ -1465,6 +1820,119 @@
     if (ot) parts.push('주문 ' + ot);
     if (withDone && dt) parts.push('완료 ' + dt);
     return parts.join(' · ');
+  }
+  /* v12: 주문 표시 — '261231목 12:16 태구' (YYMMDD + 한글요일 + HH:mm + 주문자이름) */
+  function orderDateStamp(dateStr) {
+    var m = String(dateStr == null ? '' : dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    var wd = ['일', '월', '화', '수', '목', '금', '토'];
+    var dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return m[1].slice(2) + m[2] + m[3] + (wd[dt.getDay()] || '');
+  }
+  function orderStamp(o) {
+    var ds = orderDateStamp(o && o.date);
+    var t = String((o && o.orderTime) || '').trim();
+    var name = String((o && o.orderer) || '').trim();
+    var parts = [];
+    if (ds || t) parts.push((ds + (t ? ' ' + t : '')).trim());
+    if (name) parts.push(name);
+    else if (ds || t) parts.push('-');
+    if (!parts.length) parts.push('-');
+    return parts.join(' ');
+  }
+  /* v12: 개인 주문 달림자 표시 — '광수' → 'W광수' (명단에서 같은 이름 찾으면 팀을 붙여서) */
+  function carrierLabel(o) {
+    var orderer = targetLabel(o);
+    var st = String((o && o.staff) || '').trim();
+    if (!st) return orderer;
+    if (st === orderer) return orderer;
+    if (st.indexOf('·') >= 0) return st.replace(/\s*·\s*/g, '');
+    if (/^[A-Za-z]+[0-9]?[가-힣]/.test(st)) return st;
+    var p = findPersonByName(st);
+    if (p) return p.label;
+    return st;
+  }
+  /* v12: 카드·로그 2줄 — 방: '412 우지호 · 담당' / 개인: 'W신아(주문자) ㅡ W광수(달림자)' */
+  function orderWhoLine(o) {
+    if (isRoomTarget(o.target, o.kind)) {
+      var lb = targetLabel(o);
+      var st = String((o && o.staff) || '').trim();
+      var seat = parseRoomKey(o.target).seat || '';
+      if (st && st !== seat) return lb + ' · ' + st;
+      return lb;
+    }
+    return targetLabel(o) + '(주문자) ㅡ ' + carrierLabel(o) + '(달림자)';
+  }
+  /* v12: 방트랜스·구좌변경 전체 알림 — 새 이벤트 id 만 알리고 localStorage 로 중복 차단 */
+  function loadRoomSeen() {
+    try {
+      var raw = readStore('babylon_room_events_seen');
+      if (raw === null || raw === undefined) return null;
+      var arr = JSON.parse(raw);
+      return (arr && arr.length !== undefined) ? arr : [];
+    } catch (e) { return null; }
+  }
+  function saveRoomSeen(arr) {
+    try { writeStore('babylon_room_events_seen', JSON.stringify(arr.slice(-200))); } catch (e) {}
+  }
+  function processRoomEvents(list) {
+    list = list || [];
+    var seen = loadRoomSeen();
+    var fresh = [];
+    var i;
+    if (seen === null) {
+      // 첫 실행 — 지금까지의 이벤트는 기록만 해 두고 알리지 않는다
+      var ids0 = [];
+      for (i = 0; i < list.length; i++) if (list[i] && list[i].id) ids0.push(list[i].id);
+      saveRoomSeen(ids0);
+      return [];
+    }
+    if (!list.length) return [];
+    var seenMap = {};
+    for (i = 0; i < seen.length; i++) seenMap[seen[i]] = true;
+    for (i = 0; i < list.length; i++) {
+      var ev = list[i];
+      if (!ev || !ev.id) continue;
+      if (seenMap[ev.id]) continue;
+      fresh.push(ev);
+      seen.push(ev.id);
+      seenMap[ev.id] = true;
+    }
+    if (!fresh.length) return [];
+    saveRoomSeen(seen);
+    for (i = fresh.length - 1; i >= 0; i--) S.roomAlerts.push(fresh[i]);
+    renderRoomBanner();
+    dingDong('new');
+    return fresh;
+  }
+  function renderRoomBanner() {
+    var el = $('roomBanner');
+    if (!el) return;
+    if (!S.roomAlerts.length) { el.innerHTML = ''; el.className = 'hidden'; return; }
+    var ev = S.roomAlerts[0];
+    var h = '<span class="rb-ico">🚪</span>';
+    h += '<span class="rb-text">' + esc(ev.text) + (S.roomAlerts.length > 1 ? ' (' + S.roomAlerts.length + ')' : '') + '</span>';
+    h += '<button type="button" class="rb-close" data-room-alert-close="1" aria-label="알림 닫기">✕</button>';
+    el.innerHTML = h;
+    el.className = '';
+    if (S.roomAlertTimer && typeof clearTimeout === 'function') clearTimeout(S.roomAlertTimer);
+    S.roomAlertTimer = setTimeout(function () { closeRoomAlert(); }, 10000);
+  }
+  function closeRoomAlert() {
+    S.roomAlerts.shift();
+    renderRoomBanner();
+  }
+  /* v12: 매점주문 / 가게주문 / 셋트주문 알림음 토글 */
+  function toggleCatSound(cat) {
+    cat = normGroup(cat);
+    var was = catSoundOn(cat);
+    S.catSound[cat] = !was;
+    saveCatSoundPref();
+    renderMain();
+    var label = cat;
+    for (var i = 0; i < FIFTH_GROUPS.length; i++) if (FIFTH_GROUPS[i].key === cat) label = FIFTH_GROUPS[i].label;
+    toast(label + ' 알림음 ' + (S.catSound[cat] ? 'ON' : 'OFF'));
+    if (S.catSound[cat] && S.soundOn) { unlockAudio(); dingDong('test'); }
   }
   function catOf(name) { var m = S.meta[name]; return m ? m.cat : '기타'; }
 
@@ -1662,7 +2130,7 @@
     var t = String(seq == null ? '' : seq).trim();
     return /^[0-9]+$/.test(t) ? Number(t) : 0;
   }
-  /* v11: 전체룸 정렬 — 방진행 방순(seq) 오름차순, 동순위 방번호순, seq 없으면 맨 뒤 */
+  /* v11: 총 정렬 — 방진행 방순(seq) 오름차순, 동순위 방번호순, seq 없으면 맨 뒤 */
   function roomCardSort(a, b) {
     var sa = roomSeqNum(a.seq) || 1e9;
     var sb = roomSeqNum(b.seq) || 1e9;
@@ -1674,14 +2142,16 @@
   function roomCardHtml(c) {
     var g2 = c.g;
     var html = '';
-    html += '<button type="button" class="roomcard' + (g2 ? ' has' : '') + '" data-room="' + enc(c.key) + '">';
+    html += '<div class="roomcard' + (g2 ? ' has' : '') + '" role="button" tabindex="0" data-room="' + enc(c.key) + '">';
     html += '<div class="rc-head">';
     if (c.seq) html += '<span class="rc-seq">' + esc(c.seq) + '</span>';
     html += '<span class="rc-no">' + esc(c.roomNo || '?') + '</span>';
     var dupM = String(c.key).match(/\((\d+)\)\s*$/);
     if (dupM) html += '<span class="rc-dup">회차' + esc(dupM[1]) + '</span>';
     if (c.seat) html += '<span class="rc-seat">' + esc(c.seat) + '</span>';
-    if (!c.active) html += '<span class="rc-off">종료</span>';
+    if (c.out) html += '<span class="rc-off">아웃</span>';
+    else if (c.obi) html += '<span class="rc-off">오비</span>';
+    else if (!c.active) html += '<span class="rc-off">종료</span>';
     else if (g2 && g2.allSettled) html += '<span class="rc-done">정산✓</span>';
     html += '</div>';
     if (g2) {
@@ -1694,16 +2164,28 @@
       html += '</div>';
       html += '<div class="rc-total">' + won(g2.amount) + '</div>';
     }
-    html += '</button>';
+    // v12: 진행중 방 → 아웃/오비 버튼 · 이미 아웃/오비인 방 → 재진행 버튼 (방진행 체크박스 조작)
+    if (c.seq && c.roomNo) {
+      if (c.out || c.obi) {
+        html += '<div class="rc-acts"><button type="button" class="rc-act active" data-room-status="active" data-room-seq="' + esc(c.seq) + '" data-room-no="' + esc(c.roomNo) + '">재진행</button></div>';
+      } else if (c.active) {
+        html += '<div class="rc-acts">'
+          + '<button type="button" class="rc-act out" data-room-status="out" data-room-seq="' + esc(c.seq) + '" data-room-no="' + esc(c.roomNo) + '">아웃</button>'
+          + '<button type="button" class="rc-act obi" data-room-status="obi" data-room-seq="' + esc(c.seq) + '" data-room-no="' + esc(c.roomNo) + '">오비</button>'
+          + '</div>';
+      }
+    }
+    html += '</div>';
     return html;
   }
+  var FLOOR_SECTIONS = ['5', '4', '3', '2'];
   function roomsHtml() {
     var q = S.query.trim().toLowerCase();
     var groups = groupByTarget();
     var cards = [];
     var seen = {};
     var i;
-    // 방진행 전체(allRooms)의 아웃·오비 표시를 key / (순번, 방번호) 쌍으로 룩업
+    // 방진행 전체(allRooms)의 아웃·오비 플래그를 key / (순번, 방번호) 쌍으로 룩업
     var floorFlags = {};
     for (i = 0; i < (S.allRooms || []).length; i++) {
       var ar = S.allRooms[i];
@@ -1711,12 +2193,26 @@
       if (ar.key) floorFlags[String(ar.key)] = fl;
       floorFlags['@' + seqPairKey(ar.seq, ar.room)] = fl;
     }
+    // 1) 방진행 진행 방(오비 포함 — 오비는 종료로 본다)
     for (i = 0; i < S.rooms.length; i++) {
       var r = S.rooms[i];
       if (seen[r.key]) continue;
       seen[r.key] = true;
-      cards.push({ key: r.key, roomNo: r.roomNo, seat: r.seat, seq: r.seq, active: true, g: groups[r.key] || null, obi: r.obi === true, out: r.out === true });
+      var f0 = floorFlags[String(r.key)] || floorFlags['@' + seqPairKey(r.seq, r.roomNo)] || {};
+      var isObi0 = (r.obi === true) || (f0.obi === true);
+      var isOut0 = (r.out === true) || (f0.out === true);
+      cards.push({ key: r.key, roomNo: r.roomNo, seat: r.seat, seq: r.seq, active: true, closed: (isObi0 || isOut0), out: isOut0, obi: isObi0, g: groups[r.key] || null });
     }
+    // 2) 방진행에서 아웃/오비로 끝난 방(진행 목록에 없는 것)
+    for (i = 0; i < (S.allRooms || []).length; i++) {
+      var ar2 = S.allRooms[i];
+      if (!(ar2.out === true || ar2.obi === true)) continue;
+      var k2 = String(ar2.key || ((ar2.seq ? ar2.seq + ' · ' : '') + ar2.room + (ar2.name ? ' · ' + ar2.name : '')));
+      if (seen[k2]) continue;
+      seen[k2] = true;
+      cards.push({ key: k2, roomNo: String(ar2.room || ''), seat: String(ar2.name || ''), seq: String(ar2.seq || ''), active: false, closed: true, out: (ar2.out === true), obi: (ar2.obi === true), g: groups[k2] || null });
+    }
+    // 3) 방진행에 없는 주문 방(종료 카드 — 항상 표시)
     var keys = Object.keys(groups);
     for (i = 0; i < keys.length; i++) {
       var key = keys[i];
@@ -1726,21 +2222,18 @@
       for (var j = 0; j < g.rows.length; j++) if (isRoomTarget(g.rows[j].target, g.rows[j].kind)) hasRoom = true;
       if (!hasRoom) continue;
       var pr = parseRoomKey(key);
-      cards.push({ key: key, roomNo: pr.roomNo, seat: pr.seat, seq: pr.seq, active: false, g: g, obi: false, out: false });
+      cards.push({ key: key, roomNo: pr.roomNo, seat: pr.seat, seq: pr.seq, active: false, closed: false, out: false, obi: false, g: g });
     }
-    // v11: 오비(obi === true) · 아웃(out === true) 인 방은 제외하고 활성 방만 표시
+    // v12: '종료방 숨김' 토글 — 켜면 종료(아웃/오비)된 방을 숨긴다
     var visible = [];
     for (i = 0; i < cards.length; i++) {
-      var c0 = cards[i];
-      var f0 = floorFlags[String(c0.key)] || floorFlags['@' + seqPairKey(c0.seq, c0.roomNo)];
-      if (f0) { c0.obi = f0.obi; c0.out = f0.out; }
-      if (c0.obi === true || c0.out === true) continue;
-      visible.push(c0);
+      if (S.hideClosed && cards[i].closed) continue;
+      visible.push(cards[i]);
     }
 
     var activeCnt = 0, orderTotal = 0, orderRooms = 0;
     for (i = 0; i < visible.length; i++) {
-      if (visible[i].active) activeCnt++;
+      if (visible[i].active && !visible[i].closed) activeCnt++;
       if (visible[i].g) { orderRooms++; orderTotal += visible[i].g.amount; }
     }
 
@@ -1755,12 +2248,12 @@
     shown.sort(roomCardSort);
 
     var html = '<div class="subinfo">진행 중 ' + activeCnt + '곳 · 주문 ' + orderRooms + '곳 · 합계 ' + won(orderTotal) + '</div>';
+    html += '<div class="rooms-tools"><button type="button" class="hide-closed' + (S.hideClosed ? ' on' : '') + '" data-hide-closed="1">종료방 숨김 ' + (S.hideClosed ? 'ON' : 'OFF') + '</button></div>';
     if (!q) html += recentCardHtml();
-    // v11: 전체룸 하단 그리드 = 5층 / 4층 / 3층 / 2층 4개 층별 섹션 고정 (각 층 내부 방순 오름차순)
-    var FLOORS = ['5', '4', '3', '2'];
+    // v11: 총 하단 그리드 = 5층 / 4층 / 3층 / 2층 4개 층별 섹션 고정 (각 층 내부 방순 오름차순)
     html += '<div class="roomgrid fg-sections">';
-    for (var fi = 0; fi < FLOORS.length; fi++) {
-      var fk = FLOORS[fi];
+    for (var fi = 0; fi < FLOOR_SECTIONS.length; fi++) {
+      var fk = FLOOR_SECTIONS[fi];
       var list = shown.filter(function (c) { return ledgerFloorOf(c.roomNo) === fk; });
       list.sort(roomCardSort);
       html += '<div class="fg-sec" data-rfloor="' + fk + '">';
@@ -1776,6 +2269,29 @@
     }
     html += '</div>';
     return html;
+  }
+
+  function toggleHideClosed() {
+    S.hideClosed = !S.hideClosed;
+    saveHideClosedPref();
+    renderMain();
+    toast('종료방 숨김 ' + (S.hideClosed ? 'ON' : 'OFF'));
+  }
+  /* v12: 방진행 아웃/오비/재진행 — 서버 setRoomStatus 호출 후 최신 rooms/allRooms 로 즉시 반영 */
+  function setRoomStatus(seq, room, status) {
+    if (!room || !status) { toast('방 정보가 없어요'); return; }
+    var busyKey = 'rm:' + String(seq || '') + ':' + room;
+    if (S.sync[busyKey]) return;
+    S.sync[busyKey] = true;
+    api('setRoomStatus', { seq: seq || '', room: room, status: status }, function (res) {
+      delete S.sync[busyKey];
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : '방 상태 저장에 실패했어요'); return; }
+      if (res.rooms) S.rooms = res.rooms;
+      if (res.allRooms) S.allRooms = res.allRooms;
+      renderMain();
+      var lb = (seq ? seq + ' · ' : '') + room;
+      toast(lb + (status === 'out' ? ' 아웃 처리' : (status === 'obi' ? ' 오비 처리' : ' 재진행')));
+    });
   }
 
   var TEAM_ORDER = ['P', 'W', 'S', 'V', 'O1', 'O', 'M', 'Z', 'G', 'N'];
@@ -1956,11 +2472,10 @@
       var isRoom = isRoomTarget(o.target, o.kind);
       html += '<div class="log-row">';
       html += '<div class="log-main">';
-      html += '<div class="log-l1"><span class="log-target' + (isRoom ? '' : ' person') + '">' + esc(targetLabel(o)) + '</span><span class="log-amt">' + won(o.amount) + '</span></div>';
-      html += '<div class="log-l2">' + esc(o.item) + ' × ' + o.qty + ' · ' + num(o.price) + '원' + (o.staff ? ' · ' + esc(o.staff) : '') + ((o.date && o.date !== S.today) ? ' · ' + esc(o.date) : '') + '</div>';
-      // v11: 주문 HH:mm · 완료 HH:mm (구 기록 빈칸이면 생략)
-      var ltl = orderTimeLine(o, true);
-      if (ltl) html += '<div class="log-l3 log-time">' + esc(ltl) + '</div>';
+      // v12: 1줄 메뉴(제일 크게) → 2줄 방·구좌·담당(또는 주문자·달림자) → 3줄 261231목 12:16 태구
+      html += '<div class="log-l1"><span class="log-item">' + esc(o.item) + (o.qty > 1 ? ' ×' + o.qty : '') + '</span><span class="log-amt">' + won(o.amount) + '</span></div>';
+      html += '<div class="log-l2 log-who' + (isRoom ? '' : ' person') + '">' + esc(orderWhoLine(o)) + '</div>';
+      html += '<div class="log-l3 log-stamp">' + esc(fifthStampLine(o, true)) + '</div>';
       html += '</div>';
       html += '<div class="log-btns">';
       if (o.row) {
@@ -2389,7 +2904,8 @@
     var ords2 = ordersOf(target);
     var staff2 = '';
     for (i = 0; i < ords2.length; i++) if (ords2[i].staff) { staff2 = ords2[i].staff; break; }
-    if (!staff2) staff2 = nm;
+    // v12: 개인 주문은 주문자/달림자를 따로 — 달림자가 빈칸이면 주문자와 동일하게 본다
+    if (!staff2 || staff2 === nm || staff2 === label) staff2 = '';
     return { key: target, type: 'person', title: label, sub: '개인 외상', staff: staff2 };
   }
 
@@ -2411,6 +2927,9 @@
     S.scrollY = (typeof window !== 'undefined' && window.scrollY) || 0;
     $('dTitle').textContent = cur.title;
     $('dSub').textContent = cur.sub;
+    var slb = $('staffLabel');
+    if (slb) slb.textContent = (cur.type === 'person') ? '달림자' : '달 사람(담당)';
+    $('staffInput').setAttribute('placeholder', (cur.type === 'person') ? '비워두면 주문자와 동일' : '담당 이름');
     $('staffInput').value = cur.staff || '';
     renderDatalist();
     renderDetailData();
@@ -3114,28 +3633,55 @@
   }
 
   /* ════════════════ 정산 · 담당 ════════════════ */
-  function toggleRowSettle(row) {
+  /* v12: 주문로그 '미정산 → 정산완료' 는 확인 팝업 / '정산완료 → 미정산' 은 관리자 PIN 팝업 */
+  function onLogSettleTap(row) {
+    var o = null;
+    for (var i = 0; i < S.orders.length; i++) if (S.orders[i].row === row) { o = S.orders[i]; break; }
+    if (!o) return;
+    if (!isSettled(o)) {
+      var line = orderWhoLine(o) + ' · ' + o.item + ' × ' + o.qty + ' · ' + won(o.amount);
+      var yes = false;
+      try { yes = window.confirm('정산완료 처리할까요?\n' + line); } catch (e) { yes = false; }
+      if (!yes) return;
+      toggleRowSettle(row);
+      return;
+    }
+    openPinModal('정산완료 → 미정산', orderWhoLine(o) + ' · ' + o.item + ' × ' + o.qty + '\n정산완료를 미정산으로 되돌리려면 관리자 비밀번호가 필요해요.', function (pin) {
+      toggleRowSettle(row, pin);
+    });
+  }
+  function toggleRowSettle(row, pin) {
     var o = null;
     var i;
     for (i = 0; i < S.orders.length; i++) if (S.orders[i].row === row) { o = S.orders[i]; break; }
     if (!o) return;
     var settled = !isSettled(o);
+    if (!settled && (pin === undefined || pin === null || pin === '')) {
+      openPinModal('정산완료 → 미정산', orderWhoLine(o) + ' · ' + o.item + ' × ' + o.qty + '\n정산완료를 미정산으로 되돌리려면 관리자 비밀번호가 필요해요.', function (p) { toggleRowSettle(row, p); });
+      return;
+    }
     o.settle = settled ? '정산완료' : defaultSettle(o.target, o.kind);
     afterLocalChange();
-    api('setOrderSettled', { rows: [row], settled: settled }, function (res) {
+    var payload = { rows: [row], settled: settled };
+    if (pin) payload.pin = pin;
+    api('setOrderSettled', payload, function (res) {
       if (!res || !res.ok) { toast((res && res.error) || '정산 저장에 실패했어요'); reloadAll(); return; }
       applyServer(res);
       afterLocalChange();
     });
   }
 
-  function toggleTargetSettle(target) {
+  function toggleTargetSettle(target, pin) {
     var list = workingOrders().filter(function (o) { return o.target === target; });
     if (!list.length) { toast('주문이 없어요'); return; }
     var all = true;
     var i;
     for (i = 0; i < list.length; i++) if (!isSettled(list[i])) all = false;
     var settled = !all;
+    if (!settled && (pin === undefined || pin === null || pin === '')) {
+      openPinModal('정산완료 → 미정산', '이 주문들을 미정산으로 되돌리려면 관리자 비밀번호가 필요해요.', function (p) { toggleTargetSettle(target, p); });
+      return;
+    }
     for (i = 0; i < list.length; i++) {
       list[i].settle = settled ? '정산완료' : defaultSettle(list[i].target, list[i].kind);
     }
@@ -3143,6 +3689,7 @@
     var rowNums = [];
     for (i = 0; i < list.length; i++) if (list[i].row) rowNums.push(list[i].row);
     var settleArg = rowNums.length ? { rows: rowNums, settled: settled } : { target: target, settled: settled };
+    if (pin) settleArg.pin = pin;
     api('setOrderSettled', settleArg, function (res) {
       if (!res || !res.ok) { toast((res && res.error) || '정산 저장에 실패했어요'); reloadAll(); return; }
       applyServer(res);
@@ -3150,7 +3697,7 @@
     });
   }
 
-  function cancelOrder(row, target, item) {
+  function cancelOrder(row, target, item, pin) {
     var o = null;
     var i;
     if (row) {
@@ -3162,11 +3709,21 @@
       }
     }
     if (!o) { toast('취소할 주문을 찾지 못했어요'); return; }
-    var line = targetLabel(o) + ' · ' + o.item + ' × ' + o.qty + ' · ' + won(o.amount);
-    var msg = '이 주문을 취소할까요?\n' + line + (isSettled(o) ? '\n정산완료된 주문이에요.' : '');
-    var yes = false;
-    try { yes = window.confirm(msg); } catch (e) { yes = false; }
-    if (!yes) return;
+    var line = orderWhoLine(o) + ' · ' + o.item + ' × ' + o.qty + ' · ' + won(o.amount);
+    if (isSettled(o)) {
+      // v12: 정산완료 상태에서 취소 → 관리자 비번 입력 팝업 + 서버 검증
+      if (pin === undefined || pin === null || pin === '') {
+        openPinModal('정산완료 주문 취소', line + '\n정산완료된 주문이에요. 취소하려면 관리자 비밀번호가 필요해요.', function (p) {
+          cancelOrder(row, target, item, p);
+        });
+        return;
+      }
+    } else {
+      var msg = '이 주문을 취소할까요?\n' + line;
+      var yes = false;
+      try { yes = window.confirm(msg); } catch (e) { yes = false; }
+      if (!yes) return;
+    }
     if (!o.row) {
       applyDelta(o, -o.qty);
       toast('주문을 취소했어요');
@@ -3175,7 +3732,9 @@
     var rowNo = o.row, tgt = o.target, it = o.item;
     S.orders = S.orders.filter(function (x) { return x !== o; });
     afterLocalChange();
-    api('deleteOrder', { row: rowNo, target: tgt, item: it }, function (res) {
+    var payload = { row: rowNo, target: tgt, item: it };
+    if (pin) payload.pin = pin;
+    api('deleteOrder', payload, function (res) {
       if (!res || !res.ok) { toast((res && res.error) || '주문 취소에 실패했어요'); reloadAll(); return; }
       applyServer(res);
       afterLocalChange();
@@ -3230,6 +3789,7 @@
     S.lastLoad = Date.now();
     buildMeta();
     processStatusChanges(S.orders);
+    if (res.roomEvents) processRoomEvents(res.roomEvents);
     $('loading').classList.add('hidden');
     if (S.current) {
       var cur = buildCurrent(S.current.key, S.current.type);
@@ -3309,6 +3869,28 @@
       setOrderStatus(Number(el.getAttribute('data-status-row')), el.getAttribute('data-status-to') || '완성');
       return;
     }
+
+    el = t.closest('[data-f5-cancel]');
+    if (el) {
+      var fcr = Number(el.getAttribute('data-f5-cancel'));
+      cancelOrder(fcr || null, '', '');
+      return;
+    }
+
+    el = t.closest('[data-cat-sound]');
+    if (el) { toggleCatSound(el.getAttribute('data-cat-sound') || '매점'); return; }
+
+    el = t.closest('[data-room-status]');
+    if (el) {
+      setRoomStatus(el.getAttribute('data-room-seq') || '', el.getAttribute('data-room-no') || '', el.getAttribute('data-room-status') || '');
+      return;
+    }
+
+    el = t.closest('[data-hide-closed]');
+    if (el) { toggleHideClosed(); return; }
+
+    el = t.closest('[data-room-alert-close]');
+    if (el) { closeRoomAlert(); return; }
 
     el = t.closest('[data-alert-receive]');
     if (el) { receiveAlertRow(Number(el.getAttribute('data-alert-receive'))); return; }
@@ -3455,7 +4037,7 @@
     el = t.closest('[data-log-settle]');
     if (el) {
       var rn = Number(el.getAttribute('data-log-settle'));
-      if (rn) toggleRowSettle(rn);
+      if (rn) onLogSettleTap(rn);
       return;
     }
 
@@ -3476,6 +4058,8 @@
 
   function init() {
     loadSoundPref();
+    loadHideClosedPref();
+    loadCatSoundPref();
     S.deviceId = getDeviceId();
     $('searchInput').addEventListener('input', function () {
       S.query = this.value || '';
@@ -3523,6 +4107,12 @@
         else if (S.current) { closeDetail(); }
       });
     }
+    $('nmCancel').addEventListener('click', closeNameModal);
+    $('nmOk').addEventListener('click', confirmNameModal);
+    $('nmInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} confirmNameModal(); } });
+    $('pinCancel').addEventListener('click', closePinModal);
+    $('pinOk').addEventListener('click', confirmPinModal);
+    $('pinInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} confirmPinModal(); } });
     $('adClose').addEventListener('click', closeAdminModal);
     $('adPinSave').addEventListener('click', saveAdminPin);
     $('adNewPin').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} saveAdminPin(); } });
@@ -3572,7 +4162,16 @@
       openMoveModal: openMoveModal, closeMoveModal: closeMoveModal, renderMoveModal: renderMoveModal,
       selectMoveRoom: selectMoveRoom, confirmMoveTarget: confirmMoveTarget, moveRoomsList: moveRoomsList,
       roomMoveKey: roomMoveKey, roomMoveTargetText: roomMoveTargetText, roomMoveLabelFromKey: roomMoveLabelFromKey, roomMoveLabel: roomMoveLabel,
-      roomCardSort: roomCardSort, roomCardHtml: roomCardHtml
+      roomCardSort: roomCardSort, roomCardHtml: roomCardHtml,
+      orderStamp: orderStamp, orderDateStamp: orderDateStamp, orderWhoLine: orderWhoLine, carrierLabel: carrierLabel,
+      fifthCardHtml: fifthCardHtml, fifthItemLine: fifthItemLine, fifthStampLine: fifthStampLine, fifthSoundBarHtml: fifthSoundBarHtml,
+      toggleCatSound: toggleCatSound, catSoundOn: catSoundOn, loadCatSoundPref: loadCatSoundPref,
+      toggleHideClosed: toggleHideClosed, setRoomStatus: setRoomStatus,
+      processRoomEvents: processRoomEvents, renderRoomBanner: renderRoomBanner, closeRoomAlert: closeRoomAlert,
+      openPinModal: openPinModal, closePinModal: closePinModal, confirmPinModal: confirmPinModal, onLogSettleTap: onLogSettleTap,
+      approvedDupInfo: approvedDupInfo, samePersonName: samePersonName, devicePersonKey: devicePersonKey,
+      openNameModal: openNameModal, closeNameModal: closeNameModal, confirmNameModal: confirmNameModal,
+      buildMeta: buildMeta
     };
   }
 
