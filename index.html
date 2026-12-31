@@ -535,7 +535,9 @@
   .f5-sndbar { display: flex; gap: 5px; margin: 0 2px 10px; }
   .f5-snd { flex: 1 1 0; min-width: 0; border: 1.5px solid #e5e7eb; background: #ffffff; color: #6b7280; border-radius: 10px; padding: 7px 2px; font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .f5-snd.on { border-color: #f0c98a; background: #fffaf0; color: #b45309; }
-  .f5-item { font-size: 20px; font-weight: 900; color: #111827; line-height: 1.2; letter-spacing: -0.02em; word-break: keep-all; overflow-wrap: anywhere; }
+  .f5-item { font-size: 20px; font-weight: 900; color: #111827; line-height: 1.2; letter-spacing: -0.02em; word-break: keep-all; overflow-wrap: anywhere; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .f5-iname { flex: 1 1 auto; min-width: 0; }
+  .f5-iamt { flex: none; font-size: 14px; font-weight: 800; color: #1b5fd9; letter-spacing: -0.01em; white-space: nowrap; }
   .f5-item .f5-qty { font-size: 17px; font-weight: 900; color: #1b5fd9; margin-left: 5px; }
   .f5-who { font-size: 14.5px; font-weight: 800; color: #1b5fd9; margin-top: 4px; word-break: keep-all; overflow-wrap: anywhere; }
   .f5-who.person { color: #7c3aed; }
@@ -549,6 +551,33 @@
   .f5-grp-h .f5-n { font-size: 11px; font-weight: 800; background: #eef1f5; color: #4b5563; border-radius: 9px; padding: 1px 7px; }
   .f5-grp.none .f5-grp-h { color: #9aa1ab; }
   .f5-grp-empty { padding: 4px 4px 4px; font-size: 12px; color: #b6bcc6; font-weight: 700; }
+  /* ───────── v16: 주문로그·주문상태 방 정보(방순 배지·팀 배지, 각층룸 카드 스타일 재사용) ───────── */
+  .log-who .rc-seq, .f5-who .rc-seq { margin-right: 5px; vertical-align: -2px; }
+  .log-who .rc-team, .f5-who .rc-team { margin-left: 5px; vertical-align: -1px; }
+  .log-who .who-staff, .f5-who .who-staff { color: #6b7280; font-weight: 700; margin-left: 5px; font-size: 0.88em; }
+  .f5-served-row .rc-seq { min-width: 18px; height: 18px; padding: 0 4px; font-size: 11px; border-radius: 5px; vertical-align: -1px; margin-right: 4px; }
+  .f5-served-row .rc-team { min-width: 18px; height: 17px; padding: 0 4px; font-size: 10.5px; border-radius: 5px; margin-left: 4px; }
+  .f5-served-row .who-staff { color: #9aa1ab; font-weight: 700; margin-left: 4px; }
+  /* ───────── v16: 정산 담당별·개인·언니 — 팀 배지 + 누르면 건별 상세 펼침(아코디언) ───────── */
+  .trow-acc { cursor: pointer; }
+  .trow-acc.open { background: #f7faff; }
+  .tacc-caret { flex: none; font-size: 12px; font-weight: 800; color: #9aa1ab; margin-left: 2px; }
+  .tname .sum-team { margin-right: 4px; vertical-align: -1px; }
+  .tname .rc-seq { min-width: 20px; height: 20px; padding: 0 5px; font-size: 12px; margin-right: 4px; vertical-align: -2px; }
+  .tname .rc-team { min-width: 19px; height: 18px; padding: 0 4px; font-size: 11px; margin-left: 4px; vertical-align: -1px; }
+  .tacc { display: none; padding: 4px 12px 9px 12px; border-bottom: 1px solid #eceff3; background: #fbfcfe; }
+  .tacc.open { display: block; }
+  .tacc-row { padding: 6px 0; border-top: 1px dashed #e5e9f0; }
+  .tacc-row:first-child { border-top: 0; }
+  .tacc-main { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .tacc-who { font-size: 12px; font-weight: 800; color: #1b5fd9; }
+  .tacc-item { font-size: 13px; font-weight: 800; color: #111827; }
+  .tacc-amt { margin-left: auto; font-size: 12.5px; font-weight: 800; color: #111827; white-space: nowrap; }
+  .tacc-sub { display: flex; align-items: center; gap: 6px; margin-top: 3px; flex-wrap: wrap; }
+  .tacc-tag { font-size: 10.5px; font-weight: 800; border-radius: 6px; padding: 1px 5px; background: #fef3c7; color: #b45309; }
+  .tacc-tag.done { background: #e3f7ec; color: #0f8a4b; }
+  .tacc-time { font-size: 11px; font-weight: 700; color: #8b93a0; }
+  .tname .tacc-caret { margin-left: 5px; }
   /* ───────── v12: 주문로그 3줄 레이아웃 ───────── */
   .log-item { font-size: 16.5px; font-weight: 900; color: #111827; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .log-who { font-size: 13px; font-weight: 800; color: #1b5fd9; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -871,6 +900,7 @@
     logScope: 'today',
     summaryView: 'floor',
     summaryFilter: 'all',
+    sumOpen: {},
     recentSeg: 'room',
     personTeam: 'all',
     current: null,
@@ -1367,10 +1397,13 @@
     { key: '회사상품', label: '술추', ico: '🍾' },
     { key: '셋트', label: '셋트주문', ico: '🎁' }
   ];
-  /* v12: 1줄 — 메뉴명 (+ 수량 ×2, 2개 이상일 때만) */
+  /* v12: 1줄 — 메뉴명 (+ 수량 ×2, 2개 이상일 때만) / v16: 메뉴이름 오른쪽에 (금액) — amount > 0 일 때만 */
   function fifthItemLine(o) {
     var qty = Number(o.qty) || 0;
-    return esc(o.item) + (qty > 1 ? '<span class="f5-qty">×' + qty + '</span>' : '');
+    var amt = Number(o.amount) || 0;
+    var h = '<span class="f5-iname">' + esc(o.item) + (qty > 1 ? '<span class="f5-qty">×' + qty + '</span>' : '') + '</span>';
+    if (amt > 0) h += '<span class="f5-iamt">(' + won(amt) + ')</span>';
+    return h;
   }
   /* v12: 3줄 — '261231목 12:16 태구' (+ 완성 카드는 ' · 완료 12:30') */
   function fifthStampLine(o, withDone) {
@@ -1384,7 +1417,7 @@
     var h = '<div class="f5-card' + (isDoneCard ? ' done' : '') + '" data-f5-row="' + o.row + '">';
     h += '<div class="f5-main">';
     h += '<div class="f5-item">' + fifthItemLine(o) + '</div>';
-    h += '<div class="f5-who' + (isRoom ? '' : ' person') + '">' + esc(orderWhoLine(o)) + '</div>';
+    h += '<div class="f5-who' + (isRoom ? '' : ' person') + '">' + (isRoom ? roomWhoHtml(o) : esc(orderWhoLine(o))) + '</div>';
     h += '<div class="f5-stamp">' + esc(fifthStampLine(o, isDoneCard)) + '</div>';
     if (o.memo) h += '<div class="f5-sub">' + esc(o.memo) + '</div>';
     h += '</div>';
@@ -1447,7 +1480,7 @@
       h += '<div class="card-sec">';
       for (var s = 0; s < served.length; s++) {
         var so = served[s];
-        h += '<div class="f5-served-row"><b>' + esc(orderWhoLine(so)) + '</b> · ' + esc(so.item) + ' × ' + so.qty + '<span class="f5-served-tag">수령완료</span></div>';
+        h += '<div class="f5-served-row"><b>' + (isRoomTarget(so.target, so.kind) ? roomWhoHtml(so) : esc(orderWhoLine(so))) + '</b> · ' + esc(so.item) + ' × ' + so.qty + (Number(so.amount) > 0 ? ' · ' + won(so.amount) : '') + '<span class="f5-served-tag">수령완료</span></div>';
       }
       h += '</div></section>';
     }
@@ -2251,6 +2284,103 @@
     var r = roomKeyInfo(key);
     return (r.roomNo + (r.seat ? ' ' + r.seat : '')).trim();
   }
+  /* v16: 방 팀(알파벳) 찾기 — 현재 방 목록(S.rooms·allRooms)의 team. { found, team } */
+  function roomTeamOf(key) {
+    var base = String(key == null ? '' : key).replace(/\s*\(\d+\)\s*$/, '').trim();
+    var i, r;
+    for (i = 0; i < S.rooms.length; i++) {
+      r = S.rooms[i];
+      if (!r) continue;
+      if (String(r.key || '').replace(/\s*\(\d+\)\s*$/, '').trim() === base) return { found: true, team: String(r.team || '').trim() };
+    }
+    var all = S.allRooms || [];
+    for (i = 0; i < all.length; i++) {
+      r = all[i];
+      if (!r) continue;
+      var rk = String(r.key || ((r.seq ? r.seq + ' · ' : '') + (r.room || '') + (r.name ? ' · ' + r.name : ''))).replace(/\s*\(\d+\)\s*$/, '').trim();
+      if (rk === base) return { found: true, team: String(r.team || '').trim() };
+    }
+    var p = roomKeyInfo(key);
+    if (p.seq) {
+      for (i = 0; i < S.rooms.length; i++) { r = S.rooms[i]; if (r && String(r.seq || '') === p.seq && String(r.roomNo || '') === p.roomNo) return { found: true, team: String(r.team || '').trim() }; }
+      for (i = 0; i < all.length; i++) { r = all[i]; if (r && String(r.seq || '') === p.seq && String(r.room || '') === p.roomNo) return { found: true, team: String(r.team || '').trim() }; }
+    }
+    return { found: false, team: '' };
+  }
+  /* v16: 방 주문 표시 HTML — [방순 배지] 방번호 구좌명 [팀 배지] (+ 구좌명과 다르면 '· 담당') — 각층룸 카드와 같은 배지 스타일 */
+  function roomWhoHtml(o) {
+    var target = o && o.target;
+    var r = roomKeyInfo(target);
+    var h = '';
+    if (r.seq) h += '<span class="rc-seq who-seq">' + esc(r.seq) + '</span>';
+    var roomTxt = (r.roomNo + (r.seat ? ' ' + r.seat : '')).trim() || String(target || '');
+    h += '<span class="who-room">' + esc(roomTxt) + '</span>';
+    var ti = roomTeamOf(target);
+    if (ti.team) h += '<span class="rc-team who-team">' + esc(ti.team) + '</span>';
+    else if (ti.found && r.roomNo && r.seat) h += '<span class="rc-team none who-team">(없음)</span>';
+    var st = String((o && o.staff) || '').trim();
+    if (st && st !== r.seat) h += '<span class="who-staff">· ' + esc(st) + '</span>';
+    return h;
+  }
+  /* v16: 'W지은' / 'W · 지은' / '김대표' → { team:'W', name:'지은' } — 팀이 없으면 방·명단에서 찾아 붙인다 */
+  function teamNameInfo(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return { team: '', name: '' };
+    if (s === '미지정') return { team: '', name: '미지정' };
+    var norm = s.replace(/\s*·\s*/g, ' ').trim();
+    var m = norm.match(/^([A-Za-z]{1,2}[0-9]?)\s*(.+)$/);
+    if (m && /^[A-Z]{1,2}[0-9]?$/.test(m[1].toUpperCase())) return { team: m[1].toUpperCase(), name: m[2].trim() };
+    var nm = norm;
+    var i;
+    for (i = 0; i < S.rooms.length; i++) { var r = S.rooms[i]; if (r && String(r.seat || '').trim() === nm && String(r.team || '').trim()) return { team: String(r.team).trim(), name: nm }; }
+    var all = S.allRooms || [];
+    for (i = 0; i < all.length; i++) { var a = all[i]; if (a && String(a.name || '').trim() === nm && String(a.team || '').trim()) return { team: String(a.team).trim(), name: nm }; }
+    for (i = 0; i < S.people.length; i++) { var p = S.people[i]; if (p && p.name === nm && p.team) return { team: String(p.team), name: nm }; }
+    for (i = 0; i < S.personalList.length; i++) { var q = S.personalList[i]; if (q && q.name === nm && q.team) return { team: String(q.team), name: nm }; }
+    return { team: '', name: nm };
+  }
+  /* v16: 정산 팀(알파벳)+이름 표시 — 팀이 있으면 배지로 앞에 */
+  function sumTeamHtml(ti) {
+    if (!ti || !ti.name) return '';
+    var h = '';
+    if (ti.team) h += '<span class="rc-team sum-team">' + esc(ti.team) + '</span>';
+    h += '<span class="sum-name">' + esc(ti.name) + '</span>';
+    return h;
+  }
+  /* v16: 정산 개인·언니 담당 키 — 담당(staff) 기준, 담당이 빈칸이면 주문한 사람 */
+  function personCarrierOf(o) {
+    var st = String((o && o.staff) || '').trim();
+    if (!st) return targetLabel(o);
+    return carrierLabel(o);
+  }
+  function sumOpenOn(key) { return !!(S.sumOpen && S.sumOpen[key]); }
+  function toggleSumAccordion(key) {
+    if (!key) return;
+    if (!S.sumOpen) S.sumOpen = {};
+    if (S.sumOpen[key]) delete S.sumOpen[key]; else S.sumOpen[key] = true;
+    renderMain();
+  }
+  /* v16: 정산 상세 한 줄 — 메뉴 × 수량 · 금액 · 상태(정산완료 ✓/미정산) · 시간·주문한 사람 (+ 주문 라벨) */
+  function sumDetailRowHtml(o, whoHtml) {
+    var qty = Number(o.qty) || 0;
+    var amt = Number(o.amount) || 0;
+    var h = '<div class="tacc-row"><div class="tacc-main">';
+    if (whoHtml) h += '<span class="tacc-who">' + whoHtml + '</span>';
+    h += '<span class="tacc-item">' + esc(o.item) + ' × ' + qty + '</span>';
+    h += '<span class="tacc-amt">' + won(amt) + '</span>';
+    h += '</div><div class="tacc-sub">';
+    h += '<span class="tacc-tag' + (isSettled(o) ? ' done' : '') + '">' + (isSettled(o) ? '정산완료 ✓' : '미정산') + '</span>';
+    h += '<span class="tacc-time">' + esc(fifthStampLine(o, true)) + '</span>';
+    h += '</div></div>';
+    return h;
+  }
+  function sumAccPanelHtml(key, rowsHtml) {
+    return '<div class="tacc' + (sumOpenOn(key) ? ' open' : '') + '" data-sum-panel="' + enc(key) + '">' + rowsHtml + '</div>';
+  }
+  function sumOrderWhoHtml(o) {
+    if (isRoomTarget(o.target, o.kind)) return esc(roomLabel(o.target));
+    return esc(targetLabel(o) + '(주문)');
+  }
   function targetLabel(o) {
     if (isRoomTarget(o.target, o.kind)) return roomLabel(o.target);
     var k = o.kind || '';
@@ -2740,7 +2870,7 @@
       html += '<div class="log-main">';
       // v12: 1줄 메뉴(제일 크게) → 2줄 방·구좌·담당(또는 주문·담당) → 3줄 261231목 12:16 태구
       html += '<div class="log-l1"><span class="log-item">' + esc(o.item) + (o.qty > 1 ? ' ×' + o.qty : '') + '</span><span class="log-amt">' + won(o.amount) + '</span></div>';
-      html += '<div class="log-l2 log-who' + (isRoom ? '' : ' person') + '">' + esc(orderWhoLine(o)) + '</div>';
+      html += '<div class="log-l2 log-who' + (isRoom ? '' : ' person') + '">' + (isRoom ? roomWhoHtml(o) : esc(orderWhoLine(o))) + '</div>';
       html += '<div class="log-l3 log-stamp">' + esc(fifthStampLine(o, true)) + '</div>';
       html += '</div>';
       html += '<div class="log-btns">';
@@ -3056,11 +3186,12 @@
     var i;
     for (i = 0; i < filtered.length; i++) {
       var o = filtered[i];
-      var sn = o.staff || '미지정';
-      if (!byStaff[sn]) byStaff[sn] = { name: sn, cnt: 0, total: 0, unsettled: 0 };
+      var sn = String(o.staff || '').trim() || '미지정';
+      if (!byStaff[sn]) byStaff[sn] = { name: sn, cnt: 0, total: 0, unsettled: 0, orders: [] };
       byStaff[sn].cnt++;
       byStaff[sn].total += o.amount;
       if (!isSettled(o)) byStaff[sn].unsettled += o.amount;
+      byStaff[sn].orders.push(o);
     }
     var staffList = Object.keys(byStaff).map(function (k) { return byStaff[k]; });
     staffList.sort(function (a, b) { return b.total - a.total; });
@@ -3069,45 +3200,76 @@
     for (i = 0; i < gr.list.length; i++) if (gr.list[i].isRoom) roomsL.push(gr.list[i]);
     roomsL.sort(function (a, b) { return b.amount - a.amount; });
 
+    /* v16: 담당별 합계 — 팀(알파벳)+이름 + 누르면 건별 상세 펼침(아코디언) */
     var html = '<div class="card-sec"><h3>담당별 합계</h3>';
     if (!staffList.length) html += '<div class="tempty">없음</div>';
     for (i = 0; i < staffList.length; i++) {
       var s = staffList[i];
-      html += '<div class="trow"><span class="tname">' + esc(s.name) + '<span class="tsub">' + s.cnt + '건</span></span>';
+      var tk = 'staff|' + s.name;
+      var openS = sumOpenOn(tk);
+      html += '<div class="trow trow-acc' + (openS ? ' open' : '') + '" data-sum-toggle="' + enc(tk) + '" role="button" tabindex="0" aria-expanded="' + (openS ? 'true' : 'false') + '">';
+      html += '<span class="tname">' + sumTeamHtml(teamNameInfo(s.name)) + '<span class="tsub">' + s.cnt + '건</span></span>';
       if (s.unsettled > 0) html += '<span class="tun">미정산 ' + num(s.unsettled) + '</span>';
-      html += '<span class="tamt">' + won(s.total) + '</span></div>';
+      html += '<span class="tamt">' + won(s.total) + '</span><span class="tacc-caret">' + (openS ? '▴' : '▾') + '</span></div>';
+      var sdr = '';
+      for (var sj = 0; sj < s.orders.length; sj++) sdr += sumDetailRowHtml(s.orders[sj], sumOrderWhoHtml(s.orders[sj]));
+      html += sumAccPanelHtml(tk, sdr);
     }
     html += '</div>';
 
+    /* v16: 방별 합계 — [방순 배지] 방번호 구좌명 [팀 배지] + 누르면 건별 상세 펼침(아코디언) */
     html += '<div class="card-sec"><h3>방별 합계 · 정산</h3>';
     if (!roomsL.length) html += '<div class="tempty">없음</div>';
     for (i = 0; i < roomsL.length; i++) {
       var r = roomsL[i];
-      var hd = ledgerRoomHead(r.key);
-      html += '<div class="trow" data-room="' + enc(r.key) + '"><span class="tname">' + esc(hd.text) + '<span class="tsub">' + r.cnt + '건</span></span>';
+      var rk = 'room|' + r.key;
+      var openR = sumOpenOn(rk);
+      html += '<div class="trow trow-acc' + (openR ? ' open' : '') + '" data-sum-toggle="' + enc(rk) + '" role="button" tabindex="0" aria-expanded="' + (openR ? 'true' : 'false') + '">';
+      html += '<span class="tname">' + roomWhoHtml(r.sample) + '<span class="tsub">' + r.cnt + '건</span></span>';
       html += '<span class="tamt">' + won(r.amount) + '</span>';
-      html += '<button type="button" class="btn-settle' + (r.allSettled ? ' done' : '') + '" data-group-settle="' + enc(r.key) + '">' + (r.allSettled ? '정산완료 ✓' : '미정산') + '</button></div>';
+      html += '<button type="button" class="btn-settle' + (r.allSettled ? ' done' : '') + '" data-group-settle="' + enc(r.key) + '">' + (r.allSettled ? '정산완료 ✓' : '미정산') + '</button>';
+      html += '<span class="tacc-caret">' + (openR ? '▴' : '▾') + '</span></div>';
+      var rdr = '';
+      for (var rj = 0; rj < filtered.length; rj++) if (String(filtered[rj].target) === String(r.key)) rdr += sumDetailRowHtml(filtered[rj], '');
+      html += sumAccPanelHtml(rk, rdr);
     }
     html += '</div>';
     return html;
   }
   function personViewHtml(filtered) {
-    var gr = ledgerGroups(filtered);
-    var persons = [];
-    var i, j;
-    for (i = 0; i < gr.list.length; i++) if (!gr.list[i].isRoom) persons.push(gr.list[i]);
-    persons.sort(function (a, b) { return b.amount - a.amount; });
+    /* v16: 개인·언니 — 주문한 사람(target)이 아닌 담당(staff) 기준으로 집계. W도치(주문) ㅡ W지은(담당) 주문은 W지은 에게만 달린다. */
+    var map = {}, arr = [], i, j;
+    for (i = 0; i < filtered.length; i++) {
+      var o = filtered[i];
+      if (isRoomTarget(o.target, o.kind)) continue;
+      var ck = personCarrierOf(o);
+      var g = Object.prototype.hasOwnProperty.call(map, ck) ? map[ck] : null;
+      if (!g) { g = { key: ck, cnt: 0, amount: 0, allSettled: true, orders: [], items: [] }; map[ck] = g; arr.push(g); }
+      g.cnt++; g.amount += o.amount;
+      if (!isSettled(o)) g.allSettled = false;
+      g.orders.push(o);
+      var it = null;
+      for (j = 0; j < g.items.length; j++) if (g.items[j].item === o.item) { it = g.items[j]; break; }
+      if (!it) { it = { item: o.item, qty: 0 }; g.items.push(it); }
+      it.qty += Number(o.qty) || 0;
+    }
+    arr.sort(function (a, b) { return b.amount - a.amount; });
     var html = '<div class="card-sec"><h3>개인별 합계 · 정산</h3>';
-    if (!persons.length) html += '<div class="tempty">없음</div>';
-    for (i = 0; i < persons.length; i++) {
-      var p = persons[i];
+    if (!arr.length) html += '<div class="tempty">없음</div>';
+    for (i = 0; i < arr.length; i++) {
+      var p = arr[i];
       var parts = [];
       for (j = 0; j < p.items.length; j++) parts.push(p.items[j].item + ' × ' + p.items[j].qty);
-      html += '<div class="trow" data-person="' + enc(p.key) + '">';
-      html += '<span class="tname">' + esc(targetLabel(p.sample)) + '<span class="tsub">' + p.cnt + '건 · ' + esc(parts.join(', ')) + '</span></span>';
+      var pk = 'person|' + p.key;
+      var openP = sumOpenOn(pk);
+      html += '<div class="trow trow-acc' + (openP ? ' open' : '') + '" data-sum-toggle="' + enc(pk) + '" role="button" tabindex="0" aria-expanded="' + (openP ? 'true' : 'false') + '">';
+      html += '<span class="tname">' + sumTeamHtml(teamNameInfo(p.key)) + '<span class="tsub">' + p.cnt + '건 · ' + esc(parts.join(', ')) + '</span></span>';
       html += '<span class="tamt">' + won(p.amount) + '</span>';
-      html += '<button type="button" class="btn-settle' + (p.allSettled ? ' done' : '') + '" data-group-settle="' + enc(p.key) + '">' + (p.allSettled ? '정산완료 ✓' : '미정산') + '</button>';
-      html += '</div>';
+      html += '<button type="button" class="btn-settle' + (p.allSettled ? ' done' : '') + '" data-carrier-settle="' + enc(p.key) + '">' + (p.allSettled ? '정산완료 ✓' : '미정산') + '</button>';
+      html += '<span class="tacc-caret">' + (openP ? '▴' : '▾') + '</span></div>';
+      var pdr = '';
+      for (j = 0; j < p.orders.length; j++) pdr += sumDetailRowHtml(p.orders[j], esc(targetLabel(p.orders[j]) + '(주문)'));
+      html += sumAccPanelHtml(pk, pdr);
     }
     html += '</div>';
     return html;
@@ -4165,7 +4327,35 @@
     });
   }
 
-  function cancelOrder(row, target, item, pin) {
+  /* v16: 개인·언니 담당(담당자)별 정산 토글 — 담당이 같은 개인 주문들을 한번에 */
+  function toggleCarrierSettle(label, pin) {
+    var list = workingOrders().filter(function (o) { return !isRoomTarget(o.target, o.kind) && personCarrierOf(o) === label; });
+    if (!list.length) { toast('주문이 없어요'); return; }
+    var all = true;
+    var i;
+    for (i = 0; i < list.length; i++) if (!isSettled(list[i])) all = false;
+    var settled = !all;
+    if (!settled && (pin === undefined || pin === null || pin === '')) {
+      openPinModal('정산완료 → 미정산', '이 주문들을 미정산으로 되돌리려면 관리자 비밀번호가 필요해요.', function (p) { toggleCarrierSettle(label, p); });
+      return;
+    }
+    var rowNums = [];
+    for (i = 0; i < list.length; i++) {
+      list[i].settle = settled ? '정산완료' : defaultSettle(list[i].target, list[i].kind);
+      if (list[i].row) rowNums.push(list[i].row);
+    }
+    afterLocalChange();
+    if (!rowNums.length) return;
+    var settleArg = { rows: rowNums, settled: settled };
+    if (pin) settleArg.pin = pin;
+    api('setOrderSettled', settleArg, function (res) {
+      if (!res || !res.ok) { toast((res && res.error) || '정산 저장에 실패했어요'); reloadAll(); return; }
+      applyServer(res);
+      afterLocalChange();
+    });
+  }
+
+  function cancelOrder(row, target, item, pin, forcePin) {
     var o = null;
     var i;
     if (row) {
@@ -4178,11 +4368,14 @@
     }
     if (!o) { toast('취소할 주문을 찾지 못했어요'); return; }
     var line = orderWhoLine(o) + ' · ' + o.item + ' × ' + o.qty + ' · ' + won(o.amount);
-    if (isSettled(o)) {
+    if (isSettled(o) || forcePin) {
       // v12: 정산완료 상태에서 취소 → 관리자 비번 입력 팝업 + 서버 검증
+      // v16: 주문로그에서 취소는 미정산 건도 관리자 비번 팝업 필수
       if (pin === undefined || pin === null || pin === '') {
-        openPinModal('정산완료 주문 취소', line + '\n정산완료된 주문이에요. 취소하려면 관리자 비밀번호가 필요해요.', function (p) {
-          cancelOrder(row, target, item, p);
+        var pinTitle = isSettled(o) ? '정산완료 주문 취소' : '주문 취소';
+        var pinMsg = line + (isSettled(o) ? '\n정산완료된 주문이에요. 취소하려면 관리자 비밀번호가 필요해요.' : '\n취소하려면 관리자 비밀번호가 필요해요.');
+        openPinModal(pinTitle, pinMsg, function (p) {
+          cancelOrder(row, target, item, p, forcePin);
         });
         return;
       }
@@ -4202,6 +4395,7 @@
     afterLocalChange();
     var payload = { row: rowNo, target: tgt, item: it };
     if (pin) payload.pin = pin;
+    if (forcePin) payload.requireAdminPin = true; // v16: 미정산 건도 서버에서 관리자 비번 검증
     api('deleteOrder', payload, function (res) {
       if (!res || !res.ok) { toast((res && res.error) || '주문 취소에 실패했어요'); reloadAll(); return; }
       applyServer(res);
@@ -4389,7 +4583,8 @@
     el = t.closest('[data-log-cancel]');
     if (el) {
       var lr = Number(el.getAttribute('data-log-cancel'));
-      cancelOrder(lr || null, dec(el.getAttribute('data-cancel-target') || ''), dec(el.getAttribute('data-cancel-item') || ''));
+      // v16: 주문로그 취소는 미정산 건도 관리자 비번 팝업 필수 (forcePin=true)
+      cancelOrder(lr || null, dec(el.getAttribute('data-cancel-target') || ''), dec(el.getAttribute('data-cancel-item') || ''), undefined, true);
       return;
     }
 
@@ -4457,6 +4652,12 @@
 
     el = t.closest('[data-group-settle]');
     if (el) { toggleTargetSettle(dec(el.getAttribute('data-group-settle'))); return; }
+
+    el = t.closest('[data-carrier-settle]');
+    if (el) { toggleCarrierSettle(dec(el.getAttribute('data-carrier-settle') || '')); return; }
+
+    el = t.closest('[data-sum-toggle]');
+    if (el) { toggleSumAccordion(dec(el.getAttribute('data-sum-toggle') || '')); return; }
 
     el = t.closest('[data-room]');
     if (el) { openDetail(dec(el.getAttribute('data-room')), 'room'); return; }
@@ -4640,6 +4841,8 @@
       ledgerGroups: ledgerGroups, ledgerFloorOf: ledgerFloorOf, ledgerRoomHead: ledgerRoomHead, ledgerItemRank: ledgerItemRank, summaryDateLabel: summaryDateLabel, groupLabel: groupLabel,
       seqLedgerHtml: seqLedgerHtml, seqLedgerCells: seqLedgerCells, ledgerRoomCells: ledgerRoomCells, ledgerPersonsHtml: ledgerPersonsHtml,
       roomsHtml: roomsHtml, personsHtml: personsHtml, recentCardHtml: recentCardHtml, recentOrderList: recentOrderList, recentOrderListBy: recentOrderListBy, recentCounts: recentCounts, targetLabel: targetLabel, canonicalizeOrder: canonicalizeOrder, mergePeople: mergePeople, openDetail: openDetail, closeDetail: closeDetail,
+      roomWhoHtml: roomWhoHtml, roomTeamOf: roomTeamOf,
+      staffViewHtml: staffViewHtml, personViewHtml: personViewHtml, toggleSumAccordion: toggleSumAccordion, toggleCarrierSettle: toggleCarrierSettle, teamNameInfo: teamNameInfo, personCarrierOf: personCarrierOf, sumDetailRowHtml: sumDetailRowHtml,
       openPicker: openPicker, closePicker: closePicker, openMenuForm: openMenuForm, closeMenuForm: closeMenuForm, saveMenuItem: saveMenuItem, renderMenuCats: renderMenuCats, cancelOrder: cancelOrder, bumpItem: bumpItem, bumpDetailRow: bumpDetailRow,
       openManage: openManage, closeManage: closeManage, saveMenuEdit: saveMenuEdit, removeMenuItem: removeMenuItem, renderManage: renderManage, manageMenuList: manageMenuList,
       renderManageCats: renderManageCats, menuCatsOf: menuCatsOf, setMenuCats: setMenuCats, addCategoryFromForm: addCategoryFromForm, addCategoryFromManage: addCategoryFromManage, startCatRename: startCatRename, confirmCatRename: confirmCatRename, cancelCatRename: cancelCatRename, removeCategory: removeCategory, categoryCountItems: categoryCountItems,
