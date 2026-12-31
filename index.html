@@ -1739,6 +1739,90 @@
       }
     }
   }
+  /* ════════════════ v21: 완성됨(수령대기) 5분마다 수령완료 재촉 알림 ════════════════
+     대상: 주문상태에 표시되는 매점 주문 중 status '완성'(수령대기)·정산 전·취소 전, 주문한 기기(orderedByDevice === deviceId).
+     완료시각(Q열 doneTime HH:mm) 기준 경과 분 elapsedMin → intervalIdx = floor(elapsedMin / 5).
+     intervalIdx >= 1 이고 주문별 마지막 알림 회차(lastIdx, localStorage)보다 크면 알림(5분→10분→15분… 계속).
+     앱을 늦게 열어 밀린 회차가 여러 개여도 현재 intervalIdx 로 한 번만 갱신·1회 울림. 완료시각 없음·불량은 제외. */
+  var WAIT_REMIND_KEY = 'babylon_wait_remind_v1';
+  function loadWaitRemind_() {
+    try {
+      var raw = readStore(WAIT_REMIND_KEY);
+      if (raw) {
+        var j = JSON.parse(raw);
+        if (j && typeof j === 'object') return j;
+      }
+    } catch (e) {}
+    return {};
+  }
+  function saveWaitRemind_(m) {
+    try { writeStore(WAIT_REMIND_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function waitRemindKey_(o) {
+    return String(o && o.row != null ? o.row : '') + '|' + String((o && o.date) || '') + '|' + String((o && o.doneTime) || '');
+  }
+  /* 완료시각 기준 경과 분(소수 포함). 완료시각 없음·파싱 불가 → -1 (알림 대상 제외) */
+  function doneElapsedMin_(o, nowMs) {
+    var dt = String((o && o.doneTime) || '').trim();
+    var m = dt.match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return -1;
+    var hh = Number(m[1]), mm = Number(m[2]);
+    if (hh > 23 || mm > 59) return -1;
+    var ds = String((o && o.date) || '').trim();
+    var dm = ds.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dm) {
+      /* 날짜(A열)가 있으면 날짜+완료시각으로 정확히 계산 — 자정 넘김(23:57 → 00:02)도 그대로 +5분 */
+      var doneMs = new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]), hh, mm, 0).getTime();
+      if (isNaN(doneMs)) return -1;
+      return (nowMs - doneMs) / 60000;
+    }
+    /* 날짜가 없으면 오늘 HH:mm 기준 — 자정 넘김은 [-720, +720] 분 모듈로 보정 */
+    var now = new Date(nowMs);
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    var diff = nowMin - (hh * 60 + mm);
+    if (diff < -720) diff += 1440; else if (diff > 720) diff -= 1440;
+    return diff + now.getSeconds() / 60 + now.getMilliseconds() / 60000;
+  }
+  function checkWaitReminders(nowMs) {
+    if (nowMs == null) nowMs = Date.now();
+    var myId = String(S.deviceId || '');
+    if (!myId) return 0;
+    var map = loadWaitRemind_();
+    var keep = {};
+    var fired = [];
+    var ws = fifthOrders();
+    for (var i = 0; i < ws.length; i++) {
+      var o = ws[i];
+      if (!o || o.status !== '완성') continue;                              // 완성됨(수령대기)만 — 수령완료·준비중 제외
+      if (String(o.orderedByDevice || '') !== myId) continue;               // 주문한 기기만
+      if (isSettled(o)) continue;                                           // 정산완료·현금 제외
+      var elapsed = doneElapsedMin_(o, nowMs);
+      if (elapsed < 0) continue;                                            // 완료시각 없음·불량 제외
+      var idx = Math.floor(elapsed / 5);
+      var key = waitRemindKey_(o);
+      keep[key] = true;
+      var last = map[key] != null ? Number(map[key]) : 0;
+      if (isNaN(last)) last = 0;
+      if (idx < 1 || idx <= last) continue;                                 // 4분(idx 0) 미발동 · 같은 회차 중복 미발동
+      map[key] = idx;                                                       // 밀린 회차 연타 없이 현재 회차로 갱신
+      fired.push({ row: o.row, min: idx * 5, text: targetLabel(o) + ' · 수령 대기 ' + (idx * 5) + '분 경과! 수령완료 눌러 주세요' });
+    }
+    for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && !keep[k]) delete map[k];
+    if (fired.length) {
+      for (var f = 0; f < fired.length; f++) {
+        var replaced = false;
+        for (var qa = 0; qa < S.alerts.length; qa++) {
+          if (S.alerts[qa].row === fired[f].row) { S.alerts[qa].text = fired[f].text; replaced = true; break; }
+        }
+        if (!replaced) S.alerts.push({ row: fired[f].row, text: fired[f].text });
+      }
+      dingDong('done');
+      renderAlertBanner();
+      toast('수령 대기 ' + fired[0].min + '분 경과 주문 ' + fired.length + '건 — 수령완료 눌러 주세요');
+    }
+    saveWaitRemind_(map);
+    return fired.length;
+  }
   function applyFeed(res) {
     if (!res || !res.ok) return false;
     if (res.today) S.today = res.today;
@@ -1805,6 +1889,7 @@
     if (typeof document !== 'undefined' && document.hidden) return;
     if (!S.device.approved || !S.loaded) return;
     pollFeed();
+    checkWaitReminders(); // v21: 완성됨(수령대기) 5분마다 주문한 기기 리마인드
   }
   function pollFeed() {
     if (S.pollBusy) return;
@@ -4946,6 +5031,7 @@
       if (S.picker.open) renderPickerGrid();
     }
     renderMain();
+    checkWaitReminders(); // v21: 렌더링 직후 완성됨(수령대기) 5분 경과 리마인드 1회 체크
   }
 
   function reloadAll() {
@@ -5381,6 +5467,7 @@
       orderStamp: orderStamp, orderDateStamp: orderDateStamp, orderWhoLine: orderWhoLine, carrierLabel: carrierLabel,
       fifthCardHtml: fifthCardHtml, fifthItemLine: fifthItemLine, fifthStampLine: fifthStampLine, fifthSoundBarHtml: fifthSoundBarHtml,
       toggleCatSound: toggleCatSound, catSoundOn: catSoundOn, loadCatSoundPref: loadCatSoundPref, fifthCatsOf: fifthCatsOf,
+      checkWaitReminders: checkWaitReminders, doneElapsedMin_: doneElapsedMin_, waitRemindKey_: waitRemindKey_,
       toggleHideClosed: toggleHideClosed, setRoomStatus: setRoomStatus,
       processRoomEvents: processRoomEvents, renderRoomBanner: renderRoomBanner, closeRoomAlert: closeRoomAlert,
       openPinModal: openPinModal, closePinModal: closePinModal, confirmPinModal: confirmPinModal, onLogSettleTap: onLogSettleTap,
