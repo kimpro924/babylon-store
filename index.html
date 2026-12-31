@@ -1600,6 +1600,16 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Chat-Secret': cfg.chatToken },
           body: JSON.stringify(payload)
+        }).then(function (r) { return r.json(); }).then(function (j) {
+          /* v24: 만료된 구독(goneEndpoints)은 Worker 저장소에서도 정리 */
+          if (j && j.goneEndpoints && j.goneEndpoints.length) {
+            S.chat.subsCache = null;
+            fetch(cfg.workerUrl + '/chat/subscriptions?room=main', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Chat-Secret': cfg.chatToken },
+              body: JSON.stringify({ room: 'main', remove: j.goneEndpoints })
+            }).catch(function () {});
+          }
         }).catch(function () {});
       } catch (e) {}
     });
