@@ -3429,7 +3429,11 @@
       h += '<div class="lg-floor" data-floor="' + esc(fk) + '">';
       h += '<div class="lg-floorlab"><div class="lg-floorno">' + esc(fk === '기타' ? '기타' : fk + '층') + '</div><div class="lg-floorsub">' + (sub ? String(sub) : '-') + '</div></div>';
       h += '<div class="lg-track">';
-      for (j = 0; j < row.length; j++) h += ledgerCellHtml(row[j], false);
+      /* v21: 층별 장부 카드 머리글에도 방순 장부와 동일하게 `방순 · 방번호 구좌명` (seq 없으면 방번호 구좌명만) */
+      for (j = 0; j < row.length; j++) {
+        var fc = row[j];
+        h += ledgerCellHtml({ key: fc.key, head: seqHeadText(fc), dup: fc.dup, g: fc.g, seq: fc.seq, mismatch: fc.mismatch }, false);
+      }
       h += '</div></div>';
     }
     h += '</div>';
