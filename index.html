@@ -183,8 +183,8 @@
   .lg-date span { font-size: 11.5px; font-weight: 700; color: #8b93a0; }
   .lg-board { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; }
   .lg-floor { display: flex; align-items: stretch; border: 1.5px solid #b9c2cf; border-radius: 11px; background: #ffffff; overflow: hidden; }
-  .lg-floorlab { flex: none; width: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 1px; background: #fbf8f3; border-right: 1.5px solid #b9c2cf; }
-  .lg-floorno { font-size: 27px; font-weight: 900; line-height: 1; color: #d92d20; letter-spacing: -0.05em; }
+  .lg-floorlab { flex: none; width: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 1px; background: #fbf8f3; border-right: 1.5px solid #b9c2cf; }
+  .lg-floorno { font-size: 23px; font-weight: 900; line-height: 1; color: #d92d20; letter-spacing: -0.05em; white-space: nowrap; }
   .lg-floorsub { font-size: 9px; font-weight: 800; color: #8b93a0; letter-spacing: -0.02em; }
   .lg-track { flex: 1; min-width: 0; display: flex; align-items: stretch; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
   .lg-cell { flex: none; width: 136px; display: flex; flex-direction: column; border-right: 1px solid #d5dbe3; background: #ffffff; scroll-snap-align: start; cursor: pointer; text-align: left; }
@@ -197,8 +197,10 @@
   .lg-cell-items { flex: 1; min-height: 76px; padding: 6px 8px 5px; display: flex; flex-direction: column; gap: 2px; }
   .lg-item { display: flex; gap: 4px; font-size: 12px; font-weight: 700; color: #1f2937; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
   .lg-item .lg-iq { flex: none; color: #1b5fd9; font-weight: 800; }
+  .lg-item .lg-iamt { flex: none; margin-left: auto; color: #111827; font-weight: 800; white-space: nowrap; }
   .lg-item.done { color: #9aa1ab; text-decoration: line-through; }
   .lg-item.done .lg-iq { color: #9aa1ab; }
+  .lg-item.done .lg-iamt { color: #9aa1ab; }
   .lg-empty { font-size: 11px; color: #c0c6cf; font-weight: 700; padding-top: 1px; }
   .lg-cell-foot { border-top: 1.5px solid #b9c2cf; padding: 4px 8px 5px; display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
   .lg-amt { font-size: 15.5px; font-weight: 900; color: #111827; letter-spacing: -0.02em; white-space: nowrap; line-height: 1.25; }
@@ -369,6 +371,11 @@
   .m-cancel { border: 1.5px solid #e5e7eb; background: #ffffff; color: #6b7280; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 800; }
   .m-save { border: 0; background: #2e7bf6; color: #ffffff; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 800; }
   .m-save:disabled { opacity: .55; }
+  .m-catadd { display: flex; gap: 6px; margin-top: 6px; }
+  .m-catinput { flex: 1; min-width: 0; height: 38px; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 0 10px; font-size: 14px; outline: none; color: #111827; background: #ffffff; }
+  .m-catinput:focus { border-color: #2e7bf6; }
+  .m-catadd-btn { flex: none; border: 0; background: #e8f2fe; color: #1b5fd9; border-radius: 10px; padding: 0 12px; height: 38px; font-size: 13px; font-weight: 800; }
+  .m-catadd-btn:active { background: #cfe3fd; }
 
 
   /* ───────── 메뉴 관리 모달 (삭제·단가 수정) ───────── */
@@ -393,6 +400,26 @@
   .mg-del:active { background: #fdf2f2; }
   .mg-hint { flex: none; padding: 9px 14px calc(9px + env(safe-area-inset-bottom)); border-top: 1px solid #eceff3; background: #fafbfc; font-size: 11px; color: #8b93a0; line-height: 1.5; font-weight: 600; }
   .p-chip.p-manage { background: #fff4e5; color: #b45309; border: 1px dashed #f0c98a; }
+  /* v15: 카테고리 관리 섹션 */
+  .mg-catsec { flex: none; padding: 4px 12px 8px; border-bottom: 1px solid #eceff3; }
+  .mg-catsec-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  .mg-catsec-head strong { font-size: 13px; font-weight: 800; color: #111827; }
+  .mg-catsec-sub { font-size: 11px; font-weight: 700; color: #9aa1ab; }
+  .mg-catlist { display: flex; flex-direction: column; gap: 3px; max-height: 156px; overflow-y: auto; }
+  .mgcat-row { display: flex; align-items: center; gap: 5px; padding: 4px 0; border-bottom: 1px solid #f1f3f5; }
+  .mgcat-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; color: #111827; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mgcat-cnt { flex: none; font-size: 11px; font-weight: 700; color: #9aa1ab; }
+  .mgcat-basic { flex: none; font-size: 11px; font-weight: 800; color: #6b7280; background: #f1f3f5; border-radius: 8px; padding: 2px 7px; }
+  .mgcat-ren { flex: none; border: 1px solid #b9d3fb; background: #ffffff; color: #1b5fd9; border-radius: 9px; padding: 0 8px; height: 30px; font-size: 12px; font-weight: 800; }
+  .mgcat-del { flex: none; border: 1px solid #f3c4c4; background: #ffffff; color: #b42318; border-radius: 9px; padding: 0 8px; height: 30px; font-size: 12px; font-weight: 800; }
+  .mgcat-input { flex: 1; min-width: 0; height: 34px; border: 1.5px solid #2e7bf6; border-radius: 9px; padding: 0 8px; font-size: 14px; font-weight: 700; color: #111827; outline: none; }
+  .mgcat-save { flex: none; border: 0; background: #2e7bf6; color: #ffffff; border-radius: 9px; padding: 0 9px; height: 34px; font-size: 12px; font-weight: 800; }
+  .mgcat-cancel { flex: none; border: 1.5px solid #e5e7eb; background: #ffffff; color: #6b7280; border-radius: 9px; padding: 0 8px; height: 34px; font-size: 12px; font-weight: 800; }
+  .mg-catadd { display: flex; gap: 6px; margin-top: 6px; }
+  .mg-catinput { flex: 1; min-width: 0; height: 38px; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 0 10px; font-size: 14px; outline: none; color: #111827; background: #ffffff; }
+  .mg-catinput:focus { border-color: #2e7bf6; }
+  .mg-catadd-btn { flex: none; border: 0; background: #e8f2fe; color: #1b5fd9; border-radius: 10px; padding: 0 12px; height: 38px; font-size: 13px; font-weight: 800; }
+  .mg-catadd-btn:active { background: #cfe3fd; }
 
   /* ───────── 토스트 / 로딩 ───────── */
   #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(10px); background: #111827; color: #ffffff;
@@ -571,7 +598,7 @@
     <div class="brand">
       <span class="brand-mark">🧾</span>
       <span class="brand-name">바빌론 매점</span>
-      <span class="brand-sub">가게주문 · 개인주문</span>
+      <span class="brand-sub">술추 · 개인주문</span>
     </div>
     <div class="top-actions">
       <button type="button" class="sound-btn" id="btnSound" data-sound-toggle="1">🔔 알림음 ON</button>
@@ -620,7 +647,7 @@
       <div class="d-col-list" id="colShop"></div>
     </section>
     <section class="d-col">
-      <div class="d-col-head dark"><span>가게주문</span><span id="dCompanySum">0원</span></div>
+      <div class="d-col-head dark"><span>술추</span><span id="dCompanySum">0원</span></div>
       <div class="d-col-list" id="colCompany"></div>
     </section>
   </div>
@@ -638,7 +665,7 @@
   </div>
   <div class="p-tabs" id="pTabs">
     <button type="button" data-ptab="매점" class="on">매점</button>
-    <button type="button" data-ptab="회사상품">가게주문</button>
+    <button type="button" data-ptab="회사상품">술추</button>
     <button type="button" data-ptab="셋트">셋트</button>
   </div>
   <div class="p-chips" id="pChips"></div>
@@ -659,13 +686,17 @@
       <label class="m-label" for="mGroup">구분</label>
       <select id="mGroup" class="m-select" autocomplete="off">
         <option value="매점">매점</option>
-        <option value="회사상품">가게주문</option>
+        <option value="회사상품">술추</option>
         <option value="셋트">셋트</option>
       </select>
     </div>
     <div class="m-row">
       <span class="m-label">카테고리</span>
       <div class="m-cats" id="mCats"></div>
+      <div class="m-catadd">
+        <input id="mNewCat" class="m-catinput" type="text" placeholder="새 카테고리 이름 입력 후 추가" autocomplete="off">
+        <button type="button" class="m-catadd-btn" id="mAddCat">+ 카테고리 추가</button>
+      </div>
     </div>
     <div class="m-row">
       <label class="m-label" for="mName">품목명</label>
@@ -691,6 +722,14 @@
   </div>
   <div class="mg-searchwrap">
     <input id="mmSearch" class="mg-search" type="search" placeholder="메뉴 검색" autocomplete="off" enterkeyhint="search">
+  </div>
+  <div class="mg-catsec" id="manageCatSec">
+    <div class="mg-catsec-head"><strong>카테고리 관리</strong><span class="mg-catsec-sub">추가 · 이름 변경 · 삭제</span></div>
+    <div class="mg-catlist" id="manageCatList"></div>
+    <div class="mg-catadd">
+      <input id="mmNewCat" class="mg-catinput" type="text" placeholder="새 카테고리 추가" autocomplete="off">
+      <button type="button" class="mg-catadd-btn" id="mmAddCat">+ 추가</button>
+    </div>
   </div>
   <div class="mg-list" id="manageList"></div>
   <div class="mg-hint">빨간 <b>삭제</b>는 목록에서만 숨겨요 (기존 주문 기록·합계는 그대로). 숨긴 품목은 <b>＋ 추가</b>에서 같은 이름으로 다시 넣으면 되살아나요.<br>※ 단가를 바꾸면 그 품목이 들어간 주문 금액도 새 단가로 다시 계산돼요.</div>
@@ -743,7 +782,7 @@
       <span class="gate-mark">🧾</span>
       <div>
         <div class="gate-name">바빌론 매점</div>
-        <div class="gate-sub">주문상태 · 가게주문 · 개인주문</div>
+        <div class="gate-sub">주문상태 · 술추 · 개인주문</div>
       </div>
     </div>
     <div id="gateBody"></div>
@@ -820,6 +859,7 @@
     people: [],
     personalList: [],
     menu: [],
+    menuCats: null,
     orders: [],
     cancels: [],
     sheetTotals: null,
@@ -836,7 +876,7 @@
     current: null,
     picker: { open: false, group: '매점', cat: '전체', query: '' },
     menuForm: { open: false, group: '매점', cat: '기타', saving: false },
-    manage: { open: false, group: '매점', query: '', prices: {}, saving: false },
+    manage: { open: false, group: '매점', query: '', prices: {}, saving: false, catEdit: '', catBusy: false },
     move: { open: false, from: '', query: '', target: '', busy: false },
     sync: {},
     scrollY: 0,
@@ -1324,7 +1364,7 @@
   }
   var FIFTH_GROUPS = [
     { key: '매점', label: '매점주문', ico: '🛒' },
-    { key: '회사상품', label: '가게주문', ico: '🍾' },
+    { key: '회사상품', label: '술추', ico: '🍾' },
     { key: '셋트', label: '셋트주문', ico: '🎁' }
   ];
   /* v12: 1줄 — 메뉴명 (+ 수량 ×2, 2개 이상일 때만) */
@@ -1908,7 +1948,8 @@
     if (s === '셋트' || s === '세트') return '셋트';
     return '매점';
   }
-  function groupLabel(g) { g = normGroup(g); return g === '회사상품' ? '가게주문' : g; }
+  /* v15: 표시 라벨만 '술추' — 내부 구분 값 '회사상품' 은 시트 호환을 위해 그대로 */
+  function groupLabel(g) { g = normGroup(g); return g === '회사상품' ? '술추' : g; }
   /* v11: 주문·완료 시각 줄 — '주문 23:45 · 완료 23:51' (빈값이면 생략) */
   function orderTimeLine(o, withDone) {
     var parts = [];
@@ -1954,7 +1995,7 @@
     if (isRoomTarget(o.target, o.kind)) {
       var lb = targetLabel(o);
       var st = String((o && o.staff) || '').trim();
-      var seat = parseRoomKey(o.target).seat || '';
+      var seat = roomKeyInfo(o.target).seat || '';
       if (st && st !== seat) return lb + ' · ' + st;
       return lb;
     }
@@ -2172,8 +2213,42 @@
     if (p.length === 2) return { seq: '', roomNo: p[0], seat: p[1] };
     return { seq: '', roomNo: p[0] || '', seat: '' };
   }
+  /* v15: 방 key 해석 — 서버가 내려준 방 정보(S.rooms·S.allRooms)를 최우선으로 쓰고 목록에 없을 때만 parseRoomKey 로 폴백.
+     구좌명이 비어 있는 방은 key 가 '16 · 409'(방순 · 방번호 2조각)라서 parseRoomKey 만 쓰면 '16'을 방번호로 잘못 읽어
+     층별 장부에 1층으로 들어간다. 2조각 폴백은 앞=1~2자리 방순, 뒤=3자리 방번호일 때만 방순·방번호로 읽는다. */
+  function roomKeyInfo(key) {
+    var base = String(key == null ? '' : key).replace(/\s*\(\d+\)\s*$/, '').trim();
+    var p = parseRoomKey(key);
+    /* 2조각 '16 · 409'(방순 · 방번호, 구좌명 없음)는 방순·방번호로 읽는다 — '507 · 자유' 같은 방번호 · 구좌명은 그대로 */
+    if (!p.seq && /^[0-9]{1,2}$/.test(p.roomNo) && /^[0-9]{3}$/.test(String(p.seat || ''))) {
+      p = { seq: p.roomNo, roomNo: String(p.seat), seat: '' };
+    }
+    var i, r;
+    for (i = 0; i < S.rooms.length; i++) {
+      r = S.rooms[i];
+      if (!r) continue;
+      if (String(r.key || '').replace(/\s*\(\d+\)\s*$/, '').trim() !== base) continue;
+      var no0 = (r.roomNo != null && String(r.roomNo).trim() !== '') ? String(r.roomNo).trim() : p.roomNo;
+      var sq0 = (r.seq != null && String(r.seq).trim() !== '') ? String(r.seq).trim() : String(p.seq || '').trim();
+      var st0 = (r.seat != null) ? String(r.seat).trim() : p.seat;
+      return { seq: sq0, roomNo: no0, seat: st0 };
+    }
+    var all = S.allRooms || [];
+    for (i = 0; i < all.length; i++) {
+      r = all[i];
+      if (!r) continue;
+      var rk = String(r.key || ((r.seq ? r.seq + ' · ' : '') + (r.room || '') + (r.name ? ' · ' + r.name : ''))).replace(/\s*\(\d+\)\s*$/, '').trim();
+      if (rk !== base) continue;
+      return {
+        seq: (r.seq != null && String(r.seq).trim() !== '') ? String(r.seq).trim() : String(p.seq || '').trim(),
+        roomNo: (r.room != null && String(r.room).trim() !== '') ? String(r.room).trim() : p.roomNo,
+        seat: (r.name != null) ? String(r.name).trim() : p.seat
+      };
+    }
+    return p;
+  }
   function roomLabel(key) {
-    var r = parseRoomKey(key);
+    var r = roomKeyInfo(key);
     return (r.roomNo + (r.seat ? ' ' + r.seat : '')).trim();
   }
   function targetLabel(o) {
@@ -2406,7 +2481,7 @@
       var hasRoom = false;
       for (var j = 0; j < g.rows.length; j++) if (isRoomTarget(g.rows[j].target, g.rows[j].kind)) hasRoom = true;
       if (!hasRoom) continue;
-      var pr = parseRoomKey(key);
+      var pr = roomKeyInfo(key);
       var prd = String(key).match(/\((\d+)\)\s*$/);
       cards.push({ key: key, roomNo: pr.roomNo, seat: pr.seat, seq: pr.seq, team: '', time: '', round: prd ? Number(prd[1]) : 1, active: false, closed: false, out: false, obi: false, g: g });
     }
@@ -2701,7 +2776,7 @@
   }
   /* 방 칸 머리글: 방번호 + 팀 + 담당 (예: 408 W전지현) */
   function ledgerRoomHead(key) {
-    var r = parseRoomKey(key);
+    var r = roomKeyInfo(key);
     var team = '';
     for (var i = 0; i < S.rooms.length; i++) if (S.rooms[i].key === key) { team = String(S.rooms[i].team || ''); break; }
     var dupM = String(key).match(/\((\d+)\)\s*$/);
@@ -2727,7 +2802,23 @@
       if (!isSettled(o)) { it.allSettled = false; g.allSettled = false; g.unsettledCnt++; }
       g.qty += o.qty; g.amount += o.amount; g.cnt++;
     }
+    /* v15: 정산 카드 품목 순서 — 주문 입력 순서와 상관없이 셋트 → 술추(회사상품) → 매점 (같은 구분은 입력 순서 유지) */
+    for (var ai = 0; ai < arr.length; ai++) {
+      var its = arr[ai].items;
+      for (var x = 0; x < its.length; x++) its[x]._ord = x;
+      its.sort(function (a, b) {
+        var ra = ledgerItemRank(a.item), rb = ledgerItemRank(b.item);
+        if (ra !== rb) return ra - rb;
+        return a._ord - b._ord;
+      });
+      for (var y = 0; y < its.length; y++) delete its[y]._ord;
+    }
     return { map: map, list: arr };
+  }
+  /* v15: 정산 카드 품목 구분 순위 — 셋트(0) → 술추=회사상품(1) → 매점(2, 기본 폴백) */
+  function ledgerItemRank(name) {
+    var g = normGroup(groupOf(name));
+    return g === '셋트' ? 0 : (g === '회사상품' ? 1 : 2);
   }
   function ledgerCellHtml(cell, isPerson) {
     var g = cell.g;
@@ -2741,7 +2832,8 @@
     } else {
       for (var i = 0; i < g.items.length; i++) {
         var it = g.items[i];
-        h += '<div class="lg-item' + (it.allSettled ? ' done' : '') + '"><span>' + esc(it.item) + '</span><span class="lg-iq">× ' + esc(it.qty) + '</span></div>';
+        var itAmt = (Number(it.amount) || 0) > 0 ? '<span class="lg-iamt">= ' + num(it.amount) + '</span>' : '';
+        h += '<div class="lg-item' + (it.allSettled ? ' done' : '') + '"><span>' + esc(it.item) + '</span><span class="lg-iq">× ' + esc(it.qty) + '</span>' + itAmt + '</div>';
       }
     }
     h += '</div>';
@@ -2766,16 +2858,18 @@
       seen[rm.key] = 1;
       var hasG = Object.prototype.hasOwnProperty.call(gr.map, rm.key);
       if (f !== 'all' && !hasG) continue;
-      var pr = parseRoomKey(rm.key);
+      /* v15: 서버가 내려준 실제 방번호(rm.roomNo)를 최우선 — 구좌명 없는 '16 · 409' key 를 1층으로 잘못 넣지 않는다 */
+      var pr = roomKeyInfo(rm.key);
       var hd = ledgerRoomHead(rm.key);
       var sq = (rm.seq != null && String(rm.seq).trim() !== '') ? String(rm.seq).trim() : String(pr.seq || '').trim();
-      cells.push({ key: rm.key, roomNo: pr.roomNo, seq: sq, seqNum: Number(sq) || 0, head: hd.text, dup: hd.dup, g: hasG ? gr.map[rm.key] : null });
+      var rno = (rm.roomNo != null && String(rm.roomNo).trim() !== '') ? String(rm.roomNo).trim() : pr.roomNo;
+      cells.push({ key: rm.key, roomNo: rno, seq: sq, seqNum: Number(sq) || 0, head: hd.text, dup: hd.dup, g: hasG ? gr.map[rm.key] : null });
     }
     for (i = 0; i < gr.list.length; i++) {
       var g2 = gr.list[i];
       if (!g2.isRoom || seen[g2.key]) continue;
       seen[g2.key] = 1;
-      var p2 = parseRoomKey(g2.key);
+      var p2 = roomKeyInfo(g2.key);
       var h2 = ledgerRoomHead(g2.key);
       var sq2 = String(p2.seq || '').trim();
       cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: h2.text, dup: h2.dup, g: g2 });
@@ -2803,7 +2897,7 @@
       for (var k = 0; k < gr.list.length; k++) {
         var g = gr.list[k];
         if (!g.isRoom || used[g.key]) continue;
-        var p = parseRoomKey(g.key);
+        var p = roomKeyInfo(g.key);
         if (seqPairKey(p.seq, p.roomNo) === pk) return g;
       }
       return null;
@@ -2838,8 +2932,10 @@
         if (f !== 'all' && !g0) continue;
         if (g0) used[g0.key] = 1;
         var hd0 = ledgerRoomHead(rm0.key);
-        var sq0 = String(rm0.seq == null ? '' : rm0.seq).trim();
-        cells.push({ key: rm0.key, roomNo: rm0.roomNo, seq: sq0, seqNum: Number(sq0) || 0, head: hd0.text, dup: hd0.dup, g: g0 });
+        var pr0 = roomKeyInfo(rm0.key);
+        var sq0 = String(rm0.seq == null ? '' : rm0.seq).trim() || String(pr0.seq || '').trim();
+        var rno0 = (rm0.roomNo != null && String(rm0.roomNo).trim() !== '') ? String(rm0.roomNo).trim() : pr0.roomNo;
+        cells.push({ key: rm0.key, roomNo: rno0, seq: sq0, seqNum: Number(sq0) || 0, head: hd0.text, dup: hd0.dup, g: g0 });
       }
     } else {
       var oldCells = ledgerRoomCells(gr);
@@ -2853,7 +2949,7 @@
       var g2 = gr.list[i];
       if (!g2.isRoom || used[g2.key]) continue;
       used[g2.key] = 1;
-      var p2 = parseRoomKey(g2.key);
+      var p2 = roomKeyInfo(g2.key);
       var sq2 = String(p2.seq || '').trim();
       var hd2 = ledgerRoomHead(g2.key);
       var mismatch = !!(all.length && !pairMap[seqPairKey(sq2, p2.roomNo)]);
@@ -2945,7 +3041,7 @@
       var sub = 0;
       for (j = 0; j < row.length; j++) if (row[j].g) sub += row[j].g.amount;
       h += '<div class="lg-floor" data-floor="' + esc(fk) + '">';
-      h += '<div class="lg-floorlab"><div class="lg-floorno">' + esc(fk) + '</div><div class="lg-floorsub">' + (sub ? String(sub) : '-') + '</div></div>';
+      h += '<div class="lg-floorlab"><div class="lg-floorno">' + esc(fk === '기타' ? '기타' : fk + '층') + '</div><div class="lg-floorsub">' + (sub ? String(sub) : '-') + '</div></div>';
       h += '<div class="lg-track">';
       for (j = 0; j < row.length; j++) h += ledgerCellHtml(row[j], false);
       h += '</div></div>';
@@ -3072,7 +3168,7 @@
     if (type === 'room') {
       var r = null;
       for (i = 0; i < S.rooms.length; i++) if (S.rooms[i].key === target) { r = S.rooms[i]; break; }
-      var pr = r ? { roomNo: r.roomNo, seat: r.seat, seq: r.seq } : parseRoomKey(target);
+      var pr = r ? { roomNo: r.roomNo, seat: r.seat, seq: r.seq } : roomKeyInfo(target);
       var ords = ordersOf(target);
       var staff = '';
       for (i = 0; i < ords.length; i++) if (ords[i].staff) { staff = ords[i].staff; break; }
@@ -3246,6 +3342,39 @@
 
   /* ════════════════ 상품 선택 시트 ════════════════ */
   var CATS_BY_GROUP = { '매점': ['전체', '담배', '음료', '음식', '비품', '기타'], '회사상품': ['전체', '주류', '메뉴', '기타'], '셋트': ['전체', '셋트', '기타'] };
+  /* v15: 카테고리 목록 — 서버 저장분(S.menuCats) + 기본값 + 실제 메뉴에 쓰인 카테고리. '전체'는 화면 전용 */
+  function menuCatsOf(group) {
+    group = normGroup(group);
+    var out = [], i;
+    var stored = (S.menuCats && S.menuCats[group] && S.menuCats[group].length) ? S.menuCats[group] : null;
+    var base = stored || (CATS_BY_GROUP[group] || ['기타']);
+    for (i = 0; i < base.length; i++) {
+      var c = String(base[i] == null ? '' : base[i]).trim();
+      if (c && c !== '전체' && out.indexOf(c) < 0) out.push(c);
+    }
+    for (i = 0; i < S.menu.length; i++) {
+      var m = S.menu[i];
+      if (!m || normGroup(m.group) !== group) continue;
+      var mc = String(m.cat == null ? '' : m.cat).trim() || '기타';
+      if (out.indexOf(mc) < 0) out.push(mc);
+    }
+    if (out.indexOf('기타') < 0) out.push('기타');
+    return out;
+  }
+  function setMenuCats(group, cats) {
+    group = normGroup(group);
+    if (!S.menuCats) S.menuCats = {};
+    var out = [];
+    for (var i = 0; i < (cats || []).length; i++) {
+      var c = String(cats[i] == null ? '' : cats[i]).trim();
+      if (c && c !== '전체' && out.indexOf(c) < 0) out.push(c);
+    }
+    S.menuCats[group] = out;
+  }
+  function applyCatsResponse(group, res) {
+    if (res && res.cats && res.cats[group]) setMenuCats(group, res.cats[group]);
+    if (res && res.menu) S.menu = res.menu;
+  }
 
   function openPicker(group) {
     if (!S.current) return;
@@ -3273,7 +3402,7 @@
       tabs[i].className = on ? 'on' : '';
     }
     $('pSearch').setAttribute('placeholder', groupLabel(S.picker.group) + ' 검색');
-    var cats = CATS_BY_GROUP[S.picker.group] || ['전체', '기타'];
+    var cats = ['전체'].concat(menuCatsOf(S.picker.group));
     if (cats.indexOf(S.picker.cat) < 0) S.picker.cat = '전체';
     var html = '';
     for (var c = 0; c < cats.length; c++) {
@@ -3286,10 +3415,9 @@
   }
 
   function renderMenuCats() {
-    var cats = CATS_BY_GROUP[S.menuForm.group] || ['전체', '기타'];
+    var cats = menuCatsOf(S.menuForm.group);
     var html = '';
     for (var i = 0; i < cats.length; i++) {
-      if (cats[i] === '전체') continue;
       html += '<button type="button" class="chip' + (cats[i] === S.menuForm.cat ? ' on' : '') + '" data-mcat="' + esc(cats[i]) + '">' + esc(cats[i]) + '</button>';
     }
     $('mCats').innerHTML = html;
@@ -3299,7 +3427,7 @@
     if (!S.current) return;
     var group = normGroup(S.picker.group);
     var cat = (S.picker.cat && S.picker.cat !== '전체') ? S.picker.cat : '기타';
-    if ((CATS_BY_GROUP[group] || []).indexOf(cat) < 0) cat = '기타';
+    if (menuCatsOf(group).indexOf(cat) < 0) cat = '기타';
     S.menuForm.open = true;
     S.menuForm.group = group;
     S.menuForm.cat = cat;
@@ -3307,6 +3435,7 @@
     var gsel = $('mGroup');
     if (gsel) gsel.value = group;
     $('mName').value = '';
+    var ncEl = $('mNewCat'); if (ncEl) ncEl.value = '';
     $('mPrice').value = group === '회사상품' ? '0' : '';
     $('mPrice').placeholder = group === '회사상품' ? '0' : '단가 (비워두면 0원)';
     var btn = $('mSave');
@@ -3322,7 +3451,7 @@
   function changeMenuGroup(g) {
     g = normGroup(g);
     S.menuForm.group = g;
-    var cats = CATS_BY_GROUP[g] || ['전체', '기타'];
+    var cats = menuCatsOf(g);
     if (cats.indexOf(S.menuForm.cat) < 0) S.menuForm.cat = (g === '셋트' ? '셋트' : '기타');
     var gsel = $('mGroup');
     if (gsel) gsel.value = g;
@@ -3364,6 +3493,7 @@
       } else if (res.item) {
         S.menu.push(res.item);
       }
+      if (res.cats) applyCatsResponse(group, res);
       buildMeta();
       S.picker.group = group;
       S.picker.cat = cat;
@@ -3375,6 +3505,147 @@
     });
   }
 
+  /* ════════════════ v15: 카테고리 추가·관리 ════════════════ */
+  function cleanCatInput(v) {
+    return String(v == null ? '' : v).trim().replace(/\s+/g, ' ');
+  }
+  /* ＋ 추가 모달: 새 카테고리 입력 후 추가 → 그 카테고리 선택 */
+  function addCategoryFromForm() {
+    var inp = $('mNewCat');
+    var name = cleanCatInput(inp ? inp.value : '');
+    var group = normGroup(S.menuForm.group);
+    if (!name) { toast('새 카테고리 이름을 입력해 주세요.'); return; }
+    if (name === '전체') { toast("'전체'는 쓸 수 없는 이름이에요."); return; }
+    if (menuCatsOf(group).indexOf(name) >= 0) {
+      S.menuForm.cat = name;
+      if (inp) inp.value = '';
+      renderMenuCats();
+      toast('이미 있는 카테고리예요 · ' + name);
+      return;
+    }
+    api('addMenuCategory', { group: group, name: name }, function (res) {
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : '카테고리 추가에 실패했어요'); return; }
+      applyCatsResponse(group, res);
+      S.menuForm.cat = name;
+      if (inp) inp.value = '';
+      renderMenuCats();
+      if (S.picker.open) renderPicker();
+      toast(name + ' 카테고리 추가 완료');
+    });
+  }
+  /* 관리 모달: 카테고리 관리 */
+  function categoryCountItems(group, cat) {
+    var n = 0, g = normGroup(group);
+    for (var i = 0; i < S.menu.length; i++) {
+      var m = S.menu[i];
+      if (m && normGroup(m.group) === g && (String(m.cat == null ? '' : m.cat).trim() || '기타') === cat) n++;
+    }
+    return n;
+  }
+  function addCategoryFromManage() {
+    var inp = $('mmNewCat');
+    var name = cleanCatInput(inp ? inp.value : '');
+    var group = normGroup(S.manage.group);
+    if (!name) { toast('새 카테고리 이름을 입력해 주세요.'); return; }
+    if (name === '전체') { toast("'전체'는 쓸 수 없는 이름이에요."); return; }
+    if (menuCatsOf(group).indexOf(name) >= 0) { toast('이미 있는 카테고리예요 · ' + name); return; }
+    if (S.manage.catBusy) return;
+    S.manage.catBusy = true;
+    api('addMenuCategory', { group: group, name: name }, function (res) {
+      S.manage.catBusy = false;
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : '카테고리 추가에 실패했어요'); return; }
+      applyCatsResponse(group, res);
+      if (inp) inp.value = '';
+      renderManageCats();
+      if (S.picker.open) renderPicker();
+      toast(name + ' 카테고리 추가 완료');
+    });
+  }
+  function startCatRename(cat) {
+    S.manage.catEdit = String(cat == null ? '' : cat);
+    renderManageCats();
+  }
+  function cancelCatRename() {
+    S.manage.catEdit = '';
+    renderManageCats();
+  }
+  function confirmCatRename(cat) {
+    var group = normGroup(S.manage.group);
+    var inp = $('mgCatEditInput');
+    var to = cleanCatInput(inp ? inp.value : '');
+    if (!to) { toast('새 카테고리 이름을 입력해 주세요.'); return; }
+    if (to === '전체') { toast("'전체'는 쓸 수 없는 이름이에요."); return; }
+    if (to === cat) { cancelCatRename(); return; }
+    if (menuCatsOf(group).indexOf(to) >= 0) { toast('이미 같은 카테고리가 있어요: ' + to); return; }
+    if (S.manage.catBusy) return;
+    S.manage.catBusy = true;
+    api('renameMenuCategory', { group: group, from: cat, to: to }, function (res) {
+      S.manage.catBusy = false;
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : '카테고리 이름 변경에 실패했어요'); return; }
+      applyCatsResponse(group, res);
+      if (S.manage.catEdit === cat) S.manage.catEdit = '';
+      if (S.picker.cat === cat) S.picker.cat = to;
+      if (S.menuForm.cat === cat) S.menuForm.cat = to;
+      resetManagePrices();
+      renderManage();
+      if (S.picker.open) renderPicker();
+      toast(cat + ' → ' + to + ' 카테고리 이름 변경 완료' + (res.moved ? ' (메뉴 ' + res.moved + '개)' : ''));
+    });
+  }
+  function removeCategory(cat) {
+    var group = normGroup(S.manage.group);
+    if (cat === '기타') { toast("'기타'는 기본 분류라 삭제할 수 없어요."); return; }
+    if (S.manage.catBusy) return;
+    var cnt = categoryCountItems(group, cat);
+    var msg = "'" + cat + "' 카테고리를 삭제할까요?";
+    if (cnt > 0) msg += '\n이 카테고리 메뉴 ' + cnt + "개는 '기타'로 옮겨요.\n(메뉴와 기존 주문 기록은 삭제되지 않아요)";
+    else msg += '\n(메뉴·주문은 그대로예요)';
+    var ok = false;
+    try { ok = window.confirm(msg); } catch (e) { ok = false; }
+    if (!ok) return;
+    S.manage.catBusy = true;
+    api('deleteMenuCategory', { group: group, name: cat }, function (res) {
+      S.manage.catBusy = false;
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : '카테고리 삭제에 실패했어요'); return; }
+      applyCatsResponse(group, res);
+      if (S.manage.catEdit === cat) S.manage.catEdit = '';
+      if (S.picker.cat === cat) S.picker.cat = '전체';
+      if (S.menuForm.cat === cat) S.menuForm.cat = '기타';
+      resetManagePrices();
+      renderManage();
+      if (S.picker.open) renderPicker();
+      toast(cat + ' 카테고리 삭제 완료' + (res.moved ? ' · 메뉴 ' + res.moved + '개 → 기타' : ''));
+    });
+  }
+  function renderManageCats() {
+    if (!S.manage.open) return;
+    var group = normGroup(S.manage.group);
+    var cats = menuCatsOf(group);
+    var el = $('manageCatList');
+    if (!el) return;
+    var h = '';
+    for (var i = 0; i < cats.length; i++) {
+      var cat = cats[i];
+      var cnt = categoryCountItems(group, cat);
+      h += '<div class="mgcat-row' + (S.manage.catEdit === cat ? ' editing' : '') + '" data-mgcat-row="' + esc(cat) + '">';
+      if (S.manage.catEdit === cat) {
+        h += '<input id="mgCatEditInput" class="mgcat-input" type="text" value="' + esc(cat) + '" autocomplete="off">';
+        h += '<button type="button" class="mgcat-save" data-mgcat-rename-ok="' + esc(cat) + '">저장</button>';
+        h += '<button type="button" class="mgcat-cancel" data-mgcat-rename-cancel="1">취소</button>';
+      } else {
+        h += '<span class="mgcat-name">' + esc(cat) + '</span>';
+        h += '<span class="mgcat-cnt">' + cnt + '개</span>';
+        if (cat === '기타') h += '<span class="mgcat-basic">기본</span>';
+        else {
+          h += '<button type="button" class="mgcat-ren" data-mgcat-rename="' + esc(cat) + '">이름 변경</button>';
+          h += '<button type="button" class="mgcat-del" data-mgcat-del="' + esc(cat) + '">삭제</button>';
+        }
+      }
+      h += '</div>';
+    }
+    el.innerHTML = h;
+  }
+
   /* ════════════════ 메뉴 관리 (삭제·단가 수정) ════════════════ */
   function openManage() {
     if (!S.current) return;
@@ -3382,7 +3653,10 @@
     S.manage.group = normGroup(S.picker.group);
     S.manage.query = '';
     S.manage.saving = false;
+    S.manage.catEdit = '';
+    S.manage.catBusy = false;
     resetManagePrices();
+    var ncM = $('mmNewCat'); if (ncM) ncM.value = '';
     $('manageTitle').textContent = '메뉴 관리 · ' + groupLabel(S.manage.group);
     $('mmSearch').value = '';
     $('mmSearch').setAttribute('placeholder', groupLabel(S.manage.group) + ' 메뉴 검색');
@@ -3418,6 +3692,7 @@
     if (!S.manage.open) return;
     var list = manageMenuList();
     $('manageCount').textContent = list.length + '개';
+    renderManageCats();
     if (!list.length) {
       $('manageList').innerHTML = '<div class="empty">' + (S.manage.query ? '검색 결과가 없어요.' : '메뉴가 없어요.') + '</div>';
       return;
@@ -3454,6 +3729,7 @@
       S.manage.saving = false;
       if (!res || !res.ok) { toast((res && res.error) ? res.error : '메뉴 수정에 실패했어요'); return; }
       if (res.menu) S.menu = res.menu;
+      if (res.cats) applyCatsResponse(S.manage.group, res);
       buildMeta();
       S.manage.prices[name] = String(price);
       renderManage();
@@ -3474,6 +3750,7 @@
       S.manage.saving = false;
       if (!res || !res.ok) { toast((res && res.error) ? res.error : '메뉴 삭제에 실패했어요'); return; }
       if (res.menu) S.menu = res.menu;
+      if (res.cats) applyCatsResponse(S.manage.group, res);
       buildMeta();
       if (Object.prototype.hasOwnProperty.call(S.manage.prices, name)) delete S.manage.prices[name];
       renderManage();
@@ -3513,7 +3790,7 @@
     return parts.join(' · ');
   }
   function roomMoveLabelFromKey(key) {
-    var p = parseRoomKey(key);
+    var p = roomKeyInfo(key);
     return ((p.seq ? p.seq + ' · ' : '') + p.roomNo + (p.seat ? ' ' + p.seat : '')).trim();
   }
   function roomMoveLabel(r) {
@@ -3976,6 +4253,7 @@
     S.people = mergePeople(res.people || [], res.personalList || []);
     S.personalList = res.personalList || [];
     S.menu = res.menu || [];
+    if (res.menuCats) S.menuCats = res.menuCats;
     S.orders = res.orders || [];
     for (var oi = 0; oi < S.orders.length; oi++) canonicalizeOrder(S.orders[oi]);
     S.cancels = res.cancels || [];
@@ -4134,6 +4412,18 @@
     el = t.closest('[data-mg-del]');
     if (el) { removeMenuItem(dec(el.getAttribute('data-mg-del'))); return; }
 
+    el = t.closest('[data-mgcat-rename]');
+    if (el) { startCatRename(dec(el.getAttribute('data-mgcat-rename'))); return; }
+
+    el = t.closest('[data-mgcat-rename-ok]');
+    if (el) { confirmCatRename(dec(el.getAttribute('data-mgcat-rename-ok'))); return; }
+
+    el = t.closest('[data-mgcat-rename-cancel]');
+    if (el) { cancelCatRename(); return; }
+
+    el = t.closest('[data-mgcat-del]');
+    if (el) { removeCategory(dec(el.getAttribute('data-mgcat-del'))); return; }
+
     el = t.closest('[data-mcat]');
     if (el) { S.menuForm.cat = el.getAttribute('data-mcat') || '기타'; renderMenuCats(); return; }
 
@@ -4285,11 +4575,15 @@
     $('mClose').addEventListener('click', closeMenuForm);
     $('mCancel').addEventListener('click', closeMenuForm);
     $('mSave').addEventListener('click', saveMenuItem);
+    $('mAddCat').addEventListener('click', addCategoryFromForm);
+    $('mNewCat').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} addCategoryFromForm(); } });
     $('menuModal').addEventListener('click', function (ev) { if (ev.target === this) closeMenuForm(); });
     $('mName').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} saveMenuItem(); } });
     $('mPrice').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} saveMenuItem(); } });
     $('mmClose').addEventListener('click', closeManage);
     $('mmSearch').addEventListener('input', function () { S.manage.query = this.value || ''; renderManage(); });
+    $('mmAddCat').addEventListener('click', addCategoryFromManage);
+    $('mmNewCat').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} addCategoryFromManage(); } });
     $('manageList').addEventListener('input', function (ev) {
       var mt = ev && ev.target;
       if (!mt || !mt.getAttribute) return;
@@ -4342,12 +4636,13 @@
   if (typeof window !== 'undefined') {
     window.__MAEJEOM__ = {
       S: S, renderMain: renderMain, applyBootstrap: applyBootstrap, buildCurrent: buildCurrent,
-      groupByTarget: groupByTarget, parseRoomKey: parseRoomKey, summaryHtml: summaryHtml, logHtml: logHtml,
-      ledgerGroups: ledgerGroups, ledgerFloorOf: ledgerFloorOf, ledgerRoomHead: ledgerRoomHead, summaryDateLabel: summaryDateLabel, groupLabel: groupLabel,
+      groupByTarget: groupByTarget, parseRoomKey: parseRoomKey, roomKeyInfo: roomKeyInfo, summaryHtml: summaryHtml, logHtml: logHtml,
+      ledgerGroups: ledgerGroups, ledgerFloorOf: ledgerFloorOf, ledgerRoomHead: ledgerRoomHead, ledgerItemRank: ledgerItemRank, summaryDateLabel: summaryDateLabel, groupLabel: groupLabel,
       seqLedgerHtml: seqLedgerHtml, seqLedgerCells: seqLedgerCells, ledgerRoomCells: ledgerRoomCells, ledgerPersonsHtml: ledgerPersonsHtml,
       roomsHtml: roomsHtml, personsHtml: personsHtml, recentCardHtml: recentCardHtml, recentOrderList: recentOrderList, recentOrderListBy: recentOrderListBy, recentCounts: recentCounts, targetLabel: targetLabel, canonicalizeOrder: canonicalizeOrder, mergePeople: mergePeople, openDetail: openDetail, closeDetail: closeDetail,
       openPicker: openPicker, closePicker: closePicker, openMenuForm: openMenuForm, closeMenuForm: closeMenuForm, saveMenuItem: saveMenuItem, renderMenuCats: renderMenuCats, cancelOrder: cancelOrder, bumpItem: bumpItem, bumpDetailRow: bumpDetailRow,
       openManage: openManage, closeManage: closeManage, saveMenuEdit: saveMenuEdit, removeMenuItem: removeMenuItem, renderManage: renderManage, manageMenuList: manageMenuList,
+      renderManageCats: renderManageCats, menuCatsOf: menuCatsOf, setMenuCats: setMenuCats, addCategoryFromForm: addCategoryFromForm, addCategoryFromManage: addCategoryFromManage, startCatRename: startCatRename, confirmCatRename: confirmCatRename, cancelCatRename: cancelCatRename, removeCategory: removeCategory, categoryCountItems: categoryCountItems,
       renderDetailData: renderDetailData, renderPicker: renderPicker, renderPickerGrid: renderPickerGrid,
       toggleTargetSettle: toggleTargetSettle, toggleRowSettle: toggleRowSettle, changeStaff: changeStaff,
       reloadAll: reloadAll, toast: toast, dec: dec, enc: enc,
