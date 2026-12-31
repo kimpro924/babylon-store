@@ -1662,7 +1662,9 @@
     var a = S.alerts[0];
     var h = '<span class="ab-ico">🔔</span>';
     h += '<span class="ab-text">' + esc(a.text) + '</span>';
-    h += '<button type="button" class="ab-done" data-alert-receive="' + a.row + '">수령완료</button>';
+    /* v22: 준비중 5분 경과 리마인드 배너는 '완성' 버튼, 그 외(완성 알림·수령 대기 리마인드)는 '수령완료' 버튼 */
+    if (a.kind === 'prep') h += '<button type="button" class="ab-done" data-alert-complete="' + a.row + '">완성</button>';
+    else h += '<button type="button" class="ab-done" data-alert-receive="' + a.row + '">수령완료</button>';
     h += '<button type="button" class="ab-close" data-alert-close="1" aria-label="알림 닫기">✕</button>';
     el.innerHTML = h;
     el.className = '';
@@ -1672,6 +1674,13 @@
     S.alerts = S.alerts.filter(function (a) { return a.row !== row; });
     renderAlertBanner();
     setOrderStatus(row, '수령완료');
+  }
+  /* v22: 준비중 리마인드 배너의 '완성' 버튼 — 배너 닫고 주문상태를 완성으로 */
+  function completeAlertRow(row) {
+    row = Number(row);
+    S.alerts = S.alerts.filter(function (a) { return a.row !== row; });
+    renderAlertBanner();
+    setOrderStatus(row, '완성');
   }
   function closeAlert() {
     S.alerts.shift();
@@ -1761,9 +1770,9 @@
   function waitRemindKey_(o) {
     return String(o && o.row != null ? o.row : '') + '|' + String((o && o.date) || '') + '|' + String((o && o.doneTime) || '');
   }
-  /* 완료시각 기준 경과 분(소수 포함). 완료시각 없음·파싱 불가 → -1 (알림 대상 제외) */
-  function doneElapsedMin_(o, nowMs) {
-    var dt = String((o && o.doneTime) || '').trim();
+  /* v22: HH:mm 시각 기준 경과 분(소수 포함) — 완료시각·주문시각 공용. 시각 없음·파싱 불가 → -1 (알림 대상 제외) */
+  function hhmmElapsedMin_(o, hhmm, nowMs) {
+    var dt = String(hhmm || '').trim();
     var m = dt.match(/^(\d{1,2}):(\d{2})/);
     if (!m) return -1;
     var hh = Number(m[1]), mm = Number(m[2]);
@@ -1771,7 +1780,7 @@
     var ds = String((o && o.date) || '').trim();
     var dm = ds.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (dm) {
-      /* 날짜(A열)가 있으면 날짜+완료시각으로 정확히 계산 — 자정 넘김(23:57 → 00:02)도 그대로 +5분 */
+      /* 날짜(A열)가 있으면 날짜+시각으로 정확히 계산 — 자정 넘김(23:57 → 00:02)도 그대로 +5분 */
       var doneMs = new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]), hh, mm, 0).getTime();
       if (isNaN(doneMs)) return -1;
       return (nowMs - doneMs) / 60000;
@@ -1782,6 +1791,14 @@
     var diff = nowMin - (hh * 60 + mm);
     if (diff < -720) diff += 1440; else if (diff > 720) diff -= 1440;
     return diff + now.getSeconds() / 60 + now.getMilliseconds() / 60000;
+  }
+  /* 완료시각 기준 경과 분(소수 포함). 완료시각 없음·파싱 불가 → -1 (알림 대상 제외) */
+  function doneElapsedMin_(o, nowMs) {
+    return hhmmElapsedMin_(o, (o && o.doneTime) || '', nowMs);
+  }
+  /* v22: 주문시각 기준 경과 분(소수 포함). 주문시각 없음·파싱 불가 → -1 (알림 대상 제외) */
+  function prepElapsedMin_(o, nowMs) {
+    return hhmmElapsedMin_(o, (o && o.orderTime) || '', nowMs);
   }
   function checkWaitReminders(nowMs) {
     if (nowMs == null) nowMs = Date.now();
@@ -1812,7 +1829,7 @@
       for (var f = 0; f < fired.length; f++) {
         var replaced = false;
         for (var qa = 0; qa < S.alerts.length; qa++) {
-          if (S.alerts[qa].row === fired[f].row) { S.alerts[qa].text = fired[f].text; replaced = true; break; }
+          if (S.alerts[qa].row === fired[f].row) { S.alerts[qa].text = fired[f].text; S.alerts[qa].kind = 'done'; replaced = true; break; }
         }
         if (!replaced) S.alerts.push({ row: fired[f].row, text: fired[f].text });
       }
@@ -1821,6 +1838,88 @@
       toast('수령 대기 ' + fired[0].min + '분 경과 주문 ' + fired.length + '건 — 수령완료 눌러 주세요');
     }
     saveWaitRemind_(map);
+    return fired.length;
+  }
+  /* ════════════════ v22: 준비중 주문 5분마다 완성 재촉 알림 ════════════════
+     대상: 매점 주문(fifthOrders) 중 status '준비중' — 완성·수령완료·취소·정산완료 제외, 술추·셋트 제외.
+     수신 기기: 주문 분류(fifthCatsOf — 매점통합·룸주문 / 매점통합·개인주문) 중 이 기기 알림 토글(catSound) ON 인 분류가 하나 이상일 때만.
+     주문시각(orderTime, P열 HH:mm) + 날짜(date) 기준 경과 분 → intervalIdx = floor(elapsed / 5).
+     intervalIdx >= 1 이고 주문별 마지막 알림 회차(lastIdx, localStorage)보다 크면 발동(5→10→15분… 계속).
+     여러 건·두 분류 동시 ON 이어도 소리·진동은 1회(dingDong('new')). 완성·수령완료·취소·정산 시 대상 제외 + 회차 기록 정리. */
+  var PREP_REMIND_KEY = 'babylon_prep_remind_v1';
+  function loadPrepRemind_() {
+    try {
+      var raw = readStore(PREP_REMIND_KEY);
+      if (raw) {
+        var j = JSON.parse(raw);
+        if (j && typeof j === 'object') return j;
+      }
+    } catch (e) {}
+    return {};
+  }
+  function savePrepRemind_(m) {
+    try { writeStore(PREP_REMIND_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function prepRemindKey_(o) {
+    return String(o && o.row != null ? o.row : '') + '|' + String((o && o.date) || '') + '|' + String((o && o.orderTime) || '');
+  }
+  /* v22: '407 김대표 · 아아' / 수량 2 이상이면 '아아 ×2' */
+  function prepRemindWho_(o) {
+    var item = String((o && o.item) || '');
+    var qty = Number(o && o.qty) || 0;
+    if (qty > 1) item += ' ×' + qty;
+    return targetLabel(o) + ' · ' + item;
+  }
+  function checkPrepReminders(nowMs) {
+    if (nowMs == null) nowMs = Date.now();
+    var map = loadPrepRemind_();
+    var keep = {};
+    var keepRows = {};
+    var fired = [];
+    var ws = fifthOrders();
+    for (var i = 0; i < ws.length; i++) {
+      var o = ws[i];
+      if (!o || o.status !== '준비중') continue;                          // 준비중만 — 완성·수령완료 제외
+      if (isSettled(o)) continue;                                          // 정산완료·현금 제외
+      if (!orderCatOn(o)) continue;                                        // 이 기기 알림 토글 ON 인 분류만
+      var elapsed = prepElapsedMin_(o, nowMs);
+      if (elapsed < 0) continue;                                           // 주문시각 없음·불량 제외
+      var idx = Math.floor(elapsed / 5);
+      var key = prepRemindKey_(o);
+      keep[key] = true;
+      keepRows[String(o.row)] = true;
+      var last = map[key] != null ? Number(map[key]) : 0;
+      if (isNaN(last)) last = 0;
+      if (idx < 1 || idx <= last) continue;                                // 4분(idx 0) 미발동 · 같은 회차 중복 미발동
+      map[key] = idx;                                                      // 밀린 회차 연타 없이 현재 회차로 갱신
+      fired.push({ row: o.row, min: idx * 5, text: '준비중 ' + (idx * 5) + '분 경과! — ' + prepRemindWho_(o) });
+    }
+    for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k) && !keep[k]) delete map[k];
+    /* v22: 완성·수령완료·취소·정산·토글 OFF 로 빠진 주문의 준비중 리마인드 배너 정리 */
+    if (S.alerts.length) {
+      var keptAlerts = [];
+      for (var ai = 0; ai < S.alerts.length; ai++) {
+        var aa = S.alerts[ai];
+        if (aa.kind === 'prep' && !keepRows[String(aa.row)]) continue;
+        keptAlerts.push(aa);
+      }
+      if (keptAlerts.length !== S.alerts.length) { S.alerts = keptAlerts; renderAlertBanner(); }
+    }
+    if (fired.length) {
+      for (var f = 0; f < fired.length; f++) {
+        var replaced = false;
+        for (var qa = 0; qa < S.alerts.length; qa++) {
+          if (S.alerts[qa].row === fired[f].row) { S.alerts[qa].text = fired[f].text; S.alerts[qa].kind = 'prep'; replaced = true; break; }
+        }
+        if (!replaced) S.alerts.push({ row: fired[f].row, text: fired[f].text, kind: 'prep' });
+      }
+      var minRound = fired[0].min;
+      for (var m2 = 1; m2 < fired.length; m2++) if (fired[m2].min < minRound) minRound = fired[m2].min;
+      dingDong('new');                                                    // 여러 건이어도 소리·진동 1회
+      renderAlertBanner();
+      toast(fired.length === 1 ? fired[0].text : ('준비중 ' + minRound + '분 경과 ' + fired.length + '건! 완성 처리 확인해 주세요'));
+    }
+    savePrepRemind_(map);
     return fired.length;
   }
   function applyFeed(res) {
@@ -1890,6 +1989,7 @@
     if (!S.device.approved || !S.loaded) return;
     pollFeed();
     checkWaitReminders(); // v21: 완성됨(수령대기) 5분마다 주문한 기기 리마인드
+    checkPrepReminders(); // v22: 준비중 5분마다 완성 재촉 리마인드
   }
   function pollFeed() {
     if (S.pollBusy) return;
@@ -5036,6 +5136,7 @@
     }
     renderMain();
     checkWaitReminders(); // v21: 렌더링 직후 완성됨(수령대기) 5분 경과 리마인드 1회 체크
+    checkPrepReminders(); // v22: 렌더링 직후 준비중 5분 경과 리마인드 1회 체크
   }
 
   function reloadAll() {
@@ -5133,6 +5234,9 @@
 
     el = t.closest('[data-room-alert-close]');
     if (el) { closeRoomAlert(); return; }
+
+    el = t.closest('[data-alert-complete]');
+    if (el) { completeAlertRow(Number(el.getAttribute('data-alert-complete'))); return; }
 
     el = t.closest('[data-alert-receive]');
     if (el) { receiveAlertRow(Number(el.getAttribute('data-alert-receive'))); return; }
@@ -5472,6 +5576,7 @@
       fifthCardHtml: fifthCardHtml, fifthItemLine: fifthItemLine, fifthStampLine: fifthStampLine, fifthSoundBarHtml: fifthSoundBarHtml,
       toggleCatSound: toggleCatSound, catSoundOn: catSoundOn, loadCatSoundPref: loadCatSoundPref, fifthCatsOf: fifthCatsOf,
       checkWaitReminders: checkWaitReminders, doneElapsedMin_: doneElapsedMin_, waitRemindKey_: waitRemindKey_,
+      checkPrepReminders: checkPrepReminders, prepElapsedMin_: prepElapsedMin_, prepRemindKey_: prepRemindKey_, completeAlertRow: completeAlertRow,
       toggleHideClosed: toggleHideClosed, setRoomStatus: setRoomStatus,
       processRoomEvents: processRoomEvents, renderRoomBanner: renderRoomBanner, closeRoomAlert: closeRoomAlert,
       openPinModal: openPinModal, closePinModal: closePinModal, confirmPinModal: confirmPinModal, onLogSettleTap: onLogSettleTap,
