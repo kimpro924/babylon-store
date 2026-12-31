@@ -4424,7 +4424,7 @@
         html += '<div class="pc-tile" style="background:' + bg + '">' + emojiFor(m) + '</div>';
         html += '<div class="pc-name">' + esc(m.name) + '</div>';
         html += '<div class="pc-price">' + won(m.price) + '</div>';
-        if (oldCounts[m.name] > 0) html += '<div class="pc-old">기존 ' + oldCounts[m.name] + '</div>';
+        if (qty <= 0 && oldCounts[m.name] > 0) html += '<div class="pc-old">기존 ' + oldCounts[m.name] + '</div>';
         if (qty > 0) {
           html += '<div class="pc-step">' +
             '<span class="pc-btn" data-step="-1" data-pk="' + enc(m.name) + '">−</span>' +
