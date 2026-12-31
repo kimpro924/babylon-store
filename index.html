@@ -636,7 +636,7 @@
   .log-who.person { color: #7c3aed; }
   .log-stamp { font-size: 11px; font-weight: 700; color: #6b7280; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* ───────── v12: 관리자 PIN 입력 팝업 ───────── */
-  #pinModal, #nameModal, #hallModal { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(17, 24, 39, .5); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  #pinModal, #nameModal, #hallModal, #choiceModal { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(17, 24, 39, .5); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
   .pin-card { width: 100%; max-width: 380px; background: #ffffff; border-radius: 18px; padding: 18px 16px 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .3); }
   .pin-title { font-size: 16.5px; font-weight: 800; color: #111827; }
   .pin-msg { font-size: 13px; color: #6b7280; font-weight: 600; line-height: 1.5; margin-top: 6px; white-space: pre-line; }
@@ -700,6 +700,18 @@
 
   /* ───────── v25: 입실 등록 · 초이스/담초 · 채팅 플로팅 · 7역할 ───────── */
   .hall-add { border: 1.5px solid #7fb3fb; background: #e8f2fe; color: #1b5fd9; border-radius: 11px; padding: 7px 10px; font-size: 12.5px; font-weight: 800; margin-right: auto; }
+  /* v25.2: 각층룸 상단 [+ 입실 등록][+ 순번 등록] 나란히 · 방 잡기(예약)/순번 등록 모달 */
+  .rooms-tools-left { display: flex; align-items: center; gap: 6px; margin-right: auto; }
+  .rooms-tools-left .hall-add { margin-right: 0; }
+  .hall-add.choice-add { border-color: #c4b5fd; background: #f3efff; color: #6d28d9; }
+  .pin-acts.hall-acts { grid-template-columns: 1fr 1.15fr 1.15fr; }
+  .pin-acts.hall-acts .pin-cancel, .pin-acts.hall-acts .pin-ok, .pin-acts.hall-acts .pin-reserve { padding: 12px 3px; font-size: 13px; white-space: nowrap; }
+  .pin-reserve { border: 1.5px solid #bfdbfe; background: #eff6ff; color: #1b5fd9; border-radius: 12px; font-weight: 800; }
+  .pin-acts.choice-acts { grid-template-columns: 1fr 1fr; }
+  .pin-acts.choice-acts .pin-ok { padding: 12px 4px; font-size: 14px; }
+  .pin-acts.choice-acts .pin-ok.cm-damcho { background: #7c3aed; }
+  .pin-acts.choice-acts .pin-cancel.cm-remove { border-color: #fecaca; color: #b42318; background: #fff5f5; }
+  .choice-info { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #4b5563; }
   .rc-hall { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 5px; }
   .rc-choice { font-size: 11px; font-weight: 800; color: #0f6b3a; background: #b7e1cd; border-radius: 6px; padding: 1px 5px; }
   .rc-damcho { font-size: 11px; font-weight: 800; color: #7c2d12; background: #ffedd5; border-radius: 6px; padding: 1px 5px; }
@@ -980,18 +992,36 @@
   </div>
 </div>
 
-<!-- ═══════════ v25: 입실 등록 모달 (인포 · 관리자) ═══════════ -->
+<!-- ═══════════ v25: 입실 등록 모달 (인포 · 관리자) — v25.2: 방 잡기(예약) / 입실 등록 2버튼 ═══════════ -->
 <div id="hallModal" class="hidden">
   <div class="pin-card hall-card">
     <div class="pin-title">＋ 입실 등록</div>
-    <div class="pin-msg">방번호 · 구좌명 · 인원을 적으면 방진행과 바빌론에 함께 등록돼요.</div>
+    <div class="pin-msg">방 잡기(예약)는 구좌명만 적어 미리 잡아 두고, 손님 도착 후 인원을 넣어 입실 등록하세요. 예약한 방은 구좌명이 자동으로 채워져요.</div>
     <select id="hmRoom" class="m-input hall-input" autocomplete="off"></select>
     <input id="hmHost" class="m-input hall-input" type="text" placeholder="구좌명 (예: 장전무)" autocomplete="off">
     <input id="hmGuests" class="m-input hall-input" type="number" inputmode="numeric" min="1" max="99" placeholder="인원 (숫자)">
     <div id="hmErr" class="pin-err hidden"></div>
-    <div class="pin-acts">
+    <div class="pin-acts hall-acts">
       <button type="button" class="pin-cancel" id="hmCancel">취소</button>
-      <button type="button" class="pin-ok" id="hmOk">등록</button>
+      <button type="button" class="pin-reserve" id="hmReserve">방 잡기(예약)</button>
+      <button type="button" class="pin-ok" id="hmOk">입실 등록</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ v25.2: 순번 등록 모달 (라운딩 · 관리자) ═══════════ -->
+<div id="choiceModal" class="hidden">
+  <div class="pin-card hall-card">
+    <div class="pin-title">＋ 순번 등록</div>
+    <div class="pin-msg">방번호를 고르고 초이스 등록 · 담초 이동 · 순번 제거를 누르면 바로 반영돼요.</div>
+    <select id="cmRoom" class="m-input hall-input" autocomplete="off"></select>
+    <div id="cmInfo" class="choice-info"></div>
+    <div id="cmErr" class="pin-err hidden"></div>
+    <div class="pin-acts choice-acts">
+      <button type="button" class="pin-cancel" id="cmCancel">취소</button>
+      <button type="button" class="pin-ok" id="cmChoice">초이스 등록</button>
+      <button type="button" class="pin-ok cm-damcho" id="cmDamcho">담초 이동</button>
+      <button type="button" class="pin-cancel cm-remove" id="cmRemove">순번 제거</button>
     </div>
   </div>
 </div>
@@ -1099,7 +1129,8 @@
     hallSig: '',
     waiterMenuManage: true,
     roomChoicePending: {},
-    hallForm: { open: false, busy: false }
+    hallForm: { open: false, busy: false },
+    choiceForm: { open: false }
   };
 
   /* ════════════════ v25: 7개 역할 권한 · 웨이터 메뉴 관리 스위치 ════════════════ */
@@ -1234,7 +1265,13 @@
     var opts = '<option value="">방번호 선택</option>';
     for (var i = 0; i < rooms.length; i++) {
       var hr = rooms[i];
-      var note = (hr.host || hr.guests) ? (' — ' + (hr.host || '') + (hr.guests ? ' ' + hr.guests + '명' : '')) : ' — 빈 방';
+      var hasHost = !!(hr.host && String(hr.host).trim());
+      var gNum = Number(hr.guests) || 0;
+      var note;
+      /* v25.2: 방진행엔 없고 바빌론 E열에만 구좌명이 있는 방은 '(예약)' 으로 구분 */
+      if (hasHost && !hallRoomInProgress(hr.roomNo)) note = ' — ' + hr.host + ' (예약)';
+      else if (hasHost || gNum > 0) note = ' — ' + (hr.host || '') + (gNum ? (hr.host ? ' ' : '') + gNum + '명' : '');
+      else note = ' — 빈 방';
       opts += '<option value="' + esc(hr.roomNo) + '">' + esc(hr.roomNo + '호' + note) + '</option>';
     }
     if (sel) sel.innerHTML = opts;
@@ -1243,6 +1280,42 @@
     var gEl = $('hmGuests'); if (gEl) gEl.value = '';
     var er = $('hmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
     var md = $('hallModal'); if (md) md.classList.remove('hidden');
+  }
+  /* v25.2: 방이 방진행에 지금 진행 중(아웃·오비 아님)인지 — 예약만 잡힌 방과 구분 */
+  function hallRoomInProgress(roomNo) {
+    var raw = String(roomNo == null ? '' : roomNo).trim();
+    if (!raw) return false;
+    var key = isFinite(Number(raw)) ? String(Number(raw)) : raw;
+    var i, arr = S.allRooms || [];
+    for (i = 0; i < arr.length; i++) {
+      var a = arr[i];
+      if (!a) continue;
+      if (String(a.room == null ? '' : a.room).trim() !== key) continue;
+      if (a.out === true || a.obi === true) continue;
+      return true;
+    }
+    arr = S.rooms || [];
+    for (i = 0; i < arr.length; i++) {
+      var r = arr[i];
+      if (!r) continue;
+      if (String(r.roomNo == null ? '' : r.roomNo).trim() !== key) continue;
+      if (r.out === true || r.obi === true) continue;
+      return true;
+    }
+    return false;
+  }
+  /* v25.2: 방번호를 고르면 기존 구좌명(E열)·인원(D열)을 자동으로 채운다 — 예약 방은 구좌명만, 손님 도착 후 인원만 넣으면 됨 */
+  function onHallRoomChange() {
+    var sel = $('hmRoom');
+    var roomNo = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    var hEl = $('hmHost'), gEl = $('hmGuests');
+    var er = $('hmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
+    if (!roomNo) { if (hEl) hEl.value = ''; if (gEl) gEl.value = ''; return; }
+    var info = hallInfoFor(roomNo);
+    var host = (info && info.host) ? String(info.host) : '';
+    var guests = info ? (Number(info.guests) || 0) : 0;
+    if (hEl) hEl.value = host;
+    if (gEl) gEl.value = guests > 0 ? String(guests) : '';
   }
   function closeHallModal() {
     S.hallForm.open = false;
@@ -1264,7 +1337,7 @@
     var btn = $('hmOk'); if (btn) { btn.disabled = true; btn.textContent = '등록 중…'; }
     api('registerRoom', { roomNo: Number(roomNo), host: host, guests: Math.round(gn) }, function (res) {
       S.hallForm.busy = false;
-      if (btn) { btn.disabled = false; btn.textContent = '등록'; }
+      if (btn) { btn.disabled = false; btn.textContent = '입실 등록'; }
       if (!res || !res.ok) { showErr((res && res.error) ? res.error : '입실 등록에 실패했어요'); return; }
       if (res.hall) { S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
       if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
@@ -1275,6 +1348,97 @@
       if (res.warnings && res.warnings.length) msg += ' (' + res.warnings.join(', ') + ')';
       toast(msg);
     });
+  }
+  /* v25.2: 방 잡기(예약) — 바빌론 E열(구좌명)만 기록, 방순·인원·방진행은 그대로 */
+  function submitHallReserve() {
+    if (S.hallForm.busy) return;
+    var sel = $('hmRoom'); var roomNo = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    var hEl = $('hmHost'); var host = (hEl && hEl.value != null) ? String(hEl.value).trim() : '';
+    var er = $('hmErr');
+    function showErr(m) { if (er) { er.textContent = m; er.className = 'pin-err'; } }
+    if (!roomNo) { showErr('방번호를 선택해 주세요.'); return; }
+    if (!host) { showErr('구좌명(담당)을 적어 주세요'); return; }
+    S.hallForm.busy = true;
+    var btn = $('hmReserve'); if (btn) { btn.disabled = true; btn.textContent = '예약 중…'; }
+    api('reserveRoom', { roomNo: Number(roomNo), host: host }, function (res) {
+      S.hallForm.busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '방 잡기(예약)'; }
+      if (!res || !res.ok) { showErr((res && res.error) ? res.error : '방 예약에 실패했어요'); return; }
+      if (res.hall) { S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
+      if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
+      if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
+      closeHallModal();
+      afterLocalChange();
+      var msg = res.roomNo + '호 · ' + res.host + ' 예약';
+      if (res.warnings && res.warnings.length) msg += ' (' + res.warnings.join(', ') + ')';
+      toast(msg);
+    });
+  }
+
+  /* ════════════════ v25.2: 순번 등록 모달 (라운딩 · 관리자) — 초이스 등록/담초 이동/순번 제거 ════════════════ */
+  function choiceStateNote(info) {
+    if (!info) return ' — 빈 방';
+    if (info.inDamcho) return ' — 담초';
+    if (info.inChoice) return ' — 초이스 ' + info.choiceRank + '번';
+    if ((Number(info.guests) || 0) > 0 || (info.host && String(info.host).trim())) return ' — 인원 ' + (Number(info.guests) || 0) + '·언니 ' + (Number(info.sisterCount) || 0);
+    return ' — 빈 방';
+  }
+  function updateChoiceModalInfo() {
+    var sel = $('cmRoom');
+    var roomNo = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    var inf = $('cmInfo');
+    if (!inf) return;
+    if (!roomNo) { inf.textContent = '방번호를 선택해 주세요.'; return; }
+    var info = hallInfoFor(roomNo);
+    var bits = [];
+    if (info) {
+      if (info.host) bits.push(info.host);
+      if (info.inDamcho) bits.push('담초');
+      else if (info.inChoice) bits.push('초이스 ' + info.choiceRank + '번');
+      bits.push('인원 ' + (Number(info.guests) || 0) + ' · 언니 ' + (Number(info.sisterCount) || 0));
+    }
+    inf.textContent = roomNo + '호 · ' + (bits.length ? bits.join(' · ') : '빈 방');
+  }
+  function openChoiceModal() {
+    if (!canPerm('choice')) { toast('순번 등록은 라운딩·관리자만 할 수 있어요'); return; }
+    S.choiceForm.open = true;
+    var sel = $('cmRoom');
+    var rooms = (S.hall && S.hall.rooms) || [];
+    var opts = '<option value="">방번호 선택</option>';
+    for (var i = 0; i < rooms.length; i++) {
+      var hr = rooms[i];
+      var note = choiceStateNote(hallInfoFor(hr.roomNo));
+      opts += '<option value="' + esc(hr.roomNo) + '">' + esc(hr.roomNo + '호' + note) + '</option>';
+    }
+    if (sel) sel.innerHTML = opts;
+    if (sel) sel.value = '';
+    var er = $('cmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
+    updateChoiceModalInfo();
+    var md = $('choiceModal'); if (md) md.classList.remove('hidden');
+  }
+  function closeChoiceModal() {
+    S.choiceForm.open = false;
+    var md = $('choiceModal'); if (md) md.classList.add('hidden');
+  }
+  function submitChoiceModal(mode) {
+    mode = String(mode == null ? '' : mode).trim();
+    if (!mode) return;
+    var sel = $('cmRoom'); var roomNo = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    var er = $('cmErr');
+    function showErr(m) { if (er) { er.textContent = m; er.className = 'pin-err'; } }
+    if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
+    if (!roomNo) { showErr('방번호를 선택해 주세요.'); return; }
+    var info = hallInfoFor(roomNo);
+    if (mode === 'choice') {
+      if (!info || !(Number(info.guests) > 0) || !info.host) { showErr('인포 입실 등록이 안 된 방이에요'); return; }
+      if (info.inChoice) { showErr('이미 초이스 ' + info.choiceRank + '번에 있어요'); return; }
+    } else if (mode === 'damcho') {
+      if (!info || !info.inChoice) { showErr('초이스순번에 없는 방이에요'); return; }
+    } else if (mode === 'remove') {
+      if (!info || (!info.inChoice && !info.inDamcho)) { showErr('초이스·담초에 없는 방이에요'); return; }
+    }
+    closeChoiceModal();
+    setRoomChoice(roomNo, mode); /* 기존 setRoomChoice 재사용 — 낙관적 즉시 반영·실패 롤백 */
   }
 
   var searchTimer = null;
@@ -4095,7 +4259,12 @@
 
     var html = '<div class="subinfo">진행 중 ' + activeCnt + '곳 · 주문 ' + orderRooms + '곳 · 합계 ' + won(orderTotal) + '</div>';
     html += '<div class="rooms-tools">';
-    if (canPerm('registerRoom')) html += '<button type="button" class="hall-add" data-hall-add="1">＋ 입실 등록</button>';
+    if (canPerm('registerRoom') || canPerm('choice')) {
+      html += '<div class="rooms-tools-left">';
+      if (canPerm('registerRoom')) html += '<button type="button" class="hall-add" data-hall-add="1">＋ 입실 등록</button>';
+      if (canPerm('choice')) html += '<button type="button" class="hall-add choice-add" data-choice-add="1">＋ 순번 등록</button>';
+      html += '</div>';
+    }
     html += '<button type="button" class="hide-closed' + (S.hideClosed ? ' on' : '') + '" data-hide-closed="1">종료방 숨김 ' + (S.hideClosed ? 'ON' : 'OFF') + '</button></div>';
     html += floorBtnHtml();
     // v13: 각층룸 화면에서 '최근 주문' 섹션은 삭제 — 바로 5·4·3·2층 섹션만 표시
@@ -6496,9 +6665,12 @@
     el = t.closest('[data-hide-closed]');
     if (el) { toggleHideClosed(); return; }
 
-    /* v25: 입실 등록 · 초이스/담초/끝 · 💬 플로팅 · 웨이터 메뉴 스위치 */
+    /* v25: 입실 등록 · 초이스/담초/끝 · 💬 플로팅 · 웨이터 메뉴 스위치 (v25.2: 순번 등록 모달) */
     el = t.closest('[data-hall-add]');
     if (el) { openHallModal(); return; }
+
+    el = t.closest('[data-choice-add]');
+    if (el) { openChoiceModal(); return; }
 
     el = t.closest('[data-choice-mode]');
     if (el) { setRoomChoice(el.getAttribute('data-choice-room') || '', el.getAttribute('data-choice-mode') || ''); return; }
@@ -6815,10 +6987,21 @@
     $('pinInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} confirmPinModal(); } });
     $('adClose').addEventListener('click', closeAdminModal);
     $('adPinSave').addEventListener('click', saveAdminPin);
-    /* v25: 입실 등록 모달 · 승인관리 역할 드롭다운 */
+    /* v25: 입실 등록 모달 · 승인관리 역할 드롭다운 (v25.2: 방 잡기(예약) · 순번 등록 모달) */
     $('hmCancel').addEventListener('click', closeHallModal);
     $('hmOk').addEventListener('click', submitHallModal);
+    $('hmReserve').addEventListener('click', submitHallReserve);
+    $('hmRoom').addEventListener('change', onHallRoomChange);
     $('hallModal').addEventListener('click', function (ev) { if (ev.target === this) closeHallModal(); });
+    $('cmCancel').addEventListener('click', closeChoiceModal);
+    $('cmChoice').addEventListener('click', function () { submitChoiceModal('choice'); });
+    $('cmDamcho').addEventListener('click', function () { submitChoiceModal('damcho'); });
+    $('cmRemove').addEventListener('click', function () { submitChoiceModal('remove'); });
+    $('cmRoom').addEventListener('change', function () {
+      var er = $('cmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
+      updateChoiceModalInfo();
+    });
+    $('choiceModal').addEventListener('click', function (ev) { if (ev.target === this) closeChoiceModal(); });
     document.addEventListener('change', function (ev) {
       var tg = ev && ev.target;
       if (!tg || !tg.getAttribute) return;
@@ -6910,6 +7093,9 @@
       normRoleKey: normRoleKey, roleKey: roleKey, roleLabelOf: roleLabelOf, waiterMenuOn: waiterMenuOn, canPerm: canPerm, canSetStatus: canSetStatus, canSeeTab: canSeeTab,
       hallSigOf: hallSigOf, hallInfoFor: hallInfoFor, applyHallChoiceLocal: applyHallChoiceLocal, setRoomChoice: setRoomChoice,
       openHallModal: openHallModal, closeHallModal: closeHallModal, submitHallModal: submitHallModal,
+      hallRoomInProgress: hallRoomInProgress, onHallRoomChange: onHallRoomChange, submitHallReserve: submitHallReserve,
+      choiceStateNote: choiceStateNote, updateChoiceModalInfo: updateChoiceModalInfo, openChoiceModal: openChoiceModal,
+      closeChoiceModal: closeChoiceModal, submitChoiceModal: submitChoiceModal,
       applyRoomStatusLocal: applyRoomStatusLocal, updateChatFabBadge: updateChatFabBadge, openChatFromRooms: openChatFromRooms,
       adminApplyLocal: adminApplyLocal, adminSetRole: adminSetRole, toggleWaiterMenuManage: toggleWaiterMenuManage
     };
