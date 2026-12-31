@@ -178,6 +178,10 @@
   .sumview-chips .chip { flex: 1 1 0; min-width: 0; text-align: center; padding: 8px 2px; border-radius: 11px; font-size: 12.5px; white-space: nowrap; }
   .sumview-chips .chip.on { background: #111827; border-color: #111827; color: #ffffff; }
   .sumfilter { margin-bottom: 9px; }
+  /* ───────── v19: 정산 마감 버튼 (방진행 탭만 초기화 · 위험 강조 톤) ───────── */
+  .close-progress-row { margin: 0 0 10px; }
+  .close-progress-btn { width: 100%; border: 1.5px solid #f3c4c4; background: #fff7f7; color: #b42318; border-radius: 12px; padding: 11px 12px; font-size: 13.5px; font-weight: 900; letter-spacing: -0.01em; white-space: nowrap; }
+  .close-progress-btn:active { background: #fde8e8; }
   .lg-date { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 2px 7px; }
   .lg-date b { font-size: 13.5px; font-weight: 800; color: #111827; letter-spacing: -0.01em; }
   .lg-date span { font-size: 11.5px; font-weight: 700; color: #8b93a0; }
@@ -187,7 +191,7 @@
   .lg-floorno { font-size: 23px; font-weight: 900; line-height: 1; color: #d92d20; letter-spacing: -0.05em; white-space: nowrap; }
   .lg-floorsub { font-size: 9px; font-weight: 800; color: #8b93a0; letter-spacing: -0.02em; }
   .lg-track { flex: 1; min-width: 0; display: flex; align-items: stretch; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
-  .lg-cell { flex: none; width: 136px; display: flex; flex-direction: column; border-right: 1px solid #d5dbe3; background: #ffffff; scroll-snap-align: start; cursor: pointer; text-align: left; }
+  .lg-cell { flex: none; width: 158px; display: flex; flex-direction: column; border-right: 1px solid #d5dbe3; background: #ffffff; scroll-snap-align: start; cursor: pointer; text-align: left; }
   .lg-cell:last-child { border-right: 0; }
   .lg-cell:active { background: #f3f7fd; }
   .lg-cell.none { background: #fcfcfd; }
@@ -195,8 +199,10 @@
   .lg-cell-head { padding: 7px 8px 6px; border-bottom: 1.5px solid #b9c2cf; font-size: 12.5px; font-weight: 900; color: #111827; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lg-cell-head .lg-dup { font-size: 9.5px; font-weight: 800; color: #6d28d9; background: #ede9fe; border-radius: 5px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
   .lg-cell-items { flex: 1; min-height: 76px; padding: 6px 8px 5px; display: flex; flex-direction: column; gap: 2px; }
-  .lg-item { display: flex; gap: 4px; font-size: 12px; font-weight: 700; color: #1f2937; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
-  .lg-item .lg-iq { flex: none; color: #1b5fd9; font-weight: 800; }
+  /* v19: 정산 카드 품목명·금액 한 줄 유지 (오징어튀김·골뱅이무침 등이 한 글자씩 줄바꿈되지 않게) */
+  .lg-item { display: flex; align-items: baseline; gap: 4px; font-size: 12px; font-weight: 700; color: #1f2937; line-height: 1.35; white-space: nowrap; }
+  .lg-item > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lg-item .lg-iq { flex: none; color: #1b5fd9; font-weight: 800; white-space: nowrap; }
   .lg-item .lg-iamt { flex: none; margin-left: auto; color: #111827; font-weight: 800; white-space: nowrap; }
   .lg-item.done { color: #9aa1ab; text-decoration: line-through; }
   .lg-item.done .lg-iq { color: #9aa1ab; }
@@ -220,7 +226,7 @@
   .lg-etc-none { padding: 11px 10px; font-size: 12px; color: #9aa1ab; font-weight: 700; }
   /* ───────── v9: 방순 장부 (방진행 순번 오름차순) ───────── */
   .lg-seqwrap { border: 1.5px solid #b9c2cf; border-radius: 11px; background: #cfd6e0; overflow: hidden; margin-bottom: 12px; }
-  .lg-seqgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 1px; background: #d5dbe3; }
+  .lg-seqgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 1px; background: #d5dbe3; }
   .lg-seqgrid .lg-cell { width: auto; min-width: 0; border-right: 0; }
   .lg-seqgrid .lg-cell:last-child { border-right: 0; }
   /* ───────── v10: 방진행 (방순·방번호) 불일치 붉은 표시 ───────── */
@@ -292,18 +298,21 @@
   .settle-chip { border: 1px solid #d1d5db; background: #ffffff; color: #6b7280; border-radius: 10px; padding: 8px 9px; font-size: 12px; font-weight: 800; flex: none; }
   .settle-chip.done { background: #e3f7ec; border-color: #9adbb8; color: #0f8a4b; }
   .settle-chip:disabled { opacity: .55; }
-  .d-cols { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); min-height: 0; border-top: 1px solid #eceff3; }
-  .d-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .d-col + .d-col { border-left: 1px solid #eceff3; }
+  /* v19: 방/개인 상세 — 매점·술추·셋트 3칸 가로 → 세로 스택(셋트 → 술추 → 매점, 각 섹션 화면 가로 100%) */
+  .d-cols { flex: 1; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid #eceff3; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .d-col { display: flex; flex-direction: column; flex: none; width: 100%; min-width: 0; min-height: 0; }
+  .d-col + .d-col { border-left: 0; border-top: 1px solid #eceff3; }
+  .d-col.hidden { display: none !important; }
   .d-col-head { display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; font-size: 13px; font-weight: 800; flex: none; }
   .d-col-head.blue { background: #e8f2fe; color: #1b5fd9; }
   .d-col-head.dark { background: #f3f4f6; color: #111827; }
   .d-col-head span:last-child { font-weight: 700; font-size: 12px; color: #6b7280; }
-  .d-col-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 4px 14px; }
-  .li { display: flex; align-items: center; gap: 3px; padding: 8px 3px; border-bottom: 1px solid #f3f4f6; }
-  .li-info { flex: 1; min-width: 0; }
-  .li-name { font-size: 12.5px; font-weight: 800; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
-  .li-price { font-size: 11.5px; color: #6b7280; margin-top: 2px; font-weight: 600; }
+  .d-col-list { flex: none; overflow: visible; padding: 2px 8px 8px; }
+  /* v19: 품목 행은 한 줄 — [배지] 품목명(flex:1, nowrap/ellipsis) · 금액(nowrap) · [− N + ×] (글자가 세로로 쪼개지지 않게) */
+  .li { display: flex; align-items: center; flex-wrap: nowrap; gap: 4px; padding: 7px 4px; border-bottom: 1px solid #f3f4f6; }
+  .li-info { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
+  .li-name { flex: 1 1 0; min-width: 0; font-size: 13px; font-weight: 800; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .li-price { flex: none; white-space: nowrap; font-size: 11.5px; color: #6b7280; margin-top: 0; font-weight: 700; }
   .catdot { display: inline-flex; width: 17px; height: 17px; border-radius: 50%; align-items: center; justify-content: center;
     font-size: 9.5px; font-weight: 800; color: #ffffff; margin-right: 3px; vertical-align: 1px; }
   .cat-liq { background: #ec4899; }
@@ -319,8 +328,8 @@
   .li-qty { min-width: 16px; text-align: center; font-size: 13.5px; font-weight: 800; color: #1b5fd9; }
   .li-cancel { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #f3c4c4; background: #ffffff; color: #b42318; font-size: 15px; font-weight: 800; line-height: 1; padding: 0; flex: none; }
   .li-cancel:active { background: #fdf2f2; }
-  .col-empty { padding: 30px 6px; text-align: center; color: #b6bcc6; font-size: 12px; line-height: 1.6; }
-  .col-empty .ce-ico { font-size: 26px; display: block; margin-bottom: 4px; }
+  .col-empty { padding: 14px 6px; text-align: center; color: #b6bcc6; font-size: 12px; line-height: 1.6; }
+  .col-empty .ce-ico { font-size: 18px; display: block; margin-bottom: 2px; }
   .d-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 10px; border-top: 1px solid #eceff3;
     font-size: 13.5px; color: #6b7280; font-weight: 700; flex: none; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
   .d-foot strong { font-size: 20px; font-weight: 800; color: #111827; letter-spacing: -0.02em; }
@@ -329,9 +338,9 @@
   .d-col-head.set span:last-child { color: #6d28d9; }
   .draft-area { flex: none; border-top: 1px solid #dbe7fb; background: #f7fbff; }
   .draft-head { padding: 6px 12px 5px; font-size: 12.5px; font-weight: 900; color: #1b5fd9; background: #e8f2fe; }
-  .d-cols.draft-cols { flex: none; border-top: 0; }
+  .d-cols.draft-cols { flex: none; border-top: 0; overflow-y: visible; }
   .draft-cols .d-col-head { padding: 6px 8px; font-size: 12px; }
-  .draft-cols .d-col-list { flex: none; max-height: 152px; overflow-y: auto; padding-bottom: 6px; }
+  .draft-cols .d-col-list { flex: none; max-height: none; overflow: visible; padding-bottom: 6px; }
   .saved-head { flex: none; padding: 4px 12px; font-size: 11.5px; font-weight: 800; color: #6b7280; background: #f3f4f6; border-top: 1px solid #eceff3; }
   .d-foot-sum { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .order-btn { border: 0; border-radius: 12px; padding: 11px 22px; font-size: 15px; font-weight: 900; background: #2e7bf6; color: #ffffff; flex: none; white-space: nowrap; }
@@ -693,33 +702,33 @@
   <div id="draftArea" class="draft-area hidden">
     <div class="draft-head" id="draftHead">🛒 새로 담은 주문</div>
     <div class="d-cols draft-cols">
-      <section class="d-col">
-        <div class="d-col-head blue"><span>매점</span><span id="dDraftShopSum">0원</span></div>
-        <div class="d-col-list" id="colDraftShop"></div>
+      <section class="d-col" id="secDraftSet">
+        <div class="d-col-head set"><span>셋트</span><span id="dDraftSetSum">0원</span></div>
+        <div class="d-col-list" id="colDraftSet"></div>
       </section>
-      <section class="d-col">
+      <section class="d-col" id="secDraftCompany">
         <div class="d-col-head dark"><span>술추</span><span id="dDraftCompanySum">0원</span></div>
         <div class="d-col-list" id="colDraftCompany"></div>
       </section>
-      <section class="d-col">
-        <div class="d-col-head set"><span>셋트</span><span id="dDraftSetSum">0원</span></div>
-        <div class="d-col-list" id="colDraftSet"></div>
+      <section class="d-col" id="secDraftShop">
+        <div class="d-col-head blue"><span>매점</span><span id="dDraftShopSum">0원</span></div>
+        <div class="d-col-list" id="colDraftShop"></div>
       </section>
     </div>
   </div>
   <div class="saved-head hidden" id="savedHead">기존 주문</div>
   <div class="d-cols">
-    <section class="d-col">
-      <div class="d-col-head blue"><span>매점</span><span id="dShopSum">0원</span></div>
-      <div class="d-col-list" id="colShop"></div>
+    <section class="d-col" id="secSet">
+      <div class="d-col-head set"><span>셋트</span><span id="dSetSum">0원</span></div>
+      <div class="d-col-list" id="colSet"></div>
     </section>
-    <section class="d-col">
+    <section class="d-col" id="secCompany">
       <div class="d-col-head dark"><span>술추</span><span id="dCompanySum">0원</span></div>
       <div class="d-col-list" id="colCompany"></div>
     </section>
-    <section class="d-col">
-      <div class="d-col-head set"><span>셋트</span><span id="dSetSum">0원</span></div>
-      <div class="d-col-list" id="colSet"></div>
+    <section class="d-col" id="secShop">
+      <div class="d-col-head blue"><span>매점</span><span id="dShopSum">0원</span></div>
+      <div class="d-col-list" id="colShop"></div>
     </section>
   </div>
   <footer class="d-foot">
@@ -974,7 +983,10 @@
     devices: [],
     adminBusy: false,
     hideClosed: true,
+    closeBusy: false,
     catSound: { '매점': true, '회사상품': true, '셋트': true },
+    catSeen: {},
+    floorSeen: {},
     floorView: { '5': true, '4': true, '3': true, '2': true },
     floorSound: { '5': true, '4': true, '3': true, '2': true },
     roomSeen: {},
@@ -983,7 +995,7 @@
     allRoomsSig: '',
     roomAlerts: [],
     roomAlertTimer: null,
-    pin: { open: false, title: '', msg: '', onOk: null, busy: false },
+    pin: { open: false, title: '', msg: '', onOk: null, busy: false, okLabel: '확인' },
     rename: { open: false, deviceId: '', onOk: null, busy: false }
   };
 
@@ -1045,6 +1057,54 @@
     cat = normGroup(cat);
     return S.catSound[cat] !== false;
   }
+  /* v19: 알림음 토글을 ON 으로 켤 때 — 그 시점에 이미 있는 주문은 기준선(seen)에 넣어 '새 주문'으로 울리지 않는다 */
+  function catSeenKey_(o) {
+    return String(o && o.row != null ? o.row : '') + '|' + String(o && o.target != null ? o.target : '') + '|' + String(o && o.item != null ? o.item : '');
+  }
+  function snapshotCatSeen(cat) {
+    cat = normGroup(cat);
+    var m = {};
+    for (var i = 0; i < S.orders.length; i++) {
+      var o = S.orders[i];
+      if (!o) continue;
+      if (normGroup(groupOf(o.item)) !== cat) continue;
+      if (o.status !== '준비중' && o.status !== '완성') continue;
+      m[catSeenKey_(o)] = true;
+    }
+    S.catSeen[cat] = m;
+    return m;
+  }
+  function catSeenHas_(o) {
+    var g = normGroup(groupOf(o && o.item));
+    var m = S.catSeen && S.catSeen[g];
+    return !!(m && Object.prototype.hasOwnProperty.call(m, catSeenKey_(o)));
+  }
+  /* v19: 각층룸 층별 알림 기준선 — ON 시점의 방 키(순번|방번호)를 저장해 기존 방으로 울리지 않게 */
+  function roomSeenId_(r) {
+    return String(r && r.seq != null ? r.seq : '').trim() + '|' + String(r && r.roomNo != null ? r.roomNo : '').trim();
+  }
+  function snapshotFloorSeen(f) {
+    f = String(f);
+    var m = {};
+    for (var i = 0; i < S.rooms.length; i++) {
+      var r = S.rooms[i] || {};
+      if (ledgerFloorOf(r.roomNo) !== f) continue;
+      var id = roomSeenId_(r);
+      if (id !== '|') m[id] = true;
+    }
+    S.floorSeen[f] = m;
+    return m;
+  }
+  function floorSeenHas_(f, id) {
+    var m = S.floorSeen && S.floorSeen[String(f)];
+    return !!(m && m[id]);
+  }
+  /* v19: 상단 알림음 ON/OFF — 켤 때 지금 있는 주문·방을 모두 기준선에 넣는다 (토글 소리 없음) */
+  function snapshotAllAlertsSeen() {
+    var i;
+    for (i = 0; i < FIFTH_GROUPS.length; i++) snapshotCatSeen(FIFTH_GROUPS[i].key);
+    for (i = 0; i < FLOOR_KEYS.length; i++) snapshotFloorSeen(FLOOR_KEYS[i]);
+  }
   /* v13: 각층룸 — 층별 보기 ON/OFF · 알림 ON/OFF (기기별 localStorage) */
   var FLOOR_KEYS = ['5', '4', '3', '2'];
   function loadFloorPrefs() {
@@ -1092,9 +1152,13 @@
     if (FLOOR_KEYS.indexOf(f) < 0) return;
     S.floorSound[f] = !floorSoundOn(f);
     saveFloorPrefs();
+    if (floorSoundOn(f)) {
+      /* v19: ON 으로 켤 때 소리·진동 없음 — 지금 그 층에 있는 방은 기준선에 넣고 이후 새 방만 울린다 */
+      snapshotFloorSeen(f);
+      if (S.soundOn) unlockAudio();
+    }
     renderMain();
     toast(f + '층 알림 ' + (floorSoundOn(f) ? 'ON' : 'OFF'));
-    if (floorAlertOn(f) && S.soundOn) { unlockAudio(); dingDong('test'); }
   }
 
   /* ════════════════ 서버 호출 (모든 요청에 deviceId 포함) ════════════════ */
@@ -1213,9 +1277,13 @@
   function toggleSound() {
     S.soundOn = !S.soundOn;
     writeStore('babylon_alert_sound', S.soundOn ? 'on' : 'off');
+    if (S.soundOn) {
+      /* v19: 토글 자체로는 소리·진동 없음 — 지금 있는 주문·방은 기준선에 넣고 이후 새 것만 울린다 */
+      snapshotAllAlertsSeen();
+      unlockAudio();
+    }
     renderSoundBtn();
-    if (S.soundOn) { unlockAudio(); dingDong('test'); toast('알림음 ON'); }
-    else toast('알림음 OFF');
+    toast(S.soundOn ? '알림음 ON' : '알림음 OFF');
   }
 
   /* ════════════════ v7: 상단 버튼 ════════════════ */
@@ -1586,6 +1654,7 @@
   function processStatusChanges(feed) {
     var firstRun = !S.statusInit;
     var seen = {};
+    var seenKeys = {};
     var newPrep = [];
     var doneList = [];
     for (var i = 0; i < feed.length; i++) {
@@ -1594,19 +1663,27 @@
       var row = String(o.row);
       var st = String(o.status || '');
       seen[row] = true;
+      seenKeys[catSeenKey_(o)] = true;
       if (!firstRun) {
         var prev = Object.prototype.hasOwnProperty.call(S.statusByRow, row) ? S.statusByRow[row] : undefined;
+        var inBase = catSeenHas_(o); // v19: 알림 ON 시점의 기준선 주문은 새 주문으로 울리지 않는다
         if (prev === undefined) {
-          if (st === '준비중') newPrep.push(o);
+          if (st === '준비중' && !inBase) newPrep.push(o);
         } else if (prev !== st) {
-          if (st === '완성') doneList.push(o);
-          else if (st === '준비중') newPrep.push(o);
+          if (st === '완성' && !inBase) doneList.push(o);
+          else if (st === '준비중' && !inBase) newPrep.push(o);
         }
       }
       S.statusByRow[row] = st;
     }
     for (var k in S.statusByRow) {
       if (Object.prototype.hasOwnProperty.call(S.statusByRow, k) && !seen[k]) delete S.statusByRow[k];
+    }
+    /* v19: 기준선 정리 — 지금 주문 목록에 없는 줄은 뺀다 (줄 번호 재사용 시 새 주문으로 울리게) */
+    for (var ck2 in S.catSeen) {
+      if (!Object.prototype.hasOwnProperty.call(S.catSeen, ck2)) continue;
+      var cm2 = S.catSeen[ck2];
+      for (var cs2 in cm2) if (Object.prototype.hasOwnProperty.call(cm2, cs2) && !seenKeys[cs2]) delete cm2[cs2];
     }
     S.statusInit = true;
     if (firstRun) return;
@@ -1718,12 +1795,14 @@
   }
 
   /* ════════════════ v12: 관리자 비밀번호 입력 팝업 ════════════════ */
-  function openPinModal(title, msg, onOk) {
+  function openPinModal(title, msg, onOk, okLabel) {
     S.pin.open = true;
     S.pin.title = String(title || '관리자 확인');
     S.pin.msg = String(msg || '');
     S.pin.onOk = (typeof onOk === 'function') ? onOk : null;
     S.pin.busy = false;
+    S.pin.okLabel = (okLabel ? String(okLabel) : '확인');
+    var okb = $('pinOk'); if (okb) okb.textContent = S.pin.okLabel;
     var ti = $('pinTitle'); if (ti) ti.textContent = S.pin.title;
     var ms = $('pinMsg'); if (ms) ms.textContent = S.pin.msg;
     var inp = $('pinInput'); if (inp) inp.value = '';
@@ -2172,13 +2251,22 @@
     if (rooms) {
       if (!S.roomSeenInit) { initRoomSeen(rooms); return changed; }
       var fresh = [];
+      var curIds = {};
       for (i = 0; i < rooms.length; i++) {
         var r = rooms[i] || {};
-        var id = String(r.seq || '').trim() + '|' + String(r.roomNo || '').trim();
+        var id = roomSeenId_(r);
         if (id === '|') continue;
+        curIds[id] = true;
         if (S.roomSeen[id]) continue;
         S.roomSeen[id] = true;
+        if (floorSeenHas_(ledgerFloorOf(r.roomNo), id)) continue; // v19: 알림 ON 시점의 기존 방은 울리지 않는다
         fresh.push(r);
+      }
+      /* v19: 기준선 정리 — 지금 없는 방은 빼 둔다 */
+      for (var fk3 in S.floorSeen) {
+        if (!Object.prototype.hasOwnProperty.call(S.floorSeen, fk3)) continue;
+        var fm3 = S.floorSeen[fk3];
+        for (var fid in fm3) if (Object.prototype.hasOwnProperty.call(fm3, fid) && !curIds[fid]) delete fm3[fid];
       }
       if (fresh.length) {
         var rang = false;
@@ -2201,11 +2289,15 @@
     var was = catSoundOn(cat);
     S.catSound[cat] = !was;
     saveCatSoundPref();
+    if (S.catSound[cat]) {
+      /* v19: ON 으로 켤 때 소리·진동 없음 — 지금 있는 기존 준비중/완성 주문은 기준선에 넣고 이후 새 주문만 운다 */
+      snapshotCatSeen(cat);
+      if (S.soundOn) unlockAudio();
+    }
     renderMain();
     var label = cat;
     for (var i = 0; i < FIFTH_GROUPS.length; i++) if (FIFTH_GROUPS[i].key === cat) label = FIFTH_GROUPS[i].label;
     toast(label + ' 알림음 ' + (S.catSound[cat] ? 'ON' : 'OFF'));
-    if (S.catSound[cat] && S.soundOn) { unlockAudio(); dingDong('test'); }
   }
   function catOf(name) { var m = S.meta[name]; return m ? m.cat : '기타'; }
 
@@ -3343,6 +3435,9 @@
     html += '<button type="button" class="chip sumview' + (view === 'person' ? ' on' : '') + '" data-sumview="person">개인·언니</button>';
     html += '</div>';
 
+    /* v19: 정산 마감 — 방진행 탭만 초기화 (확인 + 관리자 비번 팝업) */
+    html += '<div class="close-progress-row"><button type="button" class="close-progress-btn" data-close-progress="1">🧹 정산 마감</button></div>';
+
     html += '<div class="stats">';
     html += '<div class="stat blue"><div class="k">전체 총매출</div><div class="v">' + won(total) + '</div></div>';
     html += '<div class="stat"><div class="k">미정산</div><div class="v">' + unsettledCnt + '건</div></div>';
@@ -3713,6 +3808,10 @@
     html = '';
     for (i = 0; i < saved['셋트'].length; i++) html += itemRowHtml(saved['셋트'][i]);
     setHtmlKeepScroll($('colSet'), html || emptyCol);
+    /* v19: 품목이 없는 구분은 빈 박스 대신 섹션 자체를 접는다 (셋트 → 술추 → 매점 세로 스택) */
+    setHiddenClass($('secSet'), !saved['셋트'].length);
+    setHiddenClass($('secCompany'), !saved['회사상품'].length);
+    setHiddenClass($('secShop'), !saved['매점'].length);
 
     /* v18: 새로 담은 주문(전송 전 장바구니) — 매점 / 술추 / 셋트 별로 따로 표시 */
     var dlist = draftList(key);
@@ -3744,6 +3843,10 @@
       html = '';
       for (i = 0; i < dbt['셋트'].length; i++) html += draftRowHtml(dbt['셋트'][i]);
       setHtmlKeepScroll($('colDraftSet'), html || emptyCol);
+      /* v19: 빈 구분은 섹션 자체를 접는다 (셋트 → 술추 → 매점 세로 스택) */
+      setHiddenClass($('secDraftSet'), !dbt['셋트'].length);
+      setHiddenClass($('secDraftCompany'), !dbt['회사상품'].length);
+      setHiddenClass($('secDraftShop'), !dbt['매점'].length);
     } else {
       $('dDraftShopSum').textContent = '0원';
       $('dDraftCompanySum').textContent = '0원';
@@ -4601,6 +4704,25 @@
       toggleRowSettle(row, pin);
     });
   }
+  /* ════════════════ v19: 정산 마감 (방진행 탭만 초기화) ════════════════ */
+  var CLOSE_PROGRESS_MSG = '방진행 탭(방번호·구좌명·아웃·오비 체크박스)만 초기화됩니다. 바빌론·매점 주문·합계는 그대로 유지돼요. 계속할까요?';
+  function onCloseProgressTap() {
+    openPinModal('정산 마감', CLOSE_PROGRESS_MSG, function (pin) { runCloseProgress(pin); }, '마감 실행');
+  }
+  function runCloseProgress(pin) {
+    if (S.closeBusy) return;
+    S.closeBusy = true;
+    api('closeProgressSheet', { adminPin: pin }, function (res) {
+      S.closeBusy = false;
+      if (!res || !res.ok) { toast((res && res.error) || '정산 마감에 실패했어요'); return; }
+      if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
+      if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
+      initRoomSeen(S.rooms);
+      afterLocalChange();
+      toast('방진행 마감 초기화 완료');
+    });
+  }
+
   function toggleRowSettle(row, pin) {
     var o = null;
     var i;
@@ -4990,6 +5112,9 @@
     el = t.closest('[data-sumfilter]');
     if (el) { S.summaryFilter = el.getAttribute('data-sumfilter') || 'all'; renderMain(); return; }
 
+    el = t.closest('[data-close-progress]');
+    if (el) { onCloseProgressTap(); return; }
+
     el = t.closest('[data-group-settle]');
     if (el) { toggleTargetSettle(dec(el.getAttribute('data-group-settle'))); return; }
 
@@ -5200,6 +5325,8 @@
       renderManageCats: renderManageCats, menuCatsOf: menuCatsOf, setMenuCats: setMenuCats, addCategoryFromForm: addCategoryFromForm, addCategoryFromManage: addCategoryFromManage, startCatRename: startCatRename, confirmCatRename: confirmCatRename, cancelCatRename: cancelCatRename, removeCategory: removeCategory, categoryCountItems: categoryCountItems,
       renderDetailData: renderDetailData, renderPicker: renderPicker, renderPickerGrid: renderPickerGrid,
       toggleTargetSettle: toggleTargetSettle, toggleRowSettle: toggleRowSettle, changeStaff: changeStaff,
+      onCloseProgressTap: onCloseProgressTap, runCloseProgress: runCloseProgress,
+      snapshotCatSeen: snapshotCatSeen, snapshotFloorSeen: snapshotFloorSeen, snapshotAllAlertsSeen: snapshotAllAlertsSeen,
       reloadAll: reloadAll, toast: toast, dec: dec, enc: enc,
       startGate: startGate, renderGate: renderGate, requestDeviceApproval: requestDeviceApproval, submitClaimAdmin: submitClaimAdmin,
       pollGateStatus: pollGateStatus, startGatePolling: startGatePolling, stopGatePolling: stopGatePolling, onDeviceApproved: onDeviceApproved,
