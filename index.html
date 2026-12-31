@@ -79,29 +79,29 @@
 
   /* 방 카드 3열 그리드 */
   .roomgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
-  .roomcard { border: 1.5px solid #e5e7eb; background: #ffffff; border-radius: 14px; padding: 9px 9px 10px; text-align: left;
-    min-height: 98px; display: flex; flex-direction: column; color: #111827; }
+  .roomcard { border: 1.5px solid #e5e7eb; background: #ffffff; border-radius: 16px; padding: 12px 11px 12px; text-align: left;
+    min-height: 126px; display: flex; flex-direction: column; color: #111827; }
   .roomcard:active { background: #f3f6fa; }
   .roomcard.has { background: #e8f2fe; border-color: #7fb3fb; }
-  .rc-head { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
-  .rc-no { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-  /* v9: 총 카드 왼쪽 방진행 방순(고유번호) 배지 */
-  .rc-seq { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 6px; background: #111827; color: #ffffff; font-size: 11px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; align-self: center; flex: none; }
-  .roomcard:not(.has) .rc-seq { background: #9aa1ab; }
-  .rc-seat { font-size: 11.5px; font-weight: 700; color: #6b7280; }
-  .rc-dup { font-size: 10px; font-weight: 800; color: #6d28d9; background: #ede9fe; border-radius: 6px; padding: 1px 4px; }
-  .roomcard:not(.has) .rc-no { color: #9aa1ab; font-weight: 700; }
-  .roomcard:not(.has) .rc-seat { color: #c0c6cf; }
+  .rc-head { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .rc-no { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  /* v9: 각층룸 카드 왼쪽 방진행 방순(고유번호) 배지 / v13: 더 크게·처음 나온 방도 진하게 */
+  .rc-seq { display: inline-flex; align-items: center; justify-content: center; min-width: 23px; height: 23px; padding: 0 6px; border-radius: 7px; background: #111827; color: #ffffff; font-size: 13px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; align-self: center; flex: none; }
+  .roomcard:not(.has) .rc-seq { background: #111827; }
+  .rc-seat { font-size: 14.5px; font-weight: 800; color: #111827; }
+  .rc-dup { font-size: 11.5px; font-weight: 800; color: #6d28d9; background: #ede9fe; border-radius: 6px; padding: 1px 5px; }
+  .roomcard:not(.has) .rc-no { color: #111827; font-weight: 800; }
+  .roomcard:not(.has) .rc-seat { color: #111827; }
   .rc-off { font-size: 10px; color: #9aa1ab; border: 1px solid #d1d5db; border-radius: 6px; padding: 0 4px; margin-left: auto; font-weight: 700; }
   .rc-done { font-size: 10px; color: #0f8a4b; background: #e3f7ec; border-radius: 6px; padding: 1px 4px; margin-left: auto; font-weight: 800; }
-  .rc-items { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
-  .rc-item { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: #4b5563; line-height: 1.35; }
+  .rc-items { margin-top: 7px; display: flex; flex-direction: column; gap: 2px; }
+  .rc-item { display: flex; justify-content: space-between; gap: 4px; font-size: 12.5px; color: #4b5563; line-height: 1.35; }
   .rc-item span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .rc-item span:last-child { flex: none; color: #6b7280; }
   .rc-more { font-size: 10.5px; color: #2e7bf6; font-weight: 700; }
-  .rc-total { margin-top: auto; padding-top: 6px; font-size: 13.5px; font-weight: 800; color: #2e7bf6; }
+  .rc-total { margin-top: auto; padding-top: 6px; font-size: 16px; font-weight: 800; color: #2e7bf6; }
 
-  /* 개인외상 목록 */
+  /* 개인주문 목록 */
   .addname-btn { width: 100%; border: 1.5px dashed #c5d6f2; background: #f7faff; color: #1b5fd9; font-size: 13px; font-weight: 800;
     border-radius: 12px; padding: 11px; margin-bottom: 10px; }
   .plist { display: flex; flex-direction: column; gap: 8px; }
@@ -153,7 +153,7 @@
   .cancel-by { display: inline-block; font-size: 10px; color: #334155; background: #eef2f7; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 5px; font-weight: 800; margin-right: 5px; vertical-align: 1px; white-space: nowrap; }
   .log-l3 { font-size: 11px; color: #8b93a0; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
-  /* 경리요약 */
+  /* 정산 */
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .stat { border: 1.5px solid #e5e7eb; border-radius: 14px; padding: 10px 12px; background: #ffffff; min-width: 0; }
   .stat.blue { background: #e8f2fe; border-color: #7fb3fb; }
@@ -173,7 +173,7 @@
   .btn-settle.done { background: #e3f7ec; border-color: #9adbb8; color: #0f8a4b; }
   .tempty { padding: 14px 12px; color: #9aa1ab; font-size: 12.5px; }
 
-  /* ───────── v8: 경리요약 — 층별 수기 장부 ───────── */
+  /* ───────── v8: 정산 — 층별 수기 장부 ───────── */
   .sumview-chips { display: flex; gap: 5px; margin-bottom: 8px; }
   .sumview-chips .chip { flex: 1 1 0; min-width: 0; text-align: center; padding: 8px 2px; border-radius: 11px; font-size: 12.5px; white-space: nowrap; }
   .sumview-chips .chip.on { background: #111827; border-color: #111827; color: #ffffff; }
@@ -435,7 +435,7 @@
   .tabs .tab { font-size: 13.5px; padding-left: 1px; padding-right: 1px; }
   .tab-badge { display: inline-block; min-width: 17px; margin-left: 3px; padding: 0 4px; border-radius: 9px; background: #ef4444; color: #ffffff; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center; vertical-align: 1px; }
 
-  /* ───────── v7: 5층 매점 탭 ───────── */
+  /* ───────── v7: 주문상태 탭 ───────── */
   .f5-sum { font-size: 12px; color: #8b93a0; font-weight: 700; margin: 0 2px 10px; }
   .f5-sec { margin-bottom: 16px; }
   .f5-h { display: flex; align-items: center; gap: 6px; margin: 0 2px 8px; font-size: 14px; font-weight: 800; color: #111827; }
@@ -498,13 +498,13 @@
   .rooms-tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 0 2px 8px; }
   .hide-closed { border: 1.5px solid #d1d5db; background: #ffffff; color: #6b7280; border-radius: 11px; padding: 8px 12px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
   .hide-closed.on { border-color: #2e7bf6; background: #e8f2fe; color: #1b5fd9; }
-  .rc-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; margin-top: 6px; }
-  .rc-act { border: 0; border-radius: 8px; padding: 7px 2px; font-size: 11.5px; font-weight: 900; color: #ffffff; white-space: nowrap; }
+  .rc-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 9px; }
+  .rc-act { border: 0; border-radius: 10px; padding: 11px 2px; font-size: 13.5px; font-weight: 900; color: #ffffff; white-space: nowrap; }
   .rc-act.out { background: #b45309; }
   .rc-act.obi { background: #1b5fd9; }
   .rc-act.active { background: #0f8a4b; }
   .rc-act:active { filter: brightness(.92); }
-  /* ───────── v12: 5층 매점 — 3분류 + 알림음 토글 + 카드 3줄 ───────── */
+  /* ───────── v12: 주문상태 — 3분류 + 알림음 토글 + 카드 3줄 ───────── */
   .f5-sndbar { display: flex; gap: 5px; margin: 0 2px 10px; }
   .f5-snd { flex: 1 1 0; min-width: 0; border: 1.5px solid #e5e7eb; background: #ffffff; color: #6b7280; border-radius: 10px; padding: 7px 2px; font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .f5-snd.on { border-color: #f0c98a; background: #fffaf0; color: #b45309; }
@@ -550,6 +550,17 @@
   .ad-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
   .ad-acts .ad-btn { flex: 1 1 auto; padding: 8px 6px; min-width: 0; }
   .ad-btn.rename { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+  /* ───────── v13: 각층룸 카드 — 구좌명·팀(알파벳)·입실시간 + 층별 보기/알림 토글 ───────── */
+  .rc-who { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+  .rc-team { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 6px; background: #eef2f7; color: #111827; font-size: 12px; font-weight: 900; line-height: 1; letter-spacing: -0.01em; }
+  .rc-team.none { color: #6b7280; background: #f3f4f6; font-weight: 800; font-size: 11px; }
+  .rc-time { margin-top: 3px; font-size: 11px; font-weight: 700; color: #6b7280; letter-spacing: -0.01em; }
+  .floor-tools { display: flex; flex-direction: column; gap: 5px; margin: 0 2px 10px; }
+  .ft-row { display: flex; align-items: center; gap: 5px; }
+  .ft-lbl { flex: none; width: 28px; font-size: 11.5px; font-weight: 800; color: #8b93a0; }
+  .ft-btn { flex: 1 1 0; min-width: 0; border: 1.5px solid #e5e7eb; background: #ffffff; color: #9aa1ab; border-radius: 10px; padding: 8px 2px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+  .ft-btn.on { border-color: #7fb3fb; background: #e8f2fe; color: #1b5fd9; }
+  .ft-btn.snd.on { border-color: #f0c98a; background: #fffaf0; color: #b45309; }
 </style>
 </head>
 <body>
@@ -560,7 +571,7 @@
     <div class="brand">
       <span class="brand-mark">🧾</span>
       <span class="brand-name">바빌론 매점</span>
-      <span class="brand-sub">가게주문 · 외상</span>
+      <span class="brand-sub">가게주문 · 개인주문</span>
     </div>
     <div class="top-actions">
       <button type="button" class="sound-btn" id="btnSound" data-sound-toggle="1">🔔 알림음 ON</button>
@@ -573,11 +584,11 @@
     <input id="searchInput" type="search" placeholder="룸 전체 검색" autocomplete="off" enterkeyhint="search">
   </div>
   <nav class="tabs" id="tabBar">
-    <button type="button" class="tab on" data-tab="rooms">총</button>
-    <button type="button" class="tab" data-tab="persons">개인외상</button>
-    <button type="button" class="tab" data-tab="fifth">5층 매점</button>
+    <button type="button" class="tab on" data-tab="rooms">각층룸</button>
+    <button type="button" class="tab" data-tab="persons">개인주문</button>
+    <button type="button" class="tab" data-tab="fifth">주문상태</button>
     <button type="button" class="tab" data-tab="log">주문로그</button>
-    <button type="button" class="tab" data-tab="summary">경리요약</button>
+    <button type="button" class="tab" data-tab="summary">정산</button>
   </nav>
   <main id="mainView"></main>
 </div>
@@ -598,7 +609,7 @@
     <button type="button" class="act-btn set" id="btnSet">🎁 셋트주문</button>
   </div>
   <div class="d-staffrow">
-    <label for="staffInput" id="staffLabel">달 사람(담당)</label>
+    <label for="staffInput" id="staffLabel">담당</label>
     <input id="staffInput" class="staff-input" list="staffList" placeholder="담당 이름" autocomplete="off">
     <datalist id="staffList"></datalist>
     <button type="button" class="settle-chip" id="dSettle">미정산</button>
@@ -732,7 +743,7 @@
       <span class="gate-mark">🧾</span>
       <div>
         <div class="gate-name">바빌론 매점</div>
-        <div class="gate-sub">5층 매점 · 가게주문 · 외상</div>
+        <div class="gate-sub">주문상태 · 가게주문 · 개인주문</div>
       </div>
     </div>
     <div id="gateBody"></div>
@@ -847,6 +858,12 @@
     adminBusy: false,
     hideClosed: true,
     catSound: { '매점': true, '회사상품': true, '셋트': true },
+    floorView: { '5': true, '4': true, '3': true, '2': true },
+    floorSound: { '5': true, '4': true, '3': true, '2': true },
+    roomSeen: {},
+    roomSeenInit: false,
+    roomsSig: '',
+    allRoomsSig: '',
     roomAlerts: [],
     roomAlertTimer: null,
     pin: { open: false, title: '', msg: '', onOk: null, busy: false },
@@ -911,6 +928,57 @@
     cat = normGroup(cat);
     return S.catSound[cat] !== false;
   }
+  /* v13: 각층룸 — 층별 보기 ON/OFF · 알림 ON/OFF (기기별 localStorage) */
+  var FLOOR_KEYS = ['5', '4', '3', '2'];
+  function loadFloorPrefs() {
+    var view = { '5': true, '4': true, '3': true, '2': true };
+    var snd = { '5': true, '4': true, '3': true, '2': true };
+    try {
+      var rv = readStore('babylon_floor_view_v1');
+      if (rv) {
+        var jv = JSON.parse(rv);
+        if (jv && typeof jv === 'object') {
+          for (var i = 0; i < FLOOR_KEYS.length; i++) if (jv[FLOOR_KEYS[i]] === false) view[FLOOR_KEYS[i]] = false;
+        }
+      }
+    } catch (e) {}
+    try {
+      var rs = readStore('babylon_floor_sound_v1');
+      if (rs) {
+        var js = JSON.parse(rs);
+        if (js && typeof js === 'object') {
+          for (var k = 0; k < FLOOR_KEYS.length; k++) if (js[FLOOR_KEYS[k]] === false) snd[FLOOR_KEYS[k]] = false;
+        }
+      }
+    } catch (e2) {}
+    S.floorView = view;
+    S.floorSound = snd;
+  }
+  function saveFloorPrefs() {
+    try { writeStore('babylon_floor_view_v1', JSON.stringify(S.floorView)); } catch (e) {}
+    try { writeStore('babylon_floor_sound_v1', JSON.stringify(S.floorSound)); } catch (e2) {}
+  }
+  function floorViewOn(f) { return S.floorView[String(f)] !== false; }
+  function floorSoundOn(f) { return S.floorSound[String(f)] !== false; }
+  /* v13: 새 방 알림음은 보기 ON + 알림 ON 인 층만 */
+  function floorAlertOn(f) { return floorViewOn(f) && floorSoundOn(f); }
+  function toggleFloorView(f) {
+    f = String(f);
+    if (FLOOR_KEYS.indexOf(f) < 0) return;
+    S.floorView[f] = !floorViewOn(f);
+    saveFloorPrefs();
+    renderMain();
+    toast(f + '층 보기 ' + (floorViewOn(f) ? 'ON' : 'OFF'));
+  }
+  function toggleFloorSound(f) {
+    f = String(f);
+    if (FLOOR_KEYS.indexOf(f) < 0) return;
+    S.floorSound[f] = !floorSoundOn(f);
+    saveFloorPrefs();
+    renderMain();
+    toast(f + '층 알림 ' + (floorSoundOn(f) ? 'ON' : 'OFF'));
+    if (floorAlertOn(f) && S.soundOn) { unlockAudio(); dingDong('test'); }
+  }
 
   /* ════════════════ 서버 호출 (모든 요청에 deviceId 포함) ════════════════ */
   function api(fn, arg, cb) {
@@ -953,7 +1021,7 @@
 
   /* ════════════════ v7: 알림음 (Web Audio 2음 차임 · 외부 파일 0개) ════════════════ */
   function vibrateNow() {
-    try { if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') navigator.vibrate([200, 100, 200]); } catch (e) {}
+    try { if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') navigator.vibrate([300, 100, 300, 100, 300]); } catch (e) {}
   }
   function audioCtor() {
     try { if (typeof window !== 'undefined') return window.AudioContext || window.webkitAudioContext || null; } catch (e) {}
@@ -968,6 +1036,7 @@
       if (S.audio && S.audio.state === 'suspended' && S.audio.resume) S.audio.resume();
     } catch (e) {}
   }
+  /* v13: 알림음 크게 — 3음 뚜렷한 차임 + DynamicsCompressor 로 클리핑 없이 높은 gain, 진동 동시 */
   function dingDong(kind) {
     if (!S.soundOn) return;
     S.chimeCount = (S.chimeCount || 0) + 1;
@@ -981,18 +1050,40 @@
       if (!ac) return;
       if (ac.state === 'suspended' && ac.resume) ac.resume();
       var t0 = ac.currentTime + 0.02;
-      var notes = kind === 'done' ? [[783.99, 0], [587.33, 0.26]] : [[659.25, 0], [523.25, 0.26]];
+      var notes = kind === 'done'
+        ? [[783.99, 0], [987.77, 0.17], [1318.51, 0.34]]
+        : [[659.25, 0], [880.0, 0.17], [1174.66, 0.34]];
+      var bus = null;
+      try {
+        var outNode = ac.destination;
+        if (typeof ac.createDynamicsCompressor === 'function') {
+          var comp = ac.createDynamicsCompressor();
+          try { if (comp.threshold) comp.threshold.value = -14; } catch (e1) {}
+          try { if (comp.knee) comp.knee.value = 24; } catch (e2) {}
+          try { if (comp.ratio) comp.ratio.value = 12; } catch (e3) {}
+          try { if (comp.attack) comp.attack.value = 0.002; } catch (e4) {}
+          try { if (comp.release) comp.release.value = 0.2; } catch (e5) {}
+          comp.connect(ac.destination);
+          outNode = comp;
+        }
+        bus = ac.createGain();
+        bus.gain.value = 1.0;
+        bus.connect(outNode);
+      } catch (eBus) {
+        bus = null;
+      }
       for (var i = 0; i < notes.length; i++) {
         var osc = ac.createOscillator();
         var g = ac.createGain();
-        osc.type = 'sine';
+        osc.type = 'triangle';
         osc.frequency.value = notes[i][0];
         var at = t0 + notes[i][1];
         g.gain.setValueAtTime(0.0001, at);
-        g.gain.exponentialRampToValueAtTime(0.32, at + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.42);
-        osc.connect(g); g.connect(ac.destination);
-        osc.start(at); osc.stop(at + 0.46);
+        g.gain.exponentialRampToValueAtTime(0.9, at + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+        osc.connect(g);
+        if (bus) g.connect(bus); else g.connect(ac.destination);
+        osc.start(at); osc.stop(at + 0.52);
       }
     } catch (e) {}
   }
@@ -1075,7 +1166,7 @@
       h += '<div class="gate-h">기기 승인 요청</div>';
       h += '<div class="gate-p">처음 쓰는 기기예요. 이름을 적고 승인을 요청하면 관리자가 승인해요.</div>';
       h += '<label class="gate-label" for="gateName">기기 이름</label>';
-      h += '<input id="gateName" class="gate-input" type="text" placeholder="예: 5층 매점 태블릿" autocomplete="off" value="' + esc(S.gate.name || '') + '">';
+      h += '<input id="gateName" class="gate-input" type="text" placeholder="예: 매점 태블릿" autocomplete="off" value="' + esc(S.gate.name || '') + '">';
       h += '<button type="button" class="gate-btn gold" id="gateRegisterBtn" data-gate-action="register">승인 요청</button>';
       h += '</div>';
     }
@@ -1219,14 +1310,16 @@
     });
   }
 
-  /* ════════════════ v7: 5층 매점 (준비중 → 완성 → 수령완료) ════════════════ */
+  /* ════════════════ v7: 주문상태 (준비중 → 완성 → 수령완료) ════════════════ */
   function fifthOrders() {
     return workingOrders().filter(function (o) { return o.status === '준비중' || o.status === '완성' || o.status === '수령완료'; });
   }
+  /* v13: 3분류 ON/OFF 가 표시·카운트에도 적용 — 꺼진 분류는 카운트에서 제외 */
+  function orderCatOn(o) { return catSoundOn(normGroup(groupOf(o && o.item))); }
   function fifthPrepCount() {
     var n = 0;
     var ws = workingOrders();
-    for (var i = 0; i < ws.length; i++) if (ws[i].status === '준비중') n++;
+    for (var i = 0; i < ws.length; i++) if (ws[i].status === '준비중' && orderCatOn(ws[i])) n++;
     return n;
   }
   var FIFTH_GROUPS = [
@@ -1273,7 +1366,8 @@
     return h;
   }
   function fifthHtml() {
-    var list = fifthOrders();
+    /* v13: 매점주문 / 가게주문 / 셋트주문 ON/OFF — 꺼진 분류는 준비중·완성됨·수령완료 목록에서 숨김 */
+    var list = fifthOrders().filter(orderCatOn);
     var prep = [], done = [], served = [];
     for (var i = 0; i < list.length; i++) {
       var o = list[i];
@@ -1292,6 +1386,7 @@
     if (!prep.length) h += '<div class="empty">준비할 주문이 없어요.</div>';
     for (var gi = 0; gi < FIFTH_GROUPS.length; gi++) {
       var grp = FIFTH_GROUPS[gi];
+      if (!catSoundOn(grp.key)) continue;   // v13: 꺼진 분류 섹션은 숨김
       var gl = [];
       for (var pi = 0; pi < prep.length; pi++) if (normGroup(groupOf(prep[pi].item)) === grp.key) gl.push(prep[pi]);
       h += '<div class="f5-grp' + (gl.length ? '' : ' none') + '" data-f5-group="' + grp.key + '">';
@@ -1343,7 +1438,7 @@
     });
   }
   function alertText(o) {
-    // v11: 주문자 전용 완성 배너 — 예 '406 오해창 · 주문 완성됐어요!'
+    // v11: 주문 전용 완성 배너 — 예 '406 오해창 · 주문 완성됐어요!'
     return targetLabel(o) + ' · 주문 완성됐어요!';
   }
   function renderAlertBanner() {
@@ -1398,12 +1493,13 @@
     if (newPrep.length) {
       // v12: 매점주문 / 가게주문 / 셋트주문 3분류 — 켜 둔 분류의 새 주문만 알림음
       var catHit = {};
+      var onCount = 0;
       for (var cp = 0; cp < newPrep.length; cp++) {
         var cg = normGroup(groupOf(newPrep[cp].item));
-        if (catSoundOn(cg)) catHit[cg] = true;
+        if (catSoundOn(cg)) { catHit[cg] = true; onCount++; }
       }
       for (var ck in catHit) if (Object.prototype.hasOwnProperty.call(catHit, ck)) dingDong('new');
-      toast('새 주문 ' + newPrep.length + '건이 들어왔어요');
+      if (onCount) toast('새 주문 ' + onCount + '건이 들어왔어요');
     }
     if (doneList.length) {
       // v11: 주문 넣은 사람에게만 완성 알람 — orderedByDevice == 내 기기 deviceId 인 주문만
@@ -1471,6 +1567,7 @@
     }
     processStatusChanges(feed);
     if (res.roomEvents) processRoomEvents(res.roomEvents);
+    if (applyRoomsFeed(res.rooms, res.allRooms)) changed = true;
     return changed;
   }
   function startPolling() {
@@ -1744,7 +1841,7 @@
     S.rename.onOk = (typeof onOk === 'function') ? onOk : null;
     S.rename.busy = false;
     var ti = $('nmTitle'); if (ti) ti.textContent = '이름 변경 — ' + (oldName || '');
-    var ms = $('nmMsg'); if (ms) ms.textContent = '이 기기의 승인 이름을 강제로 바꿔요. 주문로그 주문자·취소자·새 주문에도 새 이름이 쓰여요.';
+    var ms = $('nmMsg'); if (ms) ms.textContent = '이 기기의 승인 이름을 강제로 바꿔요. 주문로그 주문·취소자·새 주문에도 새 이름이 쓰여요.';
     var inp = $('nmInput'); if (inp) inp.value = String(oldName || '');
     var er = $('nmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
     var md = $('nameModal'); if (md) md.classList.remove('hidden');
@@ -1821,7 +1918,7 @@
     if (withDone && dt) parts.push('완료 ' + dt);
     return parts.join(' · ');
   }
-  /* v12: 주문 표시 — '261231목 12:16 태구' (YYMMDD + 한글요일 + HH:mm + 주문자이름) */
+  /* v12: 주문 표시 — '261231목 12:16 태구' (YYMMDD + 한글요일 + HH:mm + 주문이름) */
   function orderDateStamp(dateStr) {
     var m = String(dateStr == null ? '' : dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!m) return '';
@@ -1840,7 +1937,7 @@
     if (!parts.length) parts.push('-');
     return parts.join(' ');
   }
-  /* v12: 개인 주문 달림자 표시 — '광수' → 'W광수' (명단에서 같은 이름 찾으면 팀을 붙여서) */
+  /* v12: 개인 주문 담당 표시 — '광수' → 'W광수' (명단에서 같은 이름 찾으면 팀을 붙여서) */
   function carrierLabel(o) {
     var orderer = targetLabel(o);
     var st = String((o && o.staff) || '').trim();
@@ -1852,7 +1949,7 @@
     if (p) return p.label;
     return st;
   }
-  /* v12: 카드·로그 2줄 — 방: '412 우지호 · 담당' / 개인: 'W신아(주문자) ㅡ W광수(달림자)' */
+  /* v12: 카드·로그 2줄 — 방: '412 우지호 · 담당' / 개인: 'W신아(주문) ㅡ W광수(담당)' */
   function orderWhoLine(o) {
     if (isRoomTarget(o.target, o.kind)) {
       var lb = targetLabel(o);
@@ -1861,7 +1958,7 @@
       if (st && st !== seat) return lb + ' · ' + st;
       return lb;
     }
-    return targetLabel(o) + '(주문자) ㅡ ' + carrierLabel(o) + '(달림자)';
+    return targetLabel(o) + '(주문) ㅡ ' + carrierLabel(o) + '(담당)';
   }
   /* v12: 방트랜스·구좌변경 전체 알림 — 새 이벤트 id 만 알리고 localStorage 로 중복 차단 */
   function loadRoomSeen() {
@@ -1921,6 +2018,61 @@
   function closeRoomAlert() {
     S.roomAlerts.shift();
     renderRoomBanner();
+  }
+  /* v13: 방진행 폴링 자동 최신화 — 새 방(seq+room) 자동 감지 + 보기 ON·알림 ON 층만 새 방 알림 */
+  function roomSigOf(rooms) {
+    var arr = [];
+    for (var i = 0; i < (rooms || []).length; i++) {
+      var r = rooms[i] || {};
+      arr.push([r.key || '', r.seq || '', r.roomNo || r.room || '', r.seat || r.name || '', r.team || '', r.time || '', r.round || r.dup || '', r.obi ? 1 : 0, r.out ? 1 : 0].join('~'));
+    }
+    return arr.join('||');
+  }
+  function initRoomSeen(rooms) {
+    S.roomSeen = {};
+    for (var i = 0; i < (rooms || []).length; i++) {
+      var r = rooms[i] || {};
+      var id = String(r.seq || '').trim() + '|' + String(r.roomNo || '').trim();
+      if (id !== '|') S.roomSeen[id] = true;
+    }
+    S.roomSeenInit = true;
+  }
+  function applyRoomsFeed(rooms, allRooms) {
+    var changed = false;
+    var i;
+    if (rooms) {
+      var sig = roomSigOf(rooms);
+      if (sig !== S.roomsSig) { S.rooms = rooms; S.roomsSig = sig; changed = true; }
+    }
+    if (allRooms) {
+      var sig2 = roomSigOf(allRooms);
+      if (sig2 !== S.allRoomsSig) { S.allRooms = allRooms; S.allRoomsSig = sig2; changed = true; }
+    }
+    if (rooms) {
+      if (!S.roomSeenInit) { initRoomSeen(rooms); return changed; }
+      var fresh = [];
+      for (i = 0; i < rooms.length; i++) {
+        var r = rooms[i] || {};
+        var id = String(r.seq || '').trim() + '|' + String(r.roomNo || '').trim();
+        if (id === '|') continue;
+        if (S.roomSeen[id]) continue;
+        S.roomSeen[id] = true;
+        fresh.push(r);
+      }
+      if (fresh.length) {
+        var rang = false;
+        for (i = 0; i < fresh.length; i++) {
+          var fr = fresh[i];
+          var fk = ledgerFloorOf(fr.roomNo);
+          if (!floorAlertOn(fk)) continue;   // v13: 숨긴 층(보기 OFF) 또는 알림 OFF 인 층은 울리지 않음
+          var lb = String(fr.roomNo || '') + (fr.seat ? ' ' + String(fr.team || '') + fr.seat : '');
+          S.roomAlerts.push({ id: 'nr' + String(fr.seq || '') + '-' + String(fr.roomNo || '') + '-' + Date.now(), type: 'room', text: '새 방 입장 — ' + fk + '층 ' + lb });
+          if (!rang) { rang = true; dingDong('new'); }
+        }
+        if (rang) renderRoomBanner();
+      }
+    }
+    return changed;
   }
   /* v12: 매점주문 / 가게주문 / 셋트주문 알림음 토글 */
   function toggleCatSound(cat) {
@@ -2099,7 +2251,7 @@
       tabs[i].className = 'tab' + (on ? ' on' : '');
       if (tk === 'fifth') {
         var pc = fifthPrepCount();
-        tabs[i].innerHTML = '5층 매점' + (pc > 0 ? '<span class="tab-badge">' + pc + '</span>' : '');
+        tabs[i].innerHTML = '주문상태' + (pc > 0 ? '<span class="tab-badge">' + pc + '</span>' : '');
       }
     }
     updateTopbar();
@@ -2139,21 +2291,37 @@
     if (na !== nb) return na - nb;
     return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0);
   }
+  function roomRoundOf(c) {
+    var rd = Number(c && (c.round != null ? c.round : c.dup)) || 0;
+    if (rd > 0) return rd;
+    var m = String((c && c.key) || '').match(/\((\d+)\)\s*$/);
+    return m ? Number(m[1]) : 1;
+  }
+  /* v13: 각층룸 방 카드 — 방순·룸넘버·구좌명·팀(알파벳)·회차 배지·입실시간 + 큰 아웃/오비 버튼 */
   function roomCardHtml(c) {
     var g2 = c.g;
+    var round = roomRoundOf(c);
     var html = '';
     html += '<div class="roomcard' + (g2 ? ' has' : '') + '" role="button" tabindex="0" data-room="' + enc(c.key) + '">';
     html += '<div class="rc-head">';
     if (c.seq) html += '<span class="rc-seq">' + esc(c.seq) + '</span>';
     html += '<span class="rc-no">' + esc(c.roomNo || '?') + '</span>';
-    var dupM = String(c.key).match(/\((\d+)\)\s*$/);
-    if (dupM) html += '<span class="rc-dup">회차' + esc(dupM[1]) + '</span>';
-    if (c.seat) html += '<span class="rc-seat">' + esc(c.seat) + '</span>';
+    if (round > 1) html += '<span class="rc-dup">회차' + round + '</span>';
     if (c.out) html += '<span class="rc-off">아웃</span>';
     else if (c.obi) html += '<span class="rc-off">오비</span>';
     else if (!c.active) html += '<span class="rc-off">종료</span>';
     else if (g2 && g2.allSettled) html += '<span class="rc-done">정산✓</span>';
     html += '</div>';
+    // v13: 구좌명 · 팀(알파벳) — 처음 나온 방도 주문 들어간 카드와 같은 진하기. 팀이 비면 (없음)
+    if (c.seat || c.team) {
+      html += '<div class="rc-who">';
+      if (c.seat) html += '<span class="rc-seat">' + esc(c.seat) + '</span>';
+      if (c.team) html += '<span class="rc-team">' + esc(c.team) + '</span>';
+      else if (c.roomNo && c.seat) html += '<span class="rc-team none">(없음)</span>';
+      html += '</div>';
+    }
+    // v13: 입실시간 — 간략하고 작게 (예: 19:50)
+    if (c.time) html += '<div class="rc-time">' + esc(c.time) + '</div>';
     if (g2) {
       html += '<div class="rc-items">';
       var maxShow = 3;
@@ -2179,17 +2347,34 @@
     return html;
   }
   var FLOOR_SECTIONS = ['5', '4', '3', '2'];
+  /* v13: 각층룸 상단 — 층별 보기 ON/OFF · 알림 ON/OFF 버튼 (따로, 기기별 localStorage) */
+  function floorBtnHtml() {
+    var h = '<div class="floor-tools">';
+    for (var r = 0; r < 2; r++) {
+      var kind = r === 0 ? 'view' : 'sound';
+      var lbl = r === 0 ? '보기' : '알림';
+      h += '<div class="ft-row"><span class="ft-lbl">' + lbl + '</span>';
+      for (var i = 0; i < FLOOR_SECTIONS.length; i++) {
+        var fk = FLOOR_SECTIONS[i];
+        var on = (kind === 'view') ? floorViewOn(fk) : floorSoundOn(fk);
+        h += '<button type="button" class="ft-btn' + (kind === 'sound' ? ' snd' : '') + (on ? ' on' : '') + '" data-floor-' + kind + '="' + fk + '">' + fk + '층 ' + (on ? 'ON' : 'OFF') + '</button>';
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
   function roomsHtml() {
     var q = S.query.trim().toLowerCase();
     var groups = groupByTarget();
     var cards = [];
     var seen = {};
     var i;
-    // 방진행 전체(allRooms)의 아웃·오비 플래그를 key / (순번, 방번호) 쌍으로 룩업
+    // 방진행 전체(allRooms)의 아웃·오비·팀·입실시간·회차를 key / (순번, 방번호) 쌍으로 룩업
     var floorFlags = {};
     for (i = 0; i < (S.allRooms || []).length; i++) {
       var ar = S.allRooms[i];
-      var fl = { obi: ar.obi === true, out: ar.out === true };
+      var fl = { obi: ar.obi === true, out: ar.out === true, team: String(ar.team || ''), time: String(ar.time || ''), round: Number(ar.round || ar.dup) || 1 };
       if (ar.key) floorFlags[String(ar.key)] = fl;
       floorFlags['@' + seqPairKey(ar.seq, ar.room)] = fl;
     }
@@ -2201,7 +2386,7 @@
       var f0 = floorFlags[String(r.key)] || floorFlags['@' + seqPairKey(r.seq, r.roomNo)] || {};
       var isObi0 = (r.obi === true) || (f0.obi === true);
       var isOut0 = (r.out === true) || (f0.out === true);
-      cards.push({ key: r.key, roomNo: r.roomNo, seat: r.seat, seq: r.seq, active: true, closed: (isObi0 || isOut0), out: isOut0, obi: isObi0, g: groups[r.key] || null });
+      cards.push({ key: r.key, roomNo: r.roomNo, seat: r.seat, seq: r.seq, team: String(r.team || f0.team || ''), time: String(r.time || f0.time || ''), round: Number(r.round || r.dup) || f0.round || 1, active: true, closed: (isObi0 || isOut0), out: isOut0, obi: isObi0, g: groups[r.key] || null });
     }
     // 2) 방진행에서 아웃/오비로 끝난 방(진행 목록에 없는 것)
     for (i = 0; i < (S.allRooms || []).length; i++) {
@@ -2210,7 +2395,7 @@
       var k2 = String(ar2.key || ((ar2.seq ? ar2.seq + ' · ' : '') + ar2.room + (ar2.name ? ' · ' + ar2.name : '')));
       if (seen[k2]) continue;
       seen[k2] = true;
-      cards.push({ key: k2, roomNo: String(ar2.room || ''), seat: String(ar2.name || ''), seq: String(ar2.seq || ''), active: false, closed: true, out: (ar2.out === true), obi: (ar2.obi === true), g: groups[k2] || null });
+      cards.push({ key: k2, roomNo: String(ar2.room || ''), seat: String(ar2.name || ''), seq: String(ar2.seq || ''), team: String(ar2.team || ''), time: String(ar2.time || ''), round: Number(ar2.round || ar2.dup) || 1, active: false, closed: true, out: (ar2.out === true), obi: (ar2.obi === true), g: groups[k2] || null });
     }
     // 3) 방진행에 없는 주문 방(종료 카드 — 항상 표시)
     var keys = Object.keys(groups);
@@ -2222,12 +2407,14 @@
       for (var j = 0; j < g.rows.length; j++) if (isRoomTarget(g.rows[j].target, g.rows[j].kind)) hasRoom = true;
       if (!hasRoom) continue;
       var pr = parseRoomKey(key);
-      cards.push({ key: key, roomNo: pr.roomNo, seat: pr.seat, seq: pr.seq, active: false, closed: false, out: false, obi: false, g: g });
+      var prd = String(key).match(/\((\d+)\)\s*$/);
+      cards.push({ key: key, roomNo: pr.roomNo, seat: pr.seat, seq: pr.seq, team: '', time: '', round: prd ? Number(prd[1]) : 1, active: false, closed: false, out: false, obi: false, g: g });
     }
-    // v12: '종료방 숨김' 토글 — 켜면 종료(아웃/오비)된 방을 숨긴다
+    // v12: '종료방 숨김' 토글 / v13: 층별 보기 OFF 인 층은 숨김
     var visible = [];
     for (i = 0; i < cards.length; i++) {
       if (S.hideClosed && cards[i].closed) continue;
+      if (!floorViewOn(ledgerFloorOf(cards[i].roomNo))) continue;
       visible.push(cards[i]);
     }
 
@@ -2240,7 +2427,7 @@
     var shown = visible;
     if (q) {
       shown = visible.filter(function (c) {
-        var hay = [c.roomNo, c.seat, c.seq, c.key].join(' ');
+        var hay = [c.roomNo, c.seat, c.seq, c.team, c.key].join(' ');
         if (c.g) hay += ' ' + c.g.items.map(function (it) { return it.item; }).join(' ');
         return hay.toLowerCase().indexOf(q) >= 0;
       });
@@ -2249,11 +2436,15 @@
 
     var html = '<div class="subinfo">진행 중 ' + activeCnt + '곳 · 주문 ' + orderRooms + '곳 · 합계 ' + won(orderTotal) + '</div>';
     html += '<div class="rooms-tools"><button type="button" class="hide-closed' + (S.hideClosed ? ' on' : '') + '" data-hide-closed="1">종료방 숨김 ' + (S.hideClosed ? 'ON' : 'OFF') + '</button></div>';
-    if (!q) html += recentCardHtml();
-    // v11: 총 하단 그리드 = 5층 / 4층 / 3층 / 2층 4개 층별 섹션 고정 (각 층 내부 방순 오름차순)
+    html += floorBtnHtml();
+    // v13: 각층룸 화면에서 '최근 주문' 섹션은 삭제 — 바로 5·4·3·2층 섹션만 표시
+    var anyFloor = false;
+    for (var f0i = 0; f0i < FLOOR_SECTIONS.length; f0i++) if (floorViewOn(FLOOR_SECTIONS[f0i])) anyFloor = true;
     html += '<div class="roomgrid fg-sections">';
+    if (!anyFloor) html += '<div class="empty">보기 ON인 층이 없어요.<br>위 <b>보기</b> 버튼으로 층을 켜세요.</div>';
     for (var fi = 0; fi < FLOOR_SECTIONS.length; fi++) {
       var fk = FLOOR_SECTIONS[fi];
+      if (!floorViewOn(fk)) continue;
       var list = shown.filter(function (c) { return ledgerFloorOf(c.roomNo) === fk; });
       list.sort(roomCardSort);
       html += '<div class="fg-sec" data-rfloor="' + fk + '">';
@@ -2286,8 +2477,8 @@
     api('setRoomStatus', { seq: seq || '', room: room, status: status }, function (res) {
       delete S.sync[busyKey];
       if (!res || !res.ok) { toast((res && res.error) ? res.error : '방 상태 저장에 실패했어요'); return; }
-      if (res.rooms) S.rooms = res.rooms;
-      if (res.allRooms) S.allRooms = res.allRooms;
+      if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
+      if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
       renderMain();
       var lb = (seq ? seq + ' · ' : '') + room;
       toast(lb + (status === 'out' ? ' 아웃 처리' : (status === 'obi' ? ' 오비 처리' : ' 재진행')));
@@ -2362,8 +2553,8 @@
 
     var orderCnt = 0;
     for (i = 0; i < list.length; i++) if (list[i].g) orderCnt++;
-    html += '<div class="subinfo">외상 ' + orderCnt + '명 · 표시 ' + list.length + '명</div>';
-    html += '<button type="button" class="addname-btn" data-free-name="1">＋ 명단에 없는 이름으로 외상 달기</button>';
+    html += '<div class="subinfo">주문 ' + orderCnt + '명 · 표시 ' + list.length + '명</div>';
+    html += '<button type="button" class="addname-btn" data-free-name="1">＋ 명단에 없는 이름으로 주문 달기</button>';
     if (!list.length) return html + '<div class="empty">조건에 맞는 이름이 없어요.</div>';
     html += '<div class="plist">';
     for (i = 0; i < list.length; i++) {
@@ -2472,14 +2663,14 @@
       var isRoom = isRoomTarget(o.target, o.kind);
       html += '<div class="log-row">';
       html += '<div class="log-main">';
-      // v12: 1줄 메뉴(제일 크게) → 2줄 방·구좌·담당(또는 주문자·달림자) → 3줄 261231목 12:16 태구
+      // v12: 1줄 메뉴(제일 크게) → 2줄 방·구좌·담당(또는 주문·담당) → 3줄 261231목 12:16 태구
       html += '<div class="log-l1"><span class="log-item">' + esc(o.item) + (o.qty > 1 ? ' ×' + o.qty : '') + '</span><span class="log-amt">' + won(o.amount) + '</span></div>';
       html += '<div class="log-l2 log-who' + (isRoom ? '' : ' person') + '">' + esc(orderWhoLine(o)) + '</div>';
       html += '<div class="log-l3 log-stamp">' + esc(fifthStampLine(o, true)) + '</div>';
       html += '</div>';
       html += '<div class="log-btns">';
       if (o.row) {
-        html += '<button type="button" class="log-settle' + (isSettled(o) ? ' done' : '') + '" data-log-settle="' + o.row + '">' + (isSettled(o) ? '정산완료' : '미정산') + '</button>';
+        html += '<button type="button" class="log-settle' + (isSettled(o) ? ' done' : '') + '" data-log-settle="' + o.row + '">' + (isSettled(o) ? '정산완료 ✓' : '미정산') + '</button>';
         html += '<button type="button" class="log-cancel" data-log-cancel="' + o.row + '" data-cancel-target="' + enc(o.target) + '" data-cancel-item="' + enc(o.item) + '" aria-label="이 주문 취소">취소</button>';
       } else {
         html += '<span class="log-settle">저장중</span>';
@@ -2491,7 +2682,7 @@
     return html;
   }
 
-  /* ════════════════ v8: 경리요약 — 층별 수기 장부 ════════════════ */
+  /* ════════════════ v8: 정산 — 층별 수기 장부 ════════════════ */
   function sumFilterMatch(o, f) {
     if (f === 'unsettled') return !isSettled(o);
     if (f === 'settled') return isSettled(o);
@@ -2556,7 +2747,7 @@
     h += '</div>';
     h += '<div class="lg-cell-foot"><span class="lg-amt">' + num(g ? g.amount : 0) + '<span class="lg-won">원</span></span></div>';
     if (g) {
-      h += '<div class="lg-settlebar"><button type="button" class="lg-settle' + (g.allSettled ? ' done' : '') + '" data-group-settle="' + enc(cell.key) + '">' + (g.allSettled ? '정산완료 ✓' : '정산완료') + '</button></div>';
+      h += '<div class="lg-settlebar"><button type="button" class="lg-settle' + (g.allSettled ? ' done' : '') + '" data-group-settle="' + enc(cell.key) + '">' + (g.allSettled ? '정산완료 ✓' : '미정산') + '</button></div>';
     }
     // v11: 방진행 불일치 카드 하단 '방 이동' 버튼 (상세 대신 방 이동 모달)
     if (cell.mismatch) {
@@ -2678,9 +2869,9 @@
     var pSum = 0;
     for (i = 0; i < persons.length; i++) pSum += persons[i].amount;
     var h = '<div class="lg-etc">';
-    h += '<div class="lg-etc-head"><span class="lg-etc-name">개인·외상</span><span class="lg-etc-meta">' + persons.length + '명 · ' + won(pSum) + '</span></div>';
+    h += '<div class="lg-etc-head"><span class="lg-etc-name">개인·주문</span><span class="lg-etc-meta">' + persons.length + '명 · ' + won(pSum) + '</span></div>';
     if (!persons.length) {
-      h += '<div class="lg-etc-none">개인·외상 주문이 없어요.</div>';
+      h += '<div class="lg-etc-none">개인 주문이 없어요.</div>';
     } else {
       h += '<div class="lg-track">';
       for (i = 0; i < persons.length; i++) {
@@ -2799,7 +2990,7 @@
       var hd = ledgerRoomHead(r.key);
       html += '<div class="trow" data-room="' + enc(r.key) + '"><span class="tname">' + esc(hd.text) + '<span class="tsub">' + r.cnt + '건</span></span>';
       html += '<span class="tamt">' + won(r.amount) + '</span>';
-      html += '<button type="button" class="btn-settle' + (r.allSettled ? ' done' : '') + '" data-group-settle="' + enc(r.key) + '">' + (r.allSettled ? '정산완료 ✓' : '정산완료') + '</button></div>';
+      html += '<button type="button" class="btn-settle' + (r.allSettled ? ' done' : '') + '" data-group-settle="' + enc(r.key) + '">' + (r.allSettled ? '정산완료 ✓' : '미정산') + '</button></div>';
     }
     html += '</div>';
     return html;
@@ -2819,7 +3010,7 @@
       html += '<div class="trow" data-person="' + enc(p.key) + '">';
       html += '<span class="tname">' + esc(targetLabel(p.sample)) + '<span class="tsub">' + p.cnt + '건 · ' + esc(parts.join(', ')) + '</span></span>';
       html += '<span class="tamt">' + won(p.amount) + '</span>';
-      html += '<button type="button" class="btn-settle' + (p.allSettled ? ' done' : '') + '" data-group-settle="' + enc(p.key) + '">' + (p.allSettled ? '정산완료 ✓' : '정산완료') + '</button>';
+      html += '<button type="button" class="btn-settle' + (p.allSettled ? ' done' : '') + '" data-group-settle="' + enc(p.key) + '">' + (p.allSettled ? '정산완료 ✓' : '미정산') + '</button>';
       html += '</div>';
     }
     html += '</div>';
@@ -2904,9 +3095,9 @@
     var ords2 = ordersOf(target);
     var staff2 = '';
     for (i = 0; i < ords2.length; i++) if (ords2[i].staff) { staff2 = ords2[i].staff; break; }
-    // v12: 개인 주문은 주문자/달림자를 따로 — 달림자가 빈칸이면 주문자와 동일하게 본다
+    // v12: 개인 주문은 주문/담당를 따로 — 담당가 빈칸이면 주문와 동일하게 본다
     if (!staff2 || staff2 === nm || staff2 === label) staff2 = '';
-    return { key: target, type: 'person', title: label, sub: '개인 외상', staff: staff2 };
+    return { key: target, type: 'person', title: label, sub: '개인 주문', staff: staff2 };
   }
 
   function renderDatalist() {
@@ -2928,8 +3119,8 @@
     $('dTitle').textContent = cur.title;
     $('dSub').textContent = cur.sub;
     var slb = $('staffLabel');
-    if (slb) slb.textContent = (cur.type === 'person') ? '달림자' : '달 사람(담당)';
-    $('staffInput').setAttribute('placeholder', (cur.type === 'person') ? '비워두면 주문자와 동일' : '담당 이름');
+    if (slb) slb.textContent = '담당';
+    $('staffInput').setAttribute('placeholder', (cur.type === 'person') ? '비워두면 주문과 동일' : '담당 이름');
     $('staffInput').value = cur.staff || '';
     renderDatalist();
     renderDetailData();
@@ -3779,6 +3970,9 @@
     S.today = res.today || '';
     S.rooms = res.rooms || [];
     S.allRooms = res.allRooms || [];
+    S.roomsSig = roomSigOf(S.rooms);
+    S.allRoomsSig = roomSigOf(S.allRooms);
+    initRoomSeen(S.rooms);
     S.people = mergePeople(res.people || [], res.personalList || []);
     S.personalList = res.personalList || [];
     S.menu = res.menu || [];
@@ -3888,6 +4082,12 @@
 
     el = t.closest('[data-hide-closed]');
     if (el) { toggleHideClosed(); return; }
+
+    el = t.closest('[data-floor-view]');
+    if (el) { toggleFloorView(el.getAttribute('data-floor-view') || ''); return; }
+
+    el = t.closest('[data-floor-sound]');
+    if (el) { toggleFloorSound(el.getAttribute('data-floor-sound') || ''); return; }
 
     el = t.closest('[data-room-alert-close]');
     if (el) { closeRoomAlert(); return; }
@@ -4060,6 +4260,7 @@
     loadSoundPref();
     loadHideClosedPref();
     loadCatSoundPref();
+    loadFloorPrefs();
     S.deviceId = getDeviceId();
     $('searchInput').addEventListener('input', function () {
       S.query = this.value || '';
@@ -4171,6 +4372,9 @@
       openPinModal: openPinModal, closePinModal: closePinModal, confirmPinModal: confirmPinModal, onLogSettleTap: onLogSettleTap,
       approvedDupInfo: approvedDupInfo, samePersonName: samePersonName, devicePersonKey: devicePersonKey,
       openNameModal: openNameModal, closeNameModal: closeNameModal, confirmNameModal: confirmNameModal,
+      loadFloorPrefs: loadFloorPrefs, saveFloorPrefs: saveFloorPrefs, floorViewOn: floorViewOn, floorSoundOn: floorSoundOn, floorAlertOn: floorAlertOn,
+      toggleFloorView: toggleFloorView, toggleFloorSound: toggleFloorSound, floorBtnHtml: floorBtnHtml, roomRoundOf: roomRoundOf,
+      applyRoomsFeed: applyRoomsFeed, roomSigOf: roomSigOf, initRoomSeen: initRoomSeen, orderCatOn: orderCatOn,
       buildMeta: buildMeta
     };
   }
