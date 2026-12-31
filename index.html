@@ -966,6 +966,7 @@
     personalList: [],
     menu: [],
     menuCats: null,
+    menuSig: '',
     orders: [],
     cancels: [],
     sheetTotals: null,
@@ -1532,14 +1533,15 @@
   /* v21: 주문상태는 매점 구분 주문만 — 술추(회사상품)·셋트주문은 완전히 제외 (주문 저장·집계·주문로그·정산은 그대로) */
   function fifthOrders() {
     return workingOrders().filter(function (o) {
-      if (normGroup(groupOf(o && o.item)) !== '매점') return false;
+      /* v23.2: 주문별 구분(orderGroupOf) — 최신 메뉴(S.meta) 우선, 메뉴에 없으면 서버가 실어 보낸 o.group */
+      if (normGroup(orderGroupOf(o)) !== '매점') return false;
       return o.status === '준비중' || o.status === '완성' || o.status === '수령완료';
     });
   }
   /* v21: 한 주문이 속한 주문상태 분류 — 매점 주문만. 방 → 매점통합+룸주문 / 개인·외상 → 매점통합+개인주문 / 술추·셋트 → 없음 */
   function fifthCatsOf(o) {
     if (!o) return [];
-    if (normGroup(groupOf(o.item)) !== '매점') return [];
+    if (normGroup(orderGroupOf(o)) !== '매점') return [];
     if (isRoomTarget(o.target, o.kind)) return ['매점통합', '룸주문'];
     return ['매점통합', '개인주문'];
   }
@@ -1971,8 +1973,26 @@
     if (!res || !res.ok) return false;
     if (res.today) S.today = res.today;
     if (res.sheetTotals) S.sheetTotals = res.sheetTotals;
-    var feed = res.orders || [];
     var changed = false;
+    /* v23.2: 12초 폴링만으로 시트의 새 메뉴(소주·맥주 등)와 구분 변경을 즉시 반영.
+       반드시 processStatusChanges 보다 먼저 buildMeta() 를 실행해야 방금 추가된
+       회사상품(술추)·셋트 주문이 매점 새 주문 알림·주문상태로 오탐되지 않는다. */
+    if (res.menu) {
+      var oldMenuJson = menuJsonKey_(S.menu);
+      S.menu = res.menu;
+      if (res.menuCats) S.menuCats = res.menuCats;
+      if (res.menuSig) S.menuSig = String(res.menuSig);
+      buildMeta();
+      if (oldMenuJson !== menuJsonKey_(S.menu)) changed = true;
+    } else {
+      if (res.menuCats) {
+        var oldCatsJson = menuJsonKey_(S.menuCats || {});
+        S.menuCats = res.menuCats;
+        if (oldCatsJson !== menuJsonKey_(S.menuCats || {})) changed = true;
+      }
+      if (res.menuSig) S.menuSig = String(res.menuSig);
+    }
+    var feed = res.orders || [];
     var byRow = {};
     var i, j;
     for (i = 0; i < feed.length; i++) {
@@ -1992,13 +2012,15 @@
       }
       if (S.sync['r' + cur.row] && S.sync['r' + cur.row].running) {
         if ((cur.status || '') !== (fresh.status || '')) { cur.status = fresh.status; changed = true; }
+        if ((cur.group || '') !== (fresh.group || '')) { cur.group = fresh.group; changed = true; } /* v23.2: 주문 구분(group) 동기화 */
         continue;
       }
       var same = cur.target === fresh.target && cur.item === fresh.item && cur.qty === fresh.qty &&
         cur.amount === fresh.amount && cur.settle === fresh.settle && cur.staff === fresh.staff &&
         cur.memo === fresh.memo && (cur.status || '') === (fresh.status || '') && cur.date === fresh.date &&
         (cur.orderTime || '') === (fresh.orderTime || '') && (cur.doneTime || '') === (fresh.doneTime || '') &&
-        (cur.orderedByDevice || '') === (fresh.orderedByDevice || '') && (cur.orderer || '') === (fresh.orderer || '');
+        (cur.orderedByDevice || '') === (fresh.orderedByDevice || '') && (cur.orderer || '') === (fresh.orderer || '') &&
+        (cur.group || '') === (fresh.group || '');
       if (!same) { S.orders[j] = fresh; changed = true; }
     }
     for (var rk in byRow) {
@@ -2039,7 +2061,7 @@
   function pollFeed() {
     if (S.pollBusy) return;
     S.pollBusy = true;
-    api('getStatusFeed', null, function (res) {
+    api('getStatusFeed', { menuSig: S.menuSig || '' }, function (res) { /* v23.2: 메뉴 지문이 바뀐 경우에만 서버가 menu·menuCats 를 함께 내려준다 */
       S.pollBusy = false;
       if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { startGate(res.status); return; }
       if (!res || !res.ok) return;
@@ -2349,11 +2371,25 @@
     for (var i = 0; i < S.menu.length; i++) {
       var m = S.menu[i];
       m.group = normGroup(m.group); // v11: '세트' → '셋트'
-      S.meta[m.name] = m;
+      S.meta[m.name] = m; // v23.2: 숨김(prev 유지)이 아닌 실제 메뉴는 구분이 바뀌었어도 항상 최신 m 으로 덮어쓴다
     }
   }
   function menuOf(name) { return S.meta[name] || null; }
   function groupOf(name) { var m = S.meta[name]; return m ? m.group : '매점'; }
+  /* v23.2: 주문 1건의 구분 — 최신 메뉴(S.meta)에 있으면 그 구분, 없으면 서버가 주문에 실어 보낸
+     o.group(매점/회사상품/셋트)을 사용. 둘 다 없으면 기본 '매점'. (groupOf(name) 시그니처는 그대로 유지) */
+  function orderGroupOf(o) {
+    if (!o) return '매점';
+    var m = o.item != null ? S.meta[o.item] : null;
+    if (m) return normGroup(m.group);
+    var g = String(o.group == null ? '' : o.group).trim();
+    if (g === '회사상품' || g === '셋트' || g === '세트' || g === '매점') return normGroup(g);
+    return '매점';
+  }
+  /* v23.2: 메뉴(또는 menuCats) 변경 감지용 JSON 키 */
+  function menuJsonKey_(v) {
+    try { return JSON.stringify(v || null); } catch (e) { return ''; }
+  }
   /* 화면 표시 이름 — 내부 구분 키 '회사상품'은 그대로 두고 표시만 가게주문 */
   /* v11: 구분 정리 — 매점 | 회사상품 | 셋트(세트 도 동일) */
   function normGroup(g) {
@@ -3439,7 +3475,7 @@
   function isObiVoidOrder(o) {
     if (!o) return false;
     if (!isRoomTarget(o.target, o.kind)) return false;
-    var og = normGroup(groupOf(o.item));
+    var og = normGroup(orderGroupOf(o)); /* v23.2: 주문별 구분(최신 메뉴 우선, 없으면 o.group) */
     if (og !== '셋트' && og !== '회사상품') return false;
     var op = roomKeyInfo(o.target);
     return roomObiFlag(op.seq, op.roomNo, o.target);
@@ -4122,7 +4158,7 @@
     for (i = 0; i < ords.length; i++) {
       var o = ords[i];
       var vdDt = isObiVoidOrder(o);
-      var sg = normGroup(groupOf(o.item));
+      var sg = normGroup(orderGroupOf(o)); /* v23.2: 주문별 구분 */
       if (!saved[sg]) saved[sg] = [];
       saved[sg].push(o);
       if (vdDt) continue; /* v23.1: 오비 무효(셋트·술추)는 취소선으로만 보이고 상세 합계·구분 금액에서 제외 */
@@ -5233,6 +5269,7 @@
     S.personalList = res.personalList || [];
     S.menu = res.menu || [];
     if (res.menuCats) S.menuCats = res.menuCats;
+    if (res.menuSig) S.menuSig = String(res.menuSig); /* v23.2: 다음 12초 폴링부터 메뉴 지문 비교 */
     S.orders = res.orders || [];
     for (var oi = 0; oi < S.orders.length; oi++) canonicalizeOrder(S.orders[oi]);
     S.cancels = res.cancels || [];
@@ -5702,7 +5739,7 @@
       loadFloorPrefs: loadFloorPrefs, saveFloorPrefs: saveFloorPrefs, floorViewOn: floorViewOn, floorSoundOn: floorSoundOn, floorAlertOn: floorAlertOn,
       toggleFloorView: toggleFloorView, toggleFloorSound: toggleFloorSound, floorBtnHtml: floorBtnHtml, roomRoundOf: roomRoundOf,
       applyRoomsFeed: applyRoomsFeed, roomSigOf: roomSigOf, initRoomSeen: initRoomSeen, orderCatOn: orderCatOn,
-      buildMeta: buildMeta, isObiVoidOrder: isObiVoidOrder, roomOutFlag: roomOutFlag
+      buildMeta: buildMeta, groupOf: groupOf, orderGroupOf: orderGroupOf, isObiVoidOrder: isObiVoidOrder, roomOutFlag: roomOutFlag
     };
   }
 
