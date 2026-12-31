@@ -1,7 +1,7 @@
 /* 바빌론 매점 PWA Service Worker — 앱 셸만 가볍게 캐시, API·주문 데이터는 항상 네트워크 직통
    HTML·manifest는 HTTP 캐시(max-age=600)까지 건너뛰고 항상 최신본(no-store)을 받는다.
    v23(v24): 카톡형 백그라운드 웹 푸시 — push 이벤트로 알림 표시 + notificationclick 으로 앱 창 포커스/열기 */
-var CACHE_NAME = 'babylon-maejeom-shell-v24';
+var CACHE_NAME = 'babylon-maejeom-shell-v25';
 var SHELL = [
   './',
   './index.html',

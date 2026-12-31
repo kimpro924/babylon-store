@@ -636,7 +636,7 @@
   .log-who.person { color: #7c3aed; }
   .log-stamp { font-size: 11px; font-weight: 700; color: #6b7280; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* ───────── v12: 관리자 PIN 입력 팝업 ───────── */
-  #pinModal, #nameModal { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(17, 24, 39, .5); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  #pinModal, #nameModal, #hallModal { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(17, 24, 39, .5); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
   .pin-card { width: 100%; max-width: 380px; background: #ffffff; border-radius: 18px; padding: 18px 16px 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .3); }
   .pin-title { font-size: 16.5px; font-weight: 800; color: #111827; }
   .pin-msg { font-size: 13px; color: #6b7280; font-weight: 600; line-height: 1.5; margin-top: 6px; white-space: pre-line; }
@@ -3966,12 +3966,12 @@
       }
     }
     /* v25: 라운딩 초이스/담초/끝 — 방 카드에서 바로 (권한: 라운딩·관리자) */
-    if (hl && canPerm('choice') && c.roomNo) {
+    if (canPerm('choice') && c.roomNo) {
       html += '<div class="rc-acts rc-choice-acts">';
-      if (hl.inDamcho) {
+      if (hl && hl.inDamcho) {
         html += '<button type="button" class="rc-act choice" data-choice-mode="choice" data-choice-room="' + esc(c.roomNo) + '">초이스</button>'
           + '<button type="button" class="rc-act choice-end" data-choice-mode="remove" data-choice-room="' + esc(c.roomNo) + '">끝</button>';
-      } else if (hl.inChoice) {
+      } else if (hl && hl.inChoice) {
         html += '<button type="button" class="rc-act damcho" data-choice-mode="damcho" data-choice-room="' + esc(c.roomNo) + '">담초로</button>'
           + '<button type="button" class="rc-act choice-end" data-choice-mode="remove" data-choice-room="' + esc(c.roomNo) + '">끝</button>';
       } else {
