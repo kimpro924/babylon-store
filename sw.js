@@ -1,6 +1,6 @@
 /* 바빌론 매점 PWA Service Worker — 앱 셸만 가볍게 캐시, API·주문 데이터는 항상 네트워크 직통
    HTML·manifest는 HTTP 캐시(max-age=600)까지 건너뛰고 항상 최신본(no-store)을 받는다. */
-var CACHE_NAME = 'babylon-maejeom-shell-v14';
+var CACHE_NAME = 'babylon-maejeom-shell-v15';
 var SHELL = [
   './',
   './index.html',

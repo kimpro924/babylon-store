@@ -2742,6 +2742,9 @@
       cards.push({ key: k2, roomNo: String(ar2.room || ''), seat: String(ar2.name || ''), seq: String(ar2.seq || ''), team: String(ar2.team || ''), time: String(ar2.time || ''), round: Number(ar2.round || ar2.dup) || 1, active: false, closed: true, out: (ar2.out === true), obi: (ar2.obi === true), g: groups[k2] || null });
     }
     // 3) 방진행에 없는 주문 방(종료 카드 — 항상 표시)
+    //    v19: 주문이 들어간 방(파란 바탕)도 방진행에 같은 순번·방번호 행이 있으면 그 상태를 입혀
+    //         509 구구 같은 일반 방 카드와 똑같이 아웃/오비(진행 중) 또는 재진행(아웃·오비) 버튼을 보여 준다.
+    //         방진행에 행 자체가 없는 과거/불일치 방은 종료 배지만(버튼 없음 — 시트 행이 없다).
     var keys = Object.keys(groups);
     for (i = 0; i < keys.length; i++) {
       var key = keys[i];
@@ -2752,7 +2755,10 @@
       if (!hasRoom) continue;
       var pr = roomKeyInfo(key);
       var prd = String(key).match(/\((\d+)\)\s*$/);
-      cards.push({ key: key, roomNo: pr.roomNo, seat: pr.seat, seq: pr.seq, team: '', time: '', round: prd ? Number(prd[1]) : 1, active: false, closed: false, out: false, obi: false, g: g });
+      var f3 = floorFlags[key] || ((pr.seq && pr.roomNo) ? floorFlags['@' + seqPairKey(pr.seq, pr.roomNo)] : null) || null;
+      var out3 = !!(f3 && f3.out === true);
+      var obi3 = !!(f3 && f3.obi === true);
+      cards.push({ key: key, roomNo: pr.roomNo, seat: pr.seat, seq: pr.seq, team: f3 ? String(f3.team || '') : '', time: f3 ? String(f3.time || '') : '', round: prd ? Number(prd[1]) : (f3 && f3.round ? f3.round : 1), active: !!(f3 && !out3 && !obi3), hasRow: !!f3, closed: false, out: out3, obi: obi3, g: g });
     }
     // v12: '종료방 숨김' 토글 / v13: 층별 보기 OFF 인 층은 숨김
     var visible = [];
