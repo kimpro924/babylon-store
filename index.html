@@ -1235,8 +1235,9 @@
   }
 
   /* ════════════════ v7: 알림음 (Web Audio 2음 차임 · 외부 파일 0개) ════════════════ */
+  /* v23.3: 진동 풀맥스 — 안드로이드 최대 길이·강도 연타(600ms×4, 총 2.76초), iOS/미지원은 try/catch 무해 */
   function vibrateNow() {
-    try { if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') navigator.vibrate([300, 100, 300, 100, 300]); } catch (e) {}
+    try { if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') navigator.vibrate([600, 120, 600, 120, 600, 120, 600]); } catch (e) {}
   }
   function audioCtor() {
     try { if (typeof window !== 'undefined') return window.AudioContext || window.webkitAudioContext || null; } catch (e) {}
@@ -1251,7 +1252,9 @@
       if (S.audio && S.audio.state === 'suspended' && S.audio.resume) S.audio.resume();
     } catch (e) {}
   }
-  /* v13: 알림음 크게 — 3음 뚜렷한 차임 + DynamicsCompressor 로 클리핑 없이 높은 gain, 진동 동시 */
+  /* v23.3: 알림음 풀맥스 — 폰 스피커가 가장 잘 내는 고음(2,000~3,200Hz)을 square+sawtooth 이중 레이어
+     (sawtooth +5Hz 디튠)로, 패턴 1세트를 0s·0.62s·1.24s 3연타(총 ~1.8초).
+     bus gain 1.6 드라이브로 컴프레서를 세게 밀어 평균 음량 극대화 → threshold -24·ratio 20 컴프레서 → 출력 gain 1.0 */
   function dingDong(kind) {
     if (!S.soundOn) return;
     S.chimeCount = (S.chimeCount || 0) + 1;
@@ -1266,39 +1269,51 @@
       if (ac.state === 'suspended' && ac.resume) ac.resume();
       var t0 = ac.currentTime + 0.02;
       var notes = kind === 'done'
-        ? [[783.99, 0], [987.77, 0.17], [1318.51, 0.34]]
-        : [[659.25, 0], [880.0, 0.17], [1174.66, 0.34]];
+        ? [[2093, 0], [2637, 0.14], [3135.96, 0.28]]
+        : [[2349.32, 0], [3135.96, 0.16], [2349.32, 0.32]];
+      var repeats = [0, 0.62, 1.24];
+      var waves = [['square', 0], ['sawtooth', 5]];
       var bus = null;
       try {
         var outNode = ac.destination;
         if (typeof ac.createDynamicsCompressor === 'function') {
           var comp = ac.createDynamicsCompressor();
-          try { if (comp.threshold) comp.threshold.value = -14; } catch (e1) {}
-          try { if (comp.knee) comp.knee.value = 24; } catch (e2) {}
-          try { if (comp.ratio) comp.ratio.value = 12; } catch (e3) {}
-          try { if (comp.attack) comp.attack.value = 0.002; } catch (e4) {}
-          try { if (comp.release) comp.release.value = 0.2; } catch (e5) {}
+          try { if (comp.threshold) comp.threshold.value = -24; } catch (e1) {}
+          try { if (comp.knee) comp.knee.value = 6; } catch (e2) {}
+          try { if (comp.ratio) comp.ratio.value = 20; } catch (e3) {}
+          try { if (comp.attack) comp.attack.value = 0.001; } catch (e4) {}
+          try { if (comp.release) comp.release.value = 0.1; } catch (e5) {}
           comp.connect(ac.destination);
           outNode = comp;
         }
+        /* 컴프레서 통과 전 드라이브 1.6 — 평균 음량을 끝까지 밀고 피크는 컴프레서가 누른다 */
         bus = ac.createGain();
-        bus.gain.value = 1.0;
-        bus.connect(outNode);
+        bus.gain.value = 1.6;
+        /* 출력 단 최종 gain 1.0 — 컴프레서 뒤 신호가 하드웨어에서 깨지지 않게 */
+        var outGain = ac.createGain();
+        outGain.gain.value = 1.0;
+        outGain.connect(outNode);
+        bus.connect(outGain);
       } catch (eBus) {
         bus = null;
       }
-      for (var i = 0; i < notes.length; i++) {
-        var osc = ac.createOscillator();
-        var g = ac.createGain();
-        osc.type = 'triangle';
-        osc.frequency.value = notes[i][0];
-        var at = t0 + notes[i][1];
-        g.gain.setValueAtTime(0.0001, at);
-        g.gain.exponentialRampToValueAtTime(0.9, at + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
-        osc.connect(g);
-        if (bus) g.connect(bus); else g.connect(ac.destination);
-        osc.start(at); osc.stop(at + 0.52);
+      for (var r = 0; r < repeats.length; r++) {
+        for (var i = 0; i < notes.length; i++) {
+          for (var w = 0; w < waves.length; w++) {
+            var osc = ac.createOscillator();
+            var g = ac.createGain();
+            osc.type = waves[w][0];
+            osc.frequency.value = notes[i][0] + waves[w][1];
+            var at = t0 + repeats[r] + notes[i][1];
+            g.gain.setValueAtTime(0.0001, at);
+            g.gain.exponentialRampToValueAtTime(1.0, at + 0.005);   /* 빠른 어택 0.005s → 1.0 */
+            g.gain.setValueAtTime(1.0, at + 0.145);                 /* 0.14s 유지 */
+            g.gain.exponentialRampToValueAtTime(0.0001, at + 0.285); /* 페이드 */
+            osc.connect(g);
+            if (bus) g.connect(bus); else g.connect(ac.destination);
+            osc.start(at); osc.stop(at + 0.3);
+          }
+        }
       }
     } catch (e) {}
   }
