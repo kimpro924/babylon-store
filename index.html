@@ -1402,7 +1402,7 @@
     var qty = Number(o.qty) || 0;
     var amt = Number(o.amount) || 0;
     var h = '<span class="f5-iname">' + esc(o.item) + (qty > 1 ? '<span class="f5-qty">×' + qty + '</span>' : '') + '</span>';
-    if (amt > 0) h += '<span class="f5-iamt">(' + won(amt) + ')</span>';
+    if (amt > 0) h += '<span class="f5-iamt">' + num(amt) + '</span>';
     return h;
   }
   /* v12: 3줄 — '261231목 12:16 태구' (+ 완성 카드는 ' · 완료 12:30') */
@@ -1480,7 +1480,7 @@
       h += '<div class="card-sec">';
       for (var s = 0; s < served.length; s++) {
         var so = served[s];
-        h += '<div class="f5-served-row"><b>' + (isRoomTarget(so.target, so.kind) ? roomWhoHtml(so) : esc(orderWhoLine(so))) + '</b> · ' + esc(so.item) + ' × ' + so.qty + (Number(so.amount) > 0 ? ' · ' + won(so.amount) : '') + '<span class="f5-served-tag">수령완료</span></div>';
+        h += '<div class="f5-served-row"><b>' + (isRoomTarget(so.target, so.kind) ? roomWhoHtml(so) : esc(orderWhoLine(so))) + '</b> · ' + esc(so.item) + ' × ' + so.qty + (Number(so.amount) > 0 ? ' · ' + num(so.amount) : '') + '<span class="f5-served-tag">수령완료</span></div>';
       }
       h += '</div></section>';
     }
