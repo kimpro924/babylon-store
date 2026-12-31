@@ -198,6 +198,7 @@
   .lg-cell.none .lg-cell-head { color: #9aa1ab; }
   .lg-cell-head { padding: 7px 8px 6px; border-bottom: 1.5px solid #b9c2cf; font-size: 12.5px; font-weight: 900; color: #111827; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lg-cell-head .lg-dup { font-size: 9.5px; font-weight: 800; color: #6d28d9; background: #ede9fe; border-radius: 5px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
+  .lg-cell-head .lg-obi { font-size: 9.5px; font-weight: 800; color: #ffffff; background: #D97706; border-radius: 5px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
   .lg-cell-items { flex: 1; min-height: 76px; padding: 6px 8px 5px; display: flex; flex-direction: column; gap: 2px; }
   /* v19: 정산 카드 품목명·금액 한 줄 유지 (오징어튀김·골뱅이무침 등이 한 글자씩 줄바꿈되지 않게) */
   .lg-item { display: flex; align-items: baseline; gap: 4px; font-size: 12px; font-weight: 700; color: #1f2937; line-height: 1.35; white-space: nowrap; }
@@ -510,6 +511,11 @@
   .f5-btn.cook:active { background: #0f8a4b; }
   .f5-btn.recv { background: #2e7bf6; }
   .f5-btn.recv:active { background: #1b5fd9; }
+  /* v23: 완성됨 카드 — 재준비(왼쪽)·수령완료(오른쪽) 한 줄 나란히 */
+  .f5-btn.reprep { background: #fff7ed; color: #b45309; border: 1.5px solid #f0c98a; }
+  .f5-btn.reprep:active { background: #ffedd5; }
+  .f5-btns.row { flex-direction: row; align-items: center; gap: 6px; }
+  .f5-btns.row .f5-btn { min-width: 58px; padding: 12px 9px; font-size: 14px; white-space: nowrap; }
   .f5-served-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #f1f3f5; font-size: 12.5px; color: #6b7280; font-weight: 700; }
   .f5-served-row:last-child { border-bottom: 0; }
   .f5-served-row b { color: #374151; }
@@ -787,7 +793,7 @@
     </div>
     <div class="m-row">
       <label class="m-label" for="mPrice">단가</label>
-      <input id="mPrice" class="m-input" type="number" inputmode="numeric" min="0" step="100" placeholder="단가 (비워두면 0원)">
+      <input id="mPrice" class="m-input" type="number" inputmode="numeric" min="0" step="1000" placeholder="단가 (비워두면 0원)">
     </div>
     <div class="m-actions">
       <button type="button" class="m-cancel" id="mCancel">취소</button>
@@ -1562,7 +1568,9 @@
     h += '<div class="f5-stamp">' + esc(fifthStampLine(o, isDoneCard)) + '</div>';
     if (o.memo) h += '<div class="f5-sub">' + esc(o.memo) + '</div>';
     h += '</div>';
-    h += '<div class="f5-btns">';
+    h += '<div class="f5-btns' + (isDoneCard ? ' row' : '') + '">';
+    /* v23: 완성됨 카드 — 수령완료 왼쪽에 '재준비'(준비중으로 되돌리기) 버튼 */
+    if (isDoneCard) h += '<button type="button" class="f5-btn reprep" data-status-row="' + o.row + '" data-status-to="준비중">재준비</button>';
     h += '<button type="button" class="f5-btn ' + btnCls + '" data-status-row="' + o.row + '" data-status-to="' + toStatus + '">' + btnText + '</button>';
     if (!isDoneCard) h += '<button type="button" class="f5-btn cancel" data-f5-cancel="' + o.row + '">취소</button>';
     h += '</div>';
@@ -1648,6 +1656,8 @@
       if (res.row) upsertOrder(res.row);
       if (res.totals) S.sheetTotals = res.totals;
       S.statusByRow[String(row)] = res.row ? (res.row.status || status) : status;
+      /* v23: 재준비(준비중)로 되돌리면 수령대기 리마인드 기록·배너 정리 */
+      if (status === '준비중') clearWaitRemindForRow_(row, o);
       afterLocalChange();
     });
   }
@@ -1685,6 +1695,24 @@
   function closeAlert() {
     S.alerts.shift();
     renderAlertBanner();
+  }
+  /* v23: 완성됨 → 재준비(준비중) 되돌리기 — 그 주문의 수령대기 리마인드 회차 기록(localStorage)과 배너 정리 */
+  function clearWaitRemindForRow_(row, o) {
+    try {
+      var wm = loadWaitRemind_();
+      var wkey = waitRemindKey_(o);
+      var changed = false;
+      if (Object.prototype.hasOwnProperty.call(wm, wkey)) { delete wm[wkey]; changed = true; }
+      for (var k in wm) {
+        if (Object.prototype.hasOwnProperty.call(wm, k) && String(k).split('|')[0] === String(row)) { delete wm[k]; changed = true; }
+      }
+      if (changed) saveWaitRemind_(wm);
+      if (S.alerts && S.alerts.length) {
+        var kept = [];
+        for (var i = 0; i < S.alerts.length; i++) if (S.alerts[i].row !== row) kept.push(S.alerts[i]);
+        if (kept.length !== S.alerts.length) { S.alerts = kept; renderAlertBanner(); }
+      }
+    } catch (e) {}
   }
   function processStatusChanges(feed) {
     var firstRun = !S.statusInit;
@@ -3040,9 +3068,20 @@
       if (!res || !res.ok) { toast((res && res.error) ? res.error : '방 상태 저장에 실패했어요'); return; }
       if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
       if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
+      /* v23: 오비 자동취소로 주문이 빠졌으면 주문·취소기록·합계도 바로 갱신 */
+      if (res.orders) {
+        S.orders = res.orders;
+        for (var oa = 0; oa < S.orders.length; oa++) canonicalizeOrder(S.orders[oa]);
+        S.statusByRow = {};
+        for (var ob = 0; ob < S.orders.length; ob++) S.statusByRow[String(S.orders[ob].row)] = String(S.orders[ob].status || '');
+        if (res.cancels) S.cancels = res.cancels;
+        if (res.totals) S.sheetTotals = res.totals;
+      }
       renderMain();
       var lb = (seq ? seq + ' · ' : '') + room;
-      toast(lb + (status === 'out' ? ' 아웃 처리' : (status === 'obi' ? ' 오비 처리' : ' 재진행')));
+      var stMsg = lb + (status === 'out' ? ' 아웃 처리' : (status === 'obi' ? ' 오비 처리' : ' 재진행'));
+      if (status === 'obi' && res.autoCanceled > 0) stMsg += ' · 셋트·술추 ' + res.autoCanceled + '건 자동 취소';
+      toast(stMsg);
     });
   }
 
@@ -3310,7 +3349,7 @@
     var g = cell.g;
     var cls = 'lg-cell' + (!g ? ' none' : (g.allSettled ? ' done' : '')) + (cell.mismatch ? ' mismatch' : '');
     var h = '<div class="' + cls + '"' + (cell.seq ? ' data-seq="' + esc(cell.seq) + '"' : '') + ' ' + (isPerson ? 'data-person="' : 'data-room="') + enc(cell.key) + '" role="button" tabindex="0">';
-    h += '<div class="lg-cell-head">' + esc(cell.head) + (cell.dup ? '<span class="lg-dup">회차' + esc(cell.dup) + '</span>' : '') + '</div>';
+    h += '<div class="lg-cell-head">' + esc(cell.head) + (cell.dup ? '<span class="lg-dup">회차' + esc(cell.dup) + '</span>' : '') + (cell.obi ? '<span class="lg-obi">오비</span>' : '') + '</div>';
     if (cell.mismatch) h += '<div class="lg-mis">방진행 불일치</div>';
     h += '<div class="lg-cell-items">';
     if (!g) {
@@ -3334,6 +3373,20 @@
     h += '</div>';
     return h;
   }
+  /* v23: 방이 오비(obi=TRUE)인지 — 방진행 allRooms/rooms 기준 (seq+방번호 또는 방 key) */
+  function roomObiFlag(seq, roomNo, key) {
+    var pk = seqPairKey(seq, roomNo);
+    var i;
+    for (i = 0; i < (S.allRooms || []).length; i++) {
+      var a = S.allRooms[i];
+      if (a.obi === true && (seqPairKey(a.seq, a.room) === pk || (key && String(a.key || '') === String(key)))) return true;
+    }
+    for (i = 0; i < (S.rooms || []).length; i++) {
+      var r = S.rooms[i];
+      if (r.obi === true && ((key && String(r.key || '') === String(key)) || seqPairKey(r.seq, r.roomNo) === pk)) return true;
+    }
+    return false;
+  }
   /* v9: 방 칸 모델 — 방진행 진행 중인 방(S.rooms) + 주문은 있지만 방진행에 없는 방 */
   function ledgerRoomCells(gr) {
     var f = S.summaryFilter || 'all';
@@ -3349,7 +3402,7 @@
       var hd = ledgerRoomHead(rm.key);
       var sq = (rm.seq != null && String(rm.seq).trim() !== '') ? String(rm.seq).trim() : String(pr.seq || '').trim();
       var rno = (rm.roomNo != null && String(rm.roomNo).trim() !== '') ? String(rm.roomNo).trim() : pr.roomNo;
-      cells.push({ key: rm.key, roomNo: rno, seq: sq, seqNum: Number(sq) || 0, head: hd.text, dup: hd.dup, g: hasG ? gr.map[rm.key] : null });
+      cells.push({ key: rm.key, roomNo: rno, seq: sq, seqNum: Number(sq) || 0, head: hd.text, dup: hd.dup, g: hasG ? gr.map[rm.key] : null, obi: (rm.obi === true) || roomObiFlag(sq, rno, rm.key) });
     }
     for (i = 0; i < gr.list.length; i++) {
       var g2 = gr.list[i];
@@ -3358,7 +3411,7 @@
       var p2 = roomKeyInfo(g2.key);
       var h2 = ledgerRoomHead(g2.key);
       var sq2 = String(p2.seq || '').trim();
-      cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: h2.text, dup: h2.dup, g: g2 });
+      cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: h2.text, dup: h2.dup, g: g2, obi: roomObiFlag(sq2, p2.roomNo, g2.key) });
     }
     return cells;
   }
@@ -3406,7 +3459,7 @@
         var dupM = String(ckey).match(/\((\d+)\)\s*$/);
         var nm = rname ? (rteam + rname) : '';
         var head = (rroom + (nm ? ' ' + nm : '')).trim();
-        cells.push({ key: ckey, roomNo: rroom, seq: rseq, seqNum: Number(rseq) || 0, head: head, dup: dupM ? dupM[1] : '', g: g1 });
+        cells.push({ key: ckey, roomNo: rroom, seq: rseq, seqNum: Number(rseq) || 0, head: head, dup: dupM ? dupM[1] : '', g: g1, obi: (r.obi === true) || roomObiFlag(rseq, rroom, rkey) });
       }
       for (i = 0; i < S.rooms.length; i++) {
         var rm0 = S.rooms[i];
@@ -3421,7 +3474,7 @@
         var pr0 = roomKeyInfo(rm0.key);
         var sq0 = String(rm0.seq == null ? '' : rm0.seq).trim() || String(pr0.seq || '').trim();
         var rno0 = (rm0.roomNo != null && String(rm0.roomNo).trim() !== '') ? String(rm0.roomNo).trim() : pr0.roomNo;
-        cells.push({ key: rm0.key, roomNo: rno0, seq: sq0, seqNum: Number(sq0) || 0, head: hd0.text, dup: hd0.dup, g: g0 });
+        cells.push({ key: rm0.key, roomNo: rno0, seq: sq0, seqNum: Number(sq0) || 0, head: hd0.text, dup: hd0.dup, g: g0, obi: (rm0.obi === true) || roomObiFlag(sq0, rno0, rm0.key) });
       }
     } else {
       var oldCells = ledgerRoomCells(gr);
@@ -3439,7 +3492,7 @@
       var sq2 = String(p2.seq || '').trim();
       var hd2 = ledgerRoomHead(g2.key);
       var mismatch = !!(all.length && !pairMap[seqPairKey(sq2, p2.roomNo)]);
-      cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: hd2.text, dup: hd2.dup, g: g2, mismatch: mismatch });
+      cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: hd2.text, dup: hd2.dup, g: g2, mismatch: mismatch, obi: roomObiFlag(sq2, p2.roomNo, g2.key) });
     }
     return cells;
   }
@@ -3487,7 +3540,7 @@
     else {
       h += '<div class="lg-seqgrid">';
       for (var i = 0; i < cells.length; i++) {
-        h += ledgerCellHtml({ key: cells[i].key, head: seqHeadText(cells[i]), dup: cells[i].dup, g: cells[i].g, seq: cells[i].seq, mismatch: cells[i].mismatch }, false);
+        h += ledgerCellHtml({ key: cells[i].key, head: seqHeadText(cells[i]), dup: cells[i].dup, g: cells[i].g, seq: cells[i].seq, mismatch: cells[i].mismatch, obi: cells[i].obi }, false);
       }
       h += '</div>';
     }
@@ -3532,7 +3585,7 @@
       /* v21: 층별 장부 카드 머리글에도 방순 장부와 동일하게 `방순 · 방번호 구좌명` (seq 없으면 방번호 구좌명만) */
       for (j = 0; j < row.length; j++) {
         var fc = row[j];
-        h += ledgerCellHtml({ key: fc.key, head: seqHeadText(fc), dup: fc.dup, g: fc.g, seq: fc.seq, mismatch: fc.mismatch }, false);
+        h += ledgerCellHtml({ key: fc.key, head: seqHeadText(fc), dup: fc.dup, g: fc.g, seq: fc.seq, mismatch: fc.mismatch, obi: fc.obi }, false);
       }
       h += '</div></div>';
     }
@@ -4478,7 +4531,7 @@
       html += '<div class="mg-name"><span class="catdot ' + catClass(cat) + '">' + esc(cat.charAt(0)) + '</span>' + esc(m.name) + '</div>';
       html += '<div class="mg-cat">' + esc(cat) + '</div>';
       html += '</div>';
-      html += '<input class="mg-price" type="number" inputmode="numeric" min="0" step="100" value="' + esc(val) + '" data-mg-price="' + enc(m.name) + '" aria-label="' + esc(m.name) + ' 단가">';
+      html += '<input class="mg-price" type="number" inputmode="numeric" min="0" step="1000" value="' + esc(val) + '" data-mg-price="' + enc(m.name) + '" aria-label="' + esc(m.name) + ' 단가">';
       html += '<button type="button" class="mg-save" data-mg-save="' + enc(m.name) + '">수정</button>';
       html += '<button type="button" class="mg-del" data-mg-del="' + enc(m.name) + '">삭제</button>';
       /* v18 추가1: 카테고리 변경 드롭다운 (바꾸면 즉시 updateMenuItem({category})) */
@@ -5577,6 +5630,7 @@
       toggleCatSound: toggleCatSound, catSoundOn: catSoundOn, loadCatSoundPref: loadCatSoundPref, fifthCatsOf: fifthCatsOf,
       checkWaitReminders: checkWaitReminders, doneElapsedMin_: doneElapsedMin_, waitRemindKey_: waitRemindKey_,
       checkPrepReminders: checkPrepReminders, prepElapsedMin_: prepElapsedMin_, prepRemindKey_: prepRemindKey_, completeAlertRow: completeAlertRow,
+      clearWaitRemindForRow_: clearWaitRemindForRow_,
       toggleHideClosed: toggleHideClosed, setRoomStatus: setRoomStatus,
       processRoomEvents: processRoomEvents, renderRoomBanner: renderRoomBanner, closeRoomAlert: closeRoomAlert,
       openPinModal: openPinModal, closePinModal: closePinModal, confirmPinModal: confirmPinModal, onLogSettleTap: onLogSettleTap,
