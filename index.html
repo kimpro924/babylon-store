@@ -3441,7 +3441,7 @@
     html += '<button type="button" class="chip sumview' + (view === 'person' ? ' on' : '') + '" data-sumview="person">개인·언니</button>';
     html += '</div>';
 
-    /* v19: 정산 마감 — 방진행 탭만 초기화 (확인 + 관리자 비번 팝업) */
+    /* v20: 정산 마감 — 방진행 탭 + 매점 주문 전체 초기화 (확인 + 관리자 비번 팝업) */
     html += '<div class="close-progress-row"><button type="button" class="close-progress-btn" data-close-progress="1">🧹 정산 마감</button></div>';
 
     html += '<div class="stats">';
@@ -4710,8 +4710,8 @@
       toggleRowSettle(row, pin);
     });
   }
-  /* ════════════════ v19: 정산 마감 (방진행 탭만 초기화) ════════════════ */
-  var CLOSE_PROGRESS_MSG = '방진행 탭(방번호·구좌명·아웃·오비 체크박스)만 초기화됩니다. 바빌론·매점 주문·합계는 그대로 유지돼요. 계속할까요?';
+  /* ════════════════ v20: 정산 마감 (방진행 탭 + 매점 주문 전체 동시 초기화) ════════════════ */
+  var CLOSE_PROGRESS_MSG = '방진행 탭과 매점 주문 전체(총매출·미정산·방/개인 합계)가 0으로 초기화됩니다. 바빌론·매점메뉴·취소기록·기기승인은 그대로 유지돼요. 계속할까요?';
   function onCloseProgressTap() {
     openPinModal('정산 마감', CLOSE_PROGRESS_MSG, function (pin) { runCloseProgress(pin); }, '마감 실행');
   }
@@ -4724,8 +4724,13 @@
       if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
       if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
       initRoomSeen(S.rooms);
+      if (res.orders) { S.orders = res.orders; S.statusByRow = {}; }
+      if (res.totals) S.sheetTotals = res.totals;
+      else if (res.summary) S.sheetTotals = res.summary;
+      S.draftCart = {};
+      saveDraftCart();
       afterLocalChange();
-      toast('방진행 마감 초기화 완료');
+      toast('방진행·매점 정산 마감 초기화 완료');
     });
   }
 
