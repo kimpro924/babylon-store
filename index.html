@@ -292,7 +292,7 @@
   .settle-chip { border: 1px solid #d1d5db; background: #ffffff; color: #6b7280; border-radius: 10px; padding: 8px 9px; font-size: 12px; font-weight: 800; flex: none; }
   .settle-chip.done { background: #e3f7ec; border-color: #9adbb8; color: #0f8a4b; }
   .settle-chip:disabled { opacity: .55; }
-  .d-cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; border-top: 1px solid #eceff3; }
+  .d-cols { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); min-height: 0; border-top: 1px solid #eceff3; }
   .d-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .d-col + .d-col { border-left: 1px solid #eceff3; }
   .d-col-head { display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; font-size: 13px; font-weight: 800; flex: none; }
@@ -324,6 +324,20 @@
   .d-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 10px; border-top: 1px solid #eceff3;
     font-size: 13.5px; color: #6b7280; font-weight: 700; flex: none; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
   .d-foot strong { font-size: 20px; font-weight: 800; color: #111827; letter-spacing: -0.02em; }
+  /* ───────── v18: 장바구니(새로 담은 주문) + 매점·술추·셋트 3구분 ───────── */
+  .d-col-head.set { background: #f1e9fe; color: #6d28d9; }
+  .d-col-head.set span:last-child { color: #6d28d9; }
+  .draft-area { flex: none; border-top: 1px solid #dbe7fb; background: #f7fbff; }
+  .draft-head { padding: 6px 12px 5px; font-size: 12.5px; font-weight: 900; color: #1b5fd9; background: #e8f2fe; }
+  .d-cols.draft-cols { flex: none; border-top: 0; }
+  .draft-cols .d-col-head { padding: 6px 8px; font-size: 12px; }
+  .draft-cols .d-col-list { flex: none; max-height: 152px; overflow-y: auto; padding-bottom: 6px; }
+  .saved-head { flex: none; padding: 4px 12px; font-size: 11.5px; font-weight: 800; color: #6b7280; background: #f3f4f6; border-top: 1px solid #eceff3; }
+  .d-foot-sum { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .order-btn { border: 0; border-radius: 12px; padding: 11px 22px; font-size: 15px; font-weight: 900; background: #2e7bf6; color: #ffffff; flex: none; white-space: nowrap; }
+  .order-btn:active { background: #1b5fd9; }
+  .order-btn:disabled { opacity: .6; }
+  .pc-old { display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 800; color: #6b7280; background: #eef0f3; border-radius: 7px; padding: 1px 5px; line-height: 1.4; }
 
   /* ───────── 상품 선택 시트 (모달) ───────── */
   #pickerModal { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: #ffffff; z-index: 30; display: flex; flex-direction: column; }
@@ -388,7 +402,12 @@
   .mg-search:focus { border-color: #2e7bf6; }
   .mg-search::placeholder { color: #9aa1ab; }
   .mg-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 12px 16px; }
-  .mg-row { display: flex; align-items: center; gap: 5px; padding: 8px 0; border-bottom: 1px solid #f1f3f5; }
+  .mg-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 8px 0; border-bottom: 1px solid #f1f3f5; }
+  /* v18 추가1: 품목별 카테고리 변경 드롭다운 */
+  .mg-catsel { flex: 1 1 100%; height: 34px; border: 1.5px solid #b9d3fb; border-radius: 10px; padding: 0 8px; font-size: 13px; font-weight: 800; color: #1b5fd9; background: #f5f9ff; outline: none; }
+  /* v18 추가2: 카테고리 순서 변경 ▲▼ */
+  .mgcat-up, .mgcat-down { flex: none; width: 26px; height: 30px; border: 1px solid #d6dbe2; background: #ffffff; color: #374151; border-radius: 8px; padding: 0; font-size: 11px; font-weight: 800; line-height: 1; }
+  .mgcat-up:disabled, .mgcat-down:disabled { opacity: .35; }
   .mg-info { flex: 1; min-width: 0; }
   .mg-name { font-size: 13.5px; font-weight: 800; color: #111827; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mg-cat { font-size: 11px; font-weight: 700; color: #9aa1ab; margin-top: 2px; padding-left: 20px; }
@@ -412,6 +431,7 @@
   .mgcat-basic { flex: none; font-size: 11px; font-weight: 800; color: #6b7280; background: #f1f3f5; border-radius: 8px; padding: 2px 7px; }
   .mgcat-ren { flex: none; border: 1px solid #b9d3fb; background: #ffffff; color: #1b5fd9; border-radius: 9px; padding: 0 8px; height: 30px; font-size: 12px; font-weight: 800; }
   .mgcat-del { flex: none; border: 1px solid #f3c4c4; background: #ffffff; color: #b42318; border-radius: 9px; padding: 0 8px; height: 30px; font-size: 12px; font-weight: 800; }
+  .mgcat-up:active, .mgcat-down:active { background: #eef0f3; }
   .mgcat-input { flex: 1; min-width: 0; height: 34px; border: 1.5px solid #2e7bf6; border-radius: 9px; padding: 0 8px; font-size: 14px; font-weight: 700; color: #111827; outline: none; }
   .mgcat-save { flex: none; border: 0; background: #2e7bf6; color: #ffffff; border-radius: 9px; padding: 0 9px; height: 34px; font-size: 12px; font-weight: 800; }
   .mgcat-cancel { flex: none; border: 1.5px solid #e5e7eb; background: #ffffff; color: #6b7280; border-radius: 9px; padding: 0 8px; height: 34px; font-size: 12px; font-weight: 800; }
@@ -670,6 +690,24 @@
     <datalist id="staffList"></datalist>
     <button type="button" class="settle-chip" id="dSettle">미정산</button>
   </div>
+  <div id="draftArea" class="draft-area hidden">
+    <div class="draft-head" id="draftHead">🛒 새로 담은 주문</div>
+    <div class="d-cols draft-cols">
+      <section class="d-col">
+        <div class="d-col-head blue"><span>매점</span><span id="dDraftShopSum">0원</span></div>
+        <div class="d-col-list" id="colDraftShop"></div>
+      </section>
+      <section class="d-col">
+        <div class="d-col-head dark"><span>술추</span><span id="dDraftCompanySum">0원</span></div>
+        <div class="d-col-list" id="colDraftCompany"></div>
+      </section>
+      <section class="d-col">
+        <div class="d-col-head set"><span>셋트</span><span id="dDraftSetSum">0원</span></div>
+        <div class="d-col-list" id="colDraftSet"></div>
+      </section>
+    </div>
+  </div>
+  <div class="saved-head hidden" id="savedHead">기존 주문</div>
   <div class="d-cols">
     <section class="d-col">
       <div class="d-col-head blue"><span>매점</span><span id="dShopSum">0원</span></div>
@@ -679,10 +717,17 @@
       <div class="d-col-head dark"><span>술추</span><span id="dCompanySum">0원</span></div>
       <div class="d-col-list" id="colCompany"></div>
     </section>
+    <section class="d-col">
+      <div class="d-col-head set"><span>셋트</span><span id="dSetSum">0원</span></div>
+      <div class="d-col-list" id="colSet"></div>
+    </section>
   </div>
   <footer class="d-foot">
-    <span id="dFootCount">총 0개</span>
-    <strong id="dFootAmount">0원</strong>
+    <div class="d-foot-sum">
+      <span id="dFootCount">기존 주문 총 0개 · 합계</span>
+      <strong id="dFootAmount">0원</strong>
+    </div>
+    <button type="button" class="order-btn hidden" id="dOrderBtn">주문하기</button>
   </footer>
 </div>
 
@@ -905,6 +950,8 @@
     personTeam: 'all',
     current: null,
     picker: { open: false, group: '매점', cat: '전체', query: '' },
+    draftCart: {},
+    submitting: false,
     menuForm: { open: false, group: '매점', cat: '기타', saving: false },
     manage: { open: false, group: '매점', query: '', prices: {}, saving: false, catEdit: '', catBusy: false },
     move: { open: false, from: '', query: '', target: '', busy: false },
@@ -3324,6 +3371,177 @@
     return html;
   }
 
+  /* ════════════════ v18: 장바구니 (새로 담기 → 주문하기) ════════════════ */
+  /* 피커에서 +/− 는 서버에 바로 저장하지 않고 대상(방/개인)별 로컬 장바구니(S.draftCart)에만 담는다.
+     기존 서버 저장 주문은 그대로 두고, 상세 화면 '주문하기'를 눌렀을 때만 한꺼번에 전송한다. */
+  function draftKeyOf(target) { return String(target == null ? '' : target); }
+  function draftOf(target) {
+    var d = S.draftCart[draftKeyOf(target)];
+    return (d && typeof d === 'object') ? d : null;
+  }
+  function draftEnsure(target) {
+    var k = draftKeyOf(target);
+    if (!S.draftCart[k]) S.draftCart[k] = {};
+    return S.draftCart[k];
+  }
+  function draftQtyOf(target, item) {
+    var d = draftOf(target);
+    return (d && d[item]) ? (Number(d[item]) || 0) : 0;
+  }
+  function saveDraftCart() {
+    try { writeStore('babylon_draft_cart_v1', JSON.stringify(S.draftCart || {})); } catch (e) {}
+  }
+  function loadDraftCart() {
+    var out = {};
+    try {
+      var raw = readStore('babylon_draft_cart_v1');
+      if (raw) {
+        var j = JSON.parse(raw);
+        if (j && typeof j === 'object') {
+          Object.keys(j).forEach(function (k) {
+            var d = j[k];
+            if (!d || typeof d !== 'object') return;
+            var clean = {};
+            Object.keys(d).forEach(function (n) {
+              var q = Math.floor(Number(d[n]) || 0);
+              if (q > 0) clean[n] = q;
+            });
+            if (Object.keys(clean).length) out[k] = clean;
+          });
+        }
+      }
+    } catch (e) { out = {}; }
+    S.draftCart = out;
+  }
+  function draftAdd(target, item, delta) {
+    if (!target || !item) return;
+    var d = draftEnsure(target);
+    var cur = Number(d[item]) || 0;
+    var next = cur + Math.round(Number(delta) || 0);
+    if (next > 0) d[item] = next;
+    else delete d[item];
+    if (!Object.keys(d).length) delete S.draftCart[draftKeyOf(target)];
+    saveDraftCart();
+    afterDraftChange();
+  }
+  function draftRemove(target, item) {
+    if (!target || !item) return;
+    var d = draftOf(target);
+    if (!d) return;
+    delete d[item];
+    if (!Object.keys(d).length) delete S.draftCart[draftKeyOf(target)];
+    saveDraftCart();
+    afterDraftChange();
+  }
+  function draftList(target) {
+    var d = draftOf(target);
+    if (!d) return [];
+    var out = [];
+    var order = {};
+    for (var i = 0; i < S.menu.length; i++) order[S.menu[i].name] = i;
+    Object.keys(d).forEach(function (name) {
+      var qty = Math.floor(Number(d[name]) || 0);
+      if (!(qty > 0)) return;
+      var m = menuOf(name) || { group: '매점', cat: '기타', price: 0 };
+      var price = Number(m.price) || 0;
+      out.push({ item: name, qty: qty, price: price, amount: price * qty, group: normGroup(m.group), cat: m.cat || '기타' });
+    });
+    out.sort(function (a, b) {
+      var ia = order.hasOwnProperty(a.item) ? order[a.item] : 9999;
+      var ib = order.hasOwnProperty(b.item) ? order[b.item] : 9999;
+      if (ia !== ib) return ia - ib;
+      return a.item < b.item ? -1 : (a.item > b.item ? 1 : 0);
+    });
+    return out;
+  }
+  function draftTotals(target) {
+    var list = draftList(target);
+    var qty = 0, amount = 0;
+    for (var i = 0; i < list.length; i++) { qty += list[i].qty; amount += list[i].amount; }
+    return { qty: qty, amount: amount, count: list.length };
+  }
+  function draftClear(target) {
+    var k = draftKeyOf(target);
+    if (S.draftCart && S.draftCart[k]) { delete S.draftCart[k]; saveDraftCart(); }
+  }
+  function afterDraftChange() {
+    if (S.current) renderDetailData();
+    if (S.picker.open) renderPickerGrid();
+  }
+  function setHiddenClass(el, hide) {
+    if (!el || !el.classList) return;
+    if (hide) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); }
+    else if (el.classList.contains('hidden')) el.classList.remove('hidden');
+  }
+  function draftRowHtml(x) {
+    var cat = catOf(x.item);
+    return '<div class="li draft-li">' +
+      '<div class="li-info">' +
+        '<div class="li-name"><span class="catdot ' + catClass(cat) + '">' + esc(cat.charAt(0)) + '</span>' + esc(x.item) + '</div>' +
+        '<div class="li-price">' + won(x.amount) + '</div>' +
+      '</div>' +
+      '<div class="li-step">' +
+        '<button type="button" class="step" data-draft-step="-1" data-draft-item="' + enc(x.item) + '">−</button>' +
+        '<span class="li-qty">' + x.qty + '</span>' +
+        '<button type="button" class="step" data-draft-step="1" data-draft-item="' + enc(x.item) + '">+</button>' +
+      '</div>' +
+      '<button type="button" class="li-cancel" data-draft-del="1" data-draft-item="' + enc(x.item) + '" aria-label="장바구니에서 빼기">×</button>' +
+    '</div>';
+  }
+  /* 주문하기 — 장바구니의 모든 품목을 서버(addOrderItem)로 순차 전송. 실패한 품목은 장바구니에 남긴다. */
+  function submitDraftOrder() {
+    if (S.submitting || !S.current) return;
+    var key = S.current.key;
+    var list = draftList(key);
+    if (!list.length) return;
+    S.submitting = true;
+    renderDetailData();
+    var staff = String((S.current && S.current.staff) || '').trim();
+    var settle = defaultSettle(key);
+    var failed = [];
+    var okQty = 0, okAmt = 0;
+
+    function finish() {
+      S.submitting = false;
+      saveDraftCart();
+      if (S.current && S.current.key === key) renderDetailData();
+      if (S.picker.open) renderPickerGrid();
+      renderMain();
+      if (failed.length) {
+        var names = [];
+        for (var fi = 0; fi < failed.length; fi++) names.push(failed[fi].item + ' (' + failed[fi].error + ')');
+        toast('주문 실패 ' + failed.length + '건: ' + names.join(', ') + ' · 장바구니에 남겨 뒀어요');
+      } else if (okQty > 0) {
+        toast('주문 완료 · ' + okQty + '개 ' + won(okAmt));
+        reloadAll();
+      }
+    }
+
+    function step(idx) {
+      if (idx >= list.length) { finish(); return; }
+      var it = list[idx];
+      var arg = { target: key, item: it.item, qty: it.qty, staff: staff, settle: settle };
+      api('addOrderItem', arg, function (res) {
+        if (res && res.ok) {
+          var d = draftOf(key);
+          if (d) {
+            var cur = Number(d[it.item]) || 0;
+            var left = cur - it.qty;
+            if (left > 0) d[it.item] = left;
+            else delete d[it.item];
+            if (!Object.keys(d).length) delete S.draftCart[draftKeyOf(key)];
+          }
+          applyServer(res);
+          okQty += it.qty; okAmt += it.amount;
+        } else {
+          failed.push({ item: it.item, error: (res && res.error) ? res.error : '저장에 실패했어요' });
+        }
+        step(idx + 1);
+      });
+    }
+    step(0);
+  }
+
   /* ════════════════ 방 상세 ════════════════ */
   function buildCurrent(target, type) {
     var i;
@@ -3466,27 +3684,90 @@
     if (!S.current) return;
     var key = S.current.key;
     var ords = ordersOf(key);
-    var shop = [], comp = [], shopSum = 0, compSum = 0, cnt = 0, amt = 0;
+    /* v18: 기존 저장 주문도 매점 / 술추(회사상품) / 셋트 3구분으로 정확히 분류 (셋트가 매점에 섞이던 버그 수정) */
+    var saved = { '매점': [], '회사상품': [], '셋트': [] };
+    var savedSum = { '매점': 0, '회사상품': 0, '셋트': 0 };
+    var cnt = 0, amt = 0;
     var i;
     for (i = 0; i < ords.length; i++) {
       var o = ords[i];
       amt += o.amount;
       cnt += o.qty;
-      if (groupOf(o.item) === '회사상품') { comp.push(o); compSum += o.amount; }
-      else { shop.push(o); shopSum += o.amount; }
+      var sg = normGroup(groupOf(o.item));
+      if (!saved[sg]) saved[sg] = [];
+      saved[sg].push(o);
+      savedSum[sg] = (savedSum[sg] || 0) + o.amount;
     }
     $('dAmount').textContent = won(amt);
-    $('dShopSum').textContent = won(shopSum);
-    $('dCompanySum').textContent = won(compSum);
-    $('dFootCount').textContent = '총 ' + cnt + '개';
-    $('dFootAmount').textContent = won(amt);
+    $('dShopSum').textContent = won(savedSum['매점']);
+    $('dCompanySum').textContent = won(savedSum['회사상품']);
+    $('dSetSum').textContent = won(savedSum['셋트']);
 
     var emptyCol = '<div class="col-empty"><span class="ce-ico">📄</span>없음</div>';
-    var shopHtml = '', compHtml = '';
-    for (i = 0; i < shop.length; i++) shopHtml += itemRowHtml(shop[i]);
-    for (i = 0; i < comp.length; i++) compHtml += itemRowHtml(comp[i]);
-    setHtmlKeepScroll($('colShop'), shopHtml || emptyCol);
-    setHtmlKeepScroll($('colCompany'), compHtml || emptyCol);
+    var html = '';
+    for (i = 0; i < saved['매점'].length; i++) html += itemRowHtml(saved['매점'][i]);
+    setHtmlKeepScroll($('colShop'), html || emptyCol);
+    html = '';
+    for (i = 0; i < saved['회사상품'].length; i++) html += itemRowHtml(saved['회사상품'][i]);
+    setHtmlKeepScroll($('colCompany'), html || emptyCol);
+    html = '';
+    for (i = 0; i < saved['셋트'].length; i++) html += itemRowHtml(saved['셋트'][i]);
+    setHtmlKeepScroll($('colSet'), html || emptyCol);
+
+    /* v18: 새로 담은 주문(전송 전 장바구니) — 매점 / 술추 / 셋트 별로 따로 표시 */
+    var dlist = draftList(key);
+    var dq = 0, damt = 0;
+    var dbt = { '매점': [], '회사상품': [], '셋트': [] };
+    var dsum = { '매점': 0, '회사상품': 0, '셋트': 0 };
+    for (i = 0; i < dlist.length; i++) {
+      var x = dlist[i];
+      dq += x.qty;
+      damt += x.amount;
+      var dg = normGroup(x.group);
+      if (!dbt[dg]) dbt[dg] = [];
+      dbt[dg].push(x);
+      dsum[dg] = (dsum[dg] || 0) + x.amount;
+    }
+    var hasDraft = dlist.length > 0;
+    setHiddenClass($('draftArea'), !hasDraft);
+    setHiddenClass($('savedHead'), !hasDraft);
+    if (hasDraft) {
+      $('dDraftShopSum').textContent = won(dsum['매점']);
+      $('dDraftCompanySum').textContent = won(dsum['회사상품']);
+      $('dDraftSetSum').textContent = won(dsum['셋트']);
+      html = '';
+      for (i = 0; i < dbt['매점'].length; i++) html += draftRowHtml(dbt['매점'][i]);
+      setHtmlKeepScroll($('colDraftShop'), html || emptyCol);
+      html = '';
+      for (i = 0; i < dbt['회사상품'].length; i++) html += draftRowHtml(dbt['회사상품'][i]);
+      setHtmlKeepScroll($('colDraftCompany'), html || emptyCol);
+      html = '';
+      for (i = 0; i < dbt['셋트'].length; i++) html += draftRowHtml(dbt['셋트'][i]);
+      setHtmlKeepScroll($('colDraftSet'), html || emptyCol);
+    } else {
+      $('dDraftShopSum').textContent = '0원';
+      $('dDraftCompanySum').textContent = '0원';
+      $('dDraftSetSum').textContent = '0원';
+      setHtmlKeepScroll($('colDraftShop'), emptyCol);
+      setHtmlKeepScroll($('colDraftCompany'), emptyCol);
+      setHtmlKeepScroll($('colDraftSet'), emptyCol);
+    }
+
+    /* 제일 아래 고정 바 — 장바구니가 있으면 '새로 담은 것만' 총 N개 · M원 + 주문하기, 없으면 기존 주문 합계 */
+    var fcnt = $('dFootCount'), famt = $('dFootAmount'), obtn = $('dOrderBtn');
+    if (hasDraft) {
+      fcnt.textContent = '총 ' + dq + '개';
+      famt.textContent = won(damt);
+      setHiddenClass(obtn, false);
+      obtn.disabled = !!S.submitting;
+      obtn.textContent = S.submitting ? '주문 중…' : '주문하기';
+    } else {
+      fcnt.textContent = '기존 주문 총 ' + cnt + '개 · 합계';
+      famt.textContent = won(amt);
+      setHiddenClass(obtn, true);
+      obtn.disabled = false;
+      obtn.textContent = '주문하기';
+    }
 
     var sc = $('dSettle');
     if (!ords.length) {
@@ -3790,6 +4071,9 @@
       var cat = cats[i];
       var cnt = categoryCountItems(group, cat);
       h += '<div class="mgcat-row' + (S.manage.catEdit === cat ? ' editing' : '') + '" data-mgcat-row="' + esc(cat) + '">';
+      /* v18 추가2: 카테고리 순서 변경(▲/▼) — 피커 칩·＋ 추가 목록 순서도 저장된 그대로 유지된다 */
+      h += '<button type="button" class="mgcat-up" data-mgcat-up="' + esc(cat) + '" aria-label="위로"' + (i === 0 ? ' disabled' : '') + '>▲</button>';
+      h += '<button type="button" class="mgcat-down" data-mgcat-down="' + esc(cat) + '" aria-label="아래로"' + (i === cats.length - 1 ? ' disabled' : '') + '>▼</button>';
       if (S.manage.catEdit === cat) {
         h += '<input id="mgCatEditInput" class="mgcat-input" type="text" value="' + esc(cat) + '" autocomplete="off">';
         h += '<button type="button" class="mgcat-save" data-mgcat-rename-ok="' + esc(cat) + '">저장</button>';
@@ -3859,6 +4143,7 @@
       $('manageList').innerHTML = '<div class="empty">' + (S.manage.query ? '검색 결과가 없어요.' : '메뉴가 없어요.') + '</div>';
       return;
     }
+    var cats = menuCatsOf(S.manage.group);
     var html = '';
     for (var i = 0; i < list.length; i++) {
       var m = list[i];
@@ -3872,9 +4157,66 @@
       html += '<input class="mg-price" type="number" inputmode="numeric" min="0" step="100" value="' + esc(val) + '" data-mg-price="' + enc(m.name) + '" aria-label="' + esc(m.name) + ' 단가">';
       html += '<button type="button" class="mg-save" data-mg-save="' + enc(m.name) + '">수정</button>';
       html += '<button type="button" class="mg-del" data-mg-del="' + enc(m.name) + '">삭제</button>';
+      /* v18 추가1: 카테고리 변경 드롭다운 (바꾸면 즉시 updateMenuItem({category})) */
+      html += '<select class="mg-catsel" data-mg-cat="' + enc(m.name) + '" aria-label="' + esc(m.name) + ' 카테고리">';
+      var opts = cats.slice();
+      if (opts.indexOf(cat) < 0) opts.unshift(cat);
+      for (var c = 0; c < opts.length; c++) {
+        html += '<option value="' + esc(opts[c]) + '"' + (opts[c] === cat ? ' selected' : '') + '>' + esc(opts[c]) + '</option>';
+      }
+      html += '</select>';
       html += '</div>';
     }
     setHtmlKeepScroll($('manageList'), html);
+  }
+
+  /* v18 추가2: 카테고리 순서 변경 — dir -1(▲ 위로) / +1(▼ 아래로). 서버 reorderMenuCategories 에 순서를 저장 */
+  function moveCategoryOrder(cat, dir) {
+    if (!S.manage.open || S.manage.catBusy) return;
+    var group = normGroup(S.manage.group);
+    var list = menuCatsOf(group).slice();
+    var i = list.indexOf(cat);
+    if (i < 0) return;
+    var j = i + (dir < 0 ? -1 : 1);
+    if (j < 0 || j >= list.length) return;
+    var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    S.manage.catBusy = true;
+    api('reorderMenuCategories', { group: group, order: list }, function (res) {
+      S.manage.catBusy = false;
+      if (!res || !res.ok) {
+        toast((res && res.error) ? res.error : '카테고리 순서 저장에 실패했어요');
+        renderManageCats();
+        return;
+      }
+      applyCatsResponse(group, res);
+      renderManage();
+      if (S.picker.open) renderPicker();
+      toast('카테고리 순서 저장 완료 · ' + cat + (dir < 0 ? ' ▲' : ' ▼'));
+    });
+  }
+
+  /* v18 추가1: 품목 카테고리 변경 — 서버 updateMenuItem({ origName, category }) */
+  function changeMenuCategory(name, category) {
+    if (!S.manage.open || S.manage.saving || !name) return;
+    var m = null;
+    for (var i = 0; i < S.menu.length; i++) if (S.menu[i].name === name) { m = S.menu[i]; break; }
+    if (!m) { toast('메뉴를 찾지 못했어요'); return; }
+    var cur = String(m.cat == null ? '' : m.cat).trim() || '기타';
+    var to = cleanCatInput(category);
+    if (!to) { toast('바꿀 카테고리를 선택해 주세요.'); return; }
+    if (to === cur) return;
+    var group = normGroup(m.group);
+    S.manage.saving = true;
+    api('updateMenuItem', { origName: name, category: to }, function (res) {
+      S.manage.saving = false;
+      if (!res || !res.ok) { toast((res && res.error) ? res.error : '카테고리 변경에 실패했어요'); renderManage(); return; }
+      if (res.menu) S.menu = res.menu;
+      if (res.cats) applyCatsResponse(group, res);
+      buildMeta();
+      renderManage();
+      if (S.picker.open) renderPicker();
+      toast(name + ' → ' + to + ' 카테고리 변경 완료');
+    });
   }
 
   /* 단가 수정 — 서버 updateMenuItem({ origName, price }) */
@@ -4057,8 +4399,12 @@
       return true;
     });
     var target = S.current.key;
+    /* v18: 피커의 수량은 '새로 담은 장바구니' 기준. 기존 저장 주문은 작게 '기존 N' 힌트만 보여 준다 */
     var counts = {};
-    ordersOf(target).forEach(function (o) { counts[o.item] = (counts[o.item] || 0) + o.qty; });
+    var dmap = draftOf(target) || {};
+    Object.keys(dmap).forEach(function (nm) { counts[nm] = Number(dmap[nm]) || 0; });
+    var oldCounts = {};
+    ordersOf(target).forEach(function (o) { oldCounts[o.item] = (oldCounts[o.item] || 0) + o.qty; });
 
     var grid = $('pGrid');
     if (!list.length) {
@@ -4078,6 +4424,7 @@
         html += '<div class="pc-tile" style="background:' + bg + '">' + emojiFor(m) + '</div>';
         html += '<div class="pc-name">' + esc(m.name) + '</div>';
         html += '<div class="pc-price">' + won(m.price) + '</div>';
+        if (oldCounts[m.name] > 0) html += '<div class="pc-old">기존 ' + oldCounts[m.name] + '</div>';
         if (qty > 0) {
           html += '<div class="pc-step">' +
             '<span class="pc-btn" data-step="-1" data-pk="' + enc(m.name) + '">−</span>' +
@@ -4091,11 +4438,11 @@
       }
       setHtmlKeepScroll(grid, html);
     }
-    var totalQty = 0, totalAmt = 0;
-    ordersOf(target).forEach(function (o) { totalQty += o.qty; totalAmt += o.amount; });
+    /* v18: 맨 아래 파란 버튼 — 새로 담은 장바구니의 총 수량·합계금액만 */
+    var dt = draftTotals(target);
     var btn = $('pDone');
-    btn.textContent = totalQty > 0 ? ('완료 · ' + totalQty + '개 ' + won(totalAmt)) : '완료';
-    btn.className = 'done-btn' + (totalQty > 0 ? ' on' : '');
+    btn.textContent = dt.qty > 0 ? ('완료 · ' + dt.qty + '개 ' + won(dt.amount)) : '완료';
+    btn.className = 'done-btn' + (dt.qty > 0 ? ' on' : '');
   }
 
   /* ════════════════ 수량 변경 (낙관적 반영 + 서버 동기화) ════════════════ */
@@ -4135,32 +4482,6 @@
     if (!o) { for (i = 0; i < list.length; i++) if (!list[i].row && list[i].item === item) { o = list[i]; break; } }
     if (!o) { for (i = 0; i < list.length; i++) if (list[i].item === item) { o = list[i]; break; } }
     if (!o) return;
-    applyDelta(o, delta);
-  }
-
-  function bumpItem(target, item, delta) {
-    var o = null;
-    var list = ordersOf(target);
-    var i;
-    for (i = 0; i < list.length; i++) if (list[i].item === item) { o = list[i]; break; }
-    if (!o) {
-      if (delta < 0) return;
-      var m = menuOf(item) || { group: '매점', cat: '기타', price: 0 };
-      o = {
-        row: null,
-        date: S.today,
-        target: target,
-        kind: computeKind(target),
-        item: item,
-        qty: 0,
-        price: Number(m.price) || 0,
-        amount: 0,
-        settle: defaultSettle(target),
-        staff: (S.current && S.current.key === target) ? (S.current.staff || '') : '',
-        memo: ''
-      };
-      S.orders.push(o);
-    }
     applyDelta(o, delta);
   }
 
@@ -4607,6 +4928,12 @@
     el = t.closest('[data-mg-del]');
     if (el) { removeMenuItem(dec(el.getAttribute('data-mg-del'))); return; }
 
+    el = t.closest('[data-mgcat-up]');
+    if (el) { moveCategoryOrder(dec(el.getAttribute('data-mgcat-up')), -1); return; }
+
+    el = t.closest('[data-mgcat-down]');
+    if (el) { moveCategoryOrder(dec(el.getAttribute('data-mgcat-down')), 1); return; }
+
     el = t.closest('[data-mgcat-rename]');
     if (el) { startCatRename(dec(el.getAttribute('data-mgcat-rename'))); return; }
 
@@ -4622,11 +4949,24 @@
     el = t.closest('[data-mcat]');
     if (el) { S.menuForm.cat = el.getAttribute('data-mcat') || '기타'; renderMenuCats(); return; }
 
+    el = t.closest('[data-draft-step]');
+    if (el) {
+      if (S.current) draftAdd(S.current.key, dec(el.getAttribute('data-draft-item')), Number(el.getAttribute('data-draft-step')));
+      return;
+    }
+
+    el = t.closest('[data-draft-del]');
+    if (el) {
+      if (S.current) draftRemove(S.current.key, dec(el.getAttribute('data-draft-item')));
+      return;
+    }
+
     el = t.closest('[data-step]');
     if (el) {
       var delta = Number(el.getAttribute('data-step'));
       if (el.hasAttribute('data-pk')) {
-        if (S.current) bumpItem(S.current.key, dec(el.getAttribute('data-pk')), delta);
+        /* v18: 피커의 +/− 는 장바구니에만 담는다 (서버 호출 없음) */
+        if (S.current) draftAdd(S.current.key, dec(el.getAttribute('data-pk')), delta);
       } else {
         var item = dec(el.getAttribute('data-item'));
         var rowAttr = el.getAttribute('data-row');
@@ -4696,7 +5036,8 @@
 
     el = t.closest('[data-pk]');
     if (el) {
-      if (S.current) bumpItem(S.current.key, dec(el.getAttribute('data-pk')), 1);
+      /* v18: 피커 타일 클릭 = 장바구니에 담기 (서버 호출 없음) */
+      if (S.current) draftAdd(S.current.key, dec(el.getAttribute('data-pk')), 1);
       return;
     }
 
@@ -4752,6 +5093,7 @@
     loadHideClosedPref();
     loadCatSoundPref();
     loadFloorPrefs();
+    loadDraftCart();
     S.deviceId = getDeviceId();
     $('searchInput').addEventListener('input', function () {
       S.query = this.value || '';
@@ -4773,6 +5115,7 @@
     $('mvSearch').addEventListener('input', function () { S.move.query = this.value || ''; renderMoveModal(); });
     $('pClose').addEventListener('click', function () { closePicker(); });
     $('pDone').addEventListener('click', function () { closePicker(); });
+    $('dOrderBtn').addEventListener('click', function () { submitDraftOrder(); });
     $('mClose').addEventListener('click', closeMenuForm);
     $('mCancel').addEventListener('click', closeMenuForm);
     $('mSave').addEventListener('click', saveMenuItem);
@@ -4790,6 +5133,13 @@
       if (!mt || !mt.getAttribute) return;
       var mn = mt.getAttribute('data-mg-price');
       if (mn != null) S.manage.prices[dec(mn)] = mt.value;
+    });
+    /* v18 추가1: 관리 모달 각 품목의 카테고리 드롭다운 변경 → updateMenuItem({category}) */
+    $('manageList').addEventListener('change', function (ev) {
+      var mt = ev && ev.target;
+      if (!mt || !mt.getAttribute) return;
+      var mn = mt.getAttribute('data-mg-cat');
+      if (mn != null) changeMenuCategory(dec(mn), mt.value);
     });
     $('dSettle').addEventListener('click', function () { if (S.current) toggleTargetSettle(S.current.key); });
     $('staffInput').addEventListener('change', function () { changeStaff(this.value); });
@@ -4843,7 +5193,9 @@
       roomsHtml: roomsHtml, personsHtml: personsHtml, recentCardHtml: recentCardHtml, recentOrderList: recentOrderList, recentOrderListBy: recentOrderListBy, recentCounts: recentCounts, targetLabel: targetLabel, canonicalizeOrder: canonicalizeOrder, mergePeople: mergePeople, openDetail: openDetail, closeDetail: closeDetail,
       roomWhoHtml: roomWhoHtml, roomTeamOf: roomTeamOf,
       staffViewHtml: staffViewHtml, personViewHtml: personViewHtml, toggleSumAccordion: toggleSumAccordion, toggleCarrierSettle: toggleCarrierSettle, teamNameInfo: teamNameInfo, personCarrierOf: personCarrierOf, sumDetailRowHtml: sumDetailRowHtml,
-      openPicker: openPicker, closePicker: closePicker, openMenuForm: openMenuForm, closeMenuForm: closeMenuForm, saveMenuItem: saveMenuItem, renderMenuCats: renderMenuCats, cancelOrder: cancelOrder, bumpItem: bumpItem, bumpDetailRow: bumpDetailRow,
+      openPicker: openPicker, closePicker: closePicker, openMenuForm: openMenuForm, closeMenuForm: closeMenuForm, saveMenuItem: saveMenuItem, renderMenuCats: renderMenuCats, cancelOrder: cancelOrder, bumpDetailRow: bumpDetailRow,
+      draftAdd: draftAdd, draftRemove: draftRemove, draftList: draftList, draftTotals: draftTotals, draftQtyOf: draftQtyOf, draftClear: draftClear, loadDraftCart: loadDraftCart, saveDraftCart: saveDraftCart, submitDraftOrder: submitDraftOrder,
+      changeMenuCategory: changeMenuCategory, moveCategoryOrder: moveCategoryOrder,
       openManage: openManage, closeManage: closeManage, saveMenuEdit: saveMenuEdit, removeMenuItem: removeMenuItem, renderManage: renderManage, manageMenuList: manageMenuList,
       renderManageCats: renderManageCats, menuCatsOf: menuCatsOf, setMenuCats: setMenuCats, addCategoryFromForm: addCategoryFromForm, addCategoryFromManage: addCategoryFromManage, startCatRename: startCatRename, confirmCatRename: confirmCatRename, cancelCatRename: cancelCatRename, removeCategory: removeCategory, categoryCountItems: categoryCountItems,
       renderDetailData: renderDetailData, renderPicker: renderPicker, renderPickerGrid: renderPickerGrid,
