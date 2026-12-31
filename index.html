@@ -93,6 +93,12 @@
   .roomcard:not(.has) .rc-no { color: #111827; font-weight: 800; }
   .roomcard:not(.has) .rc-seat { color: #111827; }
   .rc-off { font-size: 10px; color: #9aa1ab; border: 1px solid #d1d5db; border-radius: 6px; padding: 0 4px; margin-left: auto; font-weight: 700; }
+  /* v23.1: 오비=파랑 / 아웃=주황 배지 통일 + 오비 무효(취소선 + 작은 파란 오비 칩) */
+  .rc-off.obi { color: #1D4ED8; background: #DBEAFE; border-color: #BFDBFE; }
+  .rc-off.out { color: #C2410C; background: #FFEDD5; border-color: #FED7AA; }
+  .obi-chip { display: inline-block; font-size: 9.5px; font-weight: 800; color: #1D4ED8; background: #DBEAFE; border-radius: 5px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; white-space: nowrap; }
+  .rc-item.void span:first-child { color: #9aa1ab; text-decoration: line-through; }
+  .rc-item.void span:last-child { color: #9aa1ab; text-decoration: line-through; font-weight: 700; }
   .rc-done { font-size: 10px; color: #0f8a4b; background: #e3f7ec; border-radius: 6px; padding: 1px 4px; margin-left: auto; font-weight: 800; }
   .rc-items { margin-top: 7px; display: flex; flex-direction: column; gap: 2px; }
   .rc-item { display: flex; justify-content: space-between; gap: 4px; font-size: 12.5px; color: #4b5563; line-height: 1.35; }
@@ -198,7 +204,8 @@
   .lg-cell.none .lg-cell-head { color: #9aa1ab; }
   .lg-cell-head { padding: 7px 8px 6px; border-bottom: 1.5px solid #b9c2cf; font-size: 12.5px; font-weight: 900; color: #111827; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lg-cell-head .lg-dup { font-size: 9.5px; font-weight: 800; color: #6d28d9; background: #ede9fe; border-radius: 5px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
-  .lg-cell-head .lg-obi { font-size: 9.5px; font-weight: 800; color: #ffffff; background: #D97706; border-radius: 5px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
+  .lg-cell-head .lg-obi { font-size: 9.5px; font-weight: 800; color: #1D4ED8; background: #DBEAFE; border-radius: 5px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
+  .lg-cell-head .lg-out { font-size: 9.5px; font-weight: 800; color: #C2410C; background: #FFEDD5; border-radius: 5px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
   .lg-cell-items { flex: 1; min-height: 76px; padding: 6px 8px 5px; display: flex; flex-direction: column; gap: 2px; }
   /* v19: 정산 카드 품목명·금액 한 줄 유지 (오징어튀김·골뱅이무침 등이 한 글자씩 줄바꿈되지 않게) */
   .lg-item { display: flex; align-items: baseline; gap: 4px; font-size: 12px; font-weight: 700; color: #1f2937; line-height: 1.35; white-space: nowrap; }
@@ -208,6 +215,9 @@
   .lg-item.done { color: #9aa1ab; text-decoration: line-through; }
   .lg-item.done .lg-iq { color: #9aa1ab; }
   .lg-item.done .lg-iamt { color: #9aa1ab; }
+  .lg-item.void > span:first-child { color: #9aa1ab; text-decoration: line-through; }
+  .lg-item.void .lg-iq { color: #9aa1ab; }
+  .lg-item.void .lg-iamt { color: #9aa1ab; text-decoration: line-through; }
   .lg-empty { font-size: 11px; color: #c0c6cf; font-weight: 700; padding-top: 1px; }
   .lg-cell-foot { border-top: 1.5px solid #b9c2cf; padding: 4px 8px 5px; display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
   .lg-amt { font-size: 15.5px; font-weight: 900; color: #111827; letter-spacing: -0.02em; white-space: nowrap; line-height: 1.25; }
@@ -252,8 +262,8 @@
   .mv-room { font-size: 17px; font-weight: 900; letter-spacing: -0.02em; flex: none; }
   .mv-name { font-size: 14px; font-weight: 800; color: #374151; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mv-team { font-size: 11px; font-weight: 800; color: #6b7280; background: #f1f3f5; border-radius: 6px; padding: 1px 5px; flex: none; }
-  .mv-out { font-size: 10px; font-weight: 800; color: #b45309; background: #fef3c7; border: 1px solid #f0c98a; border-radius: 6px; padding: 1px 5px; flex: none; }
-  .mv-out.obi { color: #1b5fd9; background: #e8f2fe; border-color: #9dc0f7; }
+  .mv-out { font-size: 10px; font-weight: 800; color: #C2410C; background: #FFEDD5; border: 1px solid #FED7AA; border-radius: 6px; padding: 1px 5px; flex: none; }
+  .mv-out.obi { color: #1D4ED8; background: #DBEAFE; border-color: #BFDBFE; }
   .mv-cur { font-size: 10px; font-weight: 800; color: #b42318; background: #fde8e8; border: 1px solid #f3c4c4; border-radius: 6px; padding: 1px 5px; flex: none; }
   .mv-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 9px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid #eceff3; background: #ffffff; }
   .mv-sel { flex: 1; min-width: 0; font-size: 12px; font-weight: 800; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -314,6 +324,8 @@
   .li-info { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
   .li-name { flex: 1 1 0; min-width: 0; font-size: 13px; font-weight: 800; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .li-price { flex: none; white-space: nowrap; font-size: 11.5px; color: #6b7280; margin-top: 0; font-weight: 700; }
+  .li.void .li-name { color: #9aa1ab; text-decoration: line-through; }
+  .li.void .li-price { color: #9aa1ab; text-decoration: line-through; }
   .catdot { display: inline-flex; width: 17px; height: 17px; border-radius: 50%; align-items: center; justify-content: center;
     font-size: 9.5px; font-weight: 800; color: #ffffff; margin-right: 3px; vertical-align: 1px; }
   .cat-liq { background: #ec4899; }
@@ -612,9 +624,14 @@
   .tacc-tag { font-size: 10.5px; font-weight: 800; border-radius: 6px; padding: 1px 5px; background: #fef3c7; color: #b45309; }
   .tacc-tag.done { background: #e3f7ec; color: #0f8a4b; }
   .tacc-time { font-size: 11px; font-weight: 700; color: #8b93a0; }
+  .tacc-row.void .tacc-item { color: #9aa1ab; text-decoration: line-through; }
+  .tacc-row.void .tacc-amt { color: #9aa1ab; text-decoration: line-through; }
+  .tacc-tag.obi { background: #DBEAFE; color: #1D4ED8; }
   .tname .tacc-caret { margin-left: 5px; }
   /* ───────── v12: 주문로그 3줄 레이아웃 ───────── */
   .log-item { font-size: 16.5px; font-weight: 900; color: #111827; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .log-row.void .log-item { color: #9aa1ab; text-decoration: line-through; }
+  .log-row.void .log-amt { color: #9aa1ab; text-decoration: line-through; }
   .log-who { font-size: 13px; font-weight: 800; color: #1b5fd9; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .log-who.person { color: #7c3aed; }
   .log-stamp { font-size: 11px; font-weight: 700; color: #6b7280; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2742,12 +2759,14 @@
   function sumDetailRowHtml(o, whoHtml) {
     var qty = Number(o.qty) || 0;
     var amt = Number(o.amount) || 0;
-    var h = '<div class="tacc-row"><div class="tacc-main">';
+    var vdD = isObiVoidOrder(o);
+    var h = '<div class="tacc-row' + (vdD ? ' void' : '') + '"><div class="tacc-main">';
     if (whoHtml) h += '<span class="tacc-who">' + whoHtml + '</span>';
-    h += '<span class="tacc-item">' + esc(o.item) + ' × ' + qty + '</span>';
-    h += '<span class="tacc-amt">' + won(amt) + '</span>';
+    h += '<span class="tacc-item">' + esc(o.item) + ' × ' + qty + (vdD ? '<span class="obi-chip">오비</span>' : '') + '</span>';
+    h += '<span class="tacc-amt">' + (vdD ? '0원' : won(amt)) + '</span>';
     h += '</div><div class="tacc-sub">';
-    h += '<span class="tacc-tag' + (isSettled(o) ? ' done' : '') + '">' + (isSettled(o) ? '정산완료 ✓' : '미정산') + '</span>';
+    if (vdD) h += '<span class="tacc-tag obi">오비</span>';
+    else h += '<span class="tacc-tag' + (isSettled(o) ? ' done' : '') + '">' + (isSettled(o) ? '정산완료 ✓' : '미정산') + '</span>';
     h += '<span class="tacc-time">' + esc(fifthStampLine(o, true)) + '</span>';
     h += '</div></div>';
     return h;
@@ -2814,13 +2833,19 @@
       if (!g[k]) g[k] = { key: k, items: [], qty: 0, amount: 0, rows: [], allSettled: true };
       var grp = g[k];
       grp.rows.push(o);
+      /* v23.1: 오비 무효(셋트·술추) 주문은 취소선 표시용으로만 남기고 합계·수량에서 제외 */
+      var vdG = isObiVoidOrder(o);
       var it = null;
       for (var j = 0; j < grp.items.length; j++) if (grp.items[j].item === o.item) { it = grp.items[j]; break; }
-      if (it) { it.qty += o.qty; it.amount += o.amount; }
-      else grp.items.push({ item: o.item, qty: o.qty, amount: o.amount });
-      grp.qty += o.qty;
-      grp.amount += o.amount;
-      if (!isSettled(o)) grp.allSettled = false;
+      if (!it) { it = { item: o.item, qty: 0, amount: 0, voidQty: 0 }; grp.items.push(it); }
+      it.qty += o.qty;
+      if (vdG) { it.voidQty += o.qty; }
+      else {
+        it.amount += o.amount;
+        grp.qty += o.qty;
+        grp.amount += o.amount;
+        if (!isSettled(o)) grp.allSettled = false;
+      }
     }
     return g;
   }
@@ -2890,8 +2915,8 @@
     if (c.seq) html += '<span class="rc-seq">' + esc(c.seq) + '</span>';
     html += '<span class="rc-no">' + esc(c.roomNo || '?') + '</span>';
     if (round > 1) html += '<span class="rc-dup">회차' + round + '</span>';
-    if (c.out) html += '<span class="rc-off">아웃</span>';
-    else if (c.obi) html += '<span class="rc-off">오비</span>';
+    if (c.out) html += '<span class="rc-off out">아웃</span>';
+    else if (c.obi) html += '<span class="rc-off obi">오비</span>';
     else if (!c.active) html += '<span class="rc-off">종료</span>';
     else if (g2 && g2.allSettled) html += '<span class="rc-done">정산✓</span>';
     html += '</div>';
@@ -2909,7 +2934,9 @@
       html += '<div class="rc-items">';
       var maxShow = 3;
       for (var k = 0; k < g2.items.length && k < maxShow; k++) {
-        html += '<div class="rc-item"><span>' + esc(g2.items[k].item) + '×' + g2.items[k].qty + '</span><span>' + num(g2.items[k].amount) + '</span></div>';
+        var itk = g2.items[k];
+        var vdk = (itk.voidQty || 0) > 0;
+        html += '<div class="rc-item' + (vdk ? ' void' : '') + '"><span>' + esc(itk.item) + '×' + itk.qty + (vdk ? '<span class="obi-chip">오비</span>' : '') + '</span><span>' + (vdk ? '0원' : num(itk.amount)) + '</span></div>';
       }
       if (g2.items.length > maxShow) html += '<div class="rc-more">+' + (g2.items.length - maxShow) + '건</div>';
       html += '</div>';
@@ -3068,7 +3095,7 @@
       if (!res || !res.ok) { toast((res && res.error) ? res.error : '방 상태 저장에 실패했어요'); return; }
       if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
       if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
-      /* v23: 오비 자동취소로 주문이 빠졌으면 주문·취소기록·합계도 바로 갱신 */
+      /* v23.1: 서버가 주문 목록을 돌려주면 즉시 반영 (오비 무효 품목은 프런트에서 취소선·합계 제외로 계산) */
       if (res.orders) {
         S.orders = res.orders;
         for (var oa = 0; oa < S.orders.length; oa++) canonicalizeOrder(S.orders[oa]);
@@ -3079,8 +3106,7 @@
       }
       renderMain();
       var lb = (seq ? seq + ' · ' : '') + room;
-      var stMsg = lb + (status === 'out' ? ' 아웃 처리' : (status === 'obi' ? ' 오비 처리' : ' 재진행'));
-      if (status === 'obi' && res.autoCanceled > 0) stMsg += ' · 셋트·술추 ' + res.autoCanceled + '건 자동 취소';
+      var stMsg = lb + (status === 'out' ? ' 아웃 처리' : (status === 'obi' ? ' 오비 처리 완료 (셋트·술추 취소선 표시)' : ' 재진행'));
       toast(stMsg);
     });
   }
@@ -3231,8 +3257,8 @@
     var list = base;
     if (S.logCat === 'room') list = list.filter(function (o) { return isRoomTarget(o.target, o.kind); });
     else if (S.logCat === 'person') list = list.filter(function (o) { return !isRoomTarget(o.target, o.kind); });
-    if (S.logFilter === 'unsettled') list = list.filter(function (o) { return !isSettled(o); });
-    else if (S.logFilter === 'settled') list = list.filter(isSettled);
+    if (S.logFilter === 'unsettled') list = list.filter(function (o) { return !isObiVoidOrder(o) && !isSettled(o); });
+    else if (S.logFilter === 'settled') list = list.filter(function (o) { return !isObiVoidOrder(o) && isSettled(o); });
     if (q) {
       list = list.filter(function (o) {
         return (targetLabel(o) + ' ' + o.target + ' ' + o.item + ' ' + (o.staff || '')).toLowerCase().indexOf(q) >= 0;
@@ -3241,7 +3267,7 @@
     sortOrdersNewestFirst(list);
 
     var sum = 0;
-    for (var i = 0; i < list.length; i++) sum += list[i].amount;
+    for (var i = 0; i < list.length; i++) if (!isObiVoidOrder(list[i])) sum += list[i].amount;
     var oldCount = 0;
     for (var m = 0; m < S.orders.length; m++) if (!isTodayRow(S.orders[m])) oldCount++;
 
@@ -3261,10 +3287,11 @@
     for (var k = 0; k < list.length; k++) {
       var o = list[k];
       var isRoom = isRoomTarget(o.target, o.kind);
-      html += '<div class="log-row">';
+      var vdLg2 = isObiVoidOrder(o);
+      html += '<div class="log-row' + (vdLg2 ? ' void' : '') + '">';
       html += '<div class="log-main">';
       // v12: 1줄 메뉴(제일 크게) → 2줄 방·구좌·담당(또는 주문·담당) → 3줄 261231목 12:16 태구
-      html += '<div class="log-l1"><span class="log-item">' + esc(o.item) + (o.qty > 1 ? ' ×' + o.qty : '') + '</span><span class="log-amt">' + won(o.amount) + '</span></div>';
+      html += '<div class="log-l1"><span class="log-item">' + esc(o.item) + (o.qty > 1 ? ' ×' + o.qty : '') + (vdLg2 ? '<span class="obi-chip">오비</span>' : '') + '</span><span class="log-amt">' + (vdLg2 ? '0원' : won(o.amount)) + '</span></div>';
       html += '<div class="log-l2 log-who' + (isRoom ? '' : ' person') + '">' + (isRoom ? roomWhoHtml(o) : esc(orderWhoLine(o))) + '</div>';
       html += '<div class="log-l3 log-stamp">' + esc(fifthStampLine(o, true)) + '</div>';
       html += '</div>';
@@ -3284,9 +3311,10 @@
 
   /* ════════════════ v8: 정산 — 층별 수기 장부 ════════════════ */
   function sumFilterMatch(o, f) {
+    if (f !== 'unsettled' && f !== 'settled') return true;
+    if (isObiVoidOrder(o)) return false; /* v23.1: 오비 무효 품목은 미정산·정산완료 필터에서 제외 */
     if (f === 'unsettled') return !isSettled(o);
-    if (f === 'settled') return isSettled(o);
-    return true;
+    return isSettled(o);
   }
   function summaryDateLabel() {
     var m = String(S.today || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -3320,10 +3348,14 @@
               isRoom: isRoomTarget(o.target, o.kind), sample: o };
         map[k] = g; arr.push(g);
       }
+      /* v23.1: 오비 무효(셋트·술추) 주문은 취소선 표시용으로만 남기고 합계·건수에서 제외 */
+      var vdLg = isObiVoidOrder(o);
       var it = null;
       for (var j = 0; j < g.items.length; j++) if (g.items[j].item === o.item) { it = g.items[j]; break; }
-      if (!it) { it = { item: o.item, qty: 0, amount: 0, allSettled: true }; g.items.push(it); }
-      it.qty += o.qty; it.amount += o.amount;
+      if (!it) { it = { item: o.item, qty: 0, amount: 0, voidQty: 0, allSettled: true }; g.items.push(it); }
+      it.qty += o.qty;
+      if (vdLg) { it.voidQty += o.qty; continue; }
+      it.amount += o.amount;
       if (!isSettled(o)) { it.allSettled = false; g.allSettled = false; g.unsettledCnt++; }
       g.qty += o.qty; g.amount += o.amount; g.cnt++;
     }
@@ -3349,7 +3381,7 @@
     var g = cell.g;
     var cls = 'lg-cell' + (!g ? ' none' : (g.allSettled ? ' done' : '')) + (cell.mismatch ? ' mismatch' : '');
     var h = '<div class="' + cls + '"' + (cell.seq ? ' data-seq="' + esc(cell.seq) + '"' : '') + ' ' + (isPerson ? 'data-person="' : 'data-room="') + enc(cell.key) + '" role="button" tabindex="0">';
-    h += '<div class="lg-cell-head">' + esc(cell.head) + (cell.dup ? '<span class="lg-dup">회차' + esc(cell.dup) + '</span>' : '') + (cell.obi ? '<span class="lg-obi">오비</span>' : '') + '</div>';
+    h += '<div class="lg-cell-head">' + esc(cell.head) + (cell.dup ? '<span class="lg-dup">회차' + esc(cell.dup) + '</span>' : '') + (cell.obi ? '<span class="lg-obi">오비</span>' : '') + (cell.out ? '<span class="lg-out">아웃</span>' : '') + '</div>';
     if (cell.mismatch) h += '<div class="lg-mis">방진행 불일치</div>';
     h += '<div class="lg-cell-items">';
     if (!g) {
@@ -3357,8 +3389,9 @@
     } else {
       for (var i = 0; i < g.items.length; i++) {
         var it = g.items[i];
-        var itAmt = (Number(it.amount) || 0) > 0 ? '<span class="lg-iamt">= ' + num(it.amount) + '</span>' : '';
-        h += '<div class="lg-item' + (it.allSettled ? ' done' : '') + '"><span>' + esc(it.item) + '</span><span class="lg-iq">× ' + esc(it.qty) + '</span>' + itAmt + '</div>';
+        var itVoid = (it.voidQty || 0) > 0;
+        var itAmt = itVoid ? '<span class="lg-iamt">0원</span>' : ((Number(it.amount) || 0) > 0 ? '<span class="lg-iamt">= ' + num(it.amount) + '</span>' : '');
+        h += '<div class="lg-item' + (itVoid ? ' void' : (it.allSettled ? ' done' : '')) + '"><span>' + esc(it.item) + (itVoid ? '<span class="obi-chip">오비</span>' : '') + '</span><span class="lg-iq">× ' + esc(it.qty) + '</span>' + itAmt + '</div>';
       }
     }
     h += '</div>';
@@ -3387,6 +3420,30 @@
     }
     return false;
   }
+  /* v23.1: 방이 아웃(out=TRUE)인지 — 정산 카드 주황 '아웃' 배지용 (roomObiFlag 와 같은 기준) */
+  function roomOutFlag(seq, roomNo, key) {
+    var pk = seqPairKey(seq, roomNo);
+    var i;
+    for (i = 0; i < (S.allRooms || []).length; i++) {
+      var a = S.allRooms[i];
+      if (a.out === true && (seqPairKey(a.seq, a.room) === pk || (key && String(a.key || '') === String(key)))) return true;
+    }
+    for (i = 0; i < (S.rooms || []).length; i++) {
+      var r = S.rooms[i];
+      if (r.out === true && ((key && String(r.key || '') === String(key)) || seqPairKey(r.seq, r.roomNo) === pk)) return true;
+    }
+    return false;
+  }
+  /* v23.1: 오비 무효 품목 — 방(kind '방' 또는 숫자 대상)이 오비(obi=TRUE)이고 매점메뉴 구분이 셋트(세트)·회사상품(술추)인 주문.
+     매점 주문은 절대 무효화하지 않는다. 방이 재진행(obi=FALSE)이 되면 데이터가 살아 있으므로 자동으로 풀린다. */
+  function isObiVoidOrder(o) {
+    if (!o) return false;
+    if (!isRoomTarget(o.target, o.kind)) return false;
+    var og = normGroup(groupOf(o.item));
+    if (og !== '셋트' && og !== '회사상품') return false;
+    var op = roomKeyInfo(o.target);
+    return roomObiFlag(op.seq, op.roomNo, o.target);
+  }
   /* v9: 방 칸 모델 — 방진행 진행 중인 방(S.rooms) + 주문은 있지만 방진행에 없는 방 */
   function ledgerRoomCells(gr) {
     var f = S.summaryFilter || 'all';
@@ -3402,7 +3459,7 @@
       var hd = ledgerRoomHead(rm.key);
       var sq = (rm.seq != null && String(rm.seq).trim() !== '') ? String(rm.seq).trim() : String(pr.seq || '').trim();
       var rno = (rm.roomNo != null && String(rm.roomNo).trim() !== '') ? String(rm.roomNo).trim() : pr.roomNo;
-      cells.push({ key: rm.key, roomNo: rno, seq: sq, seqNum: Number(sq) || 0, head: hd.text, dup: hd.dup, g: hasG ? gr.map[rm.key] : null, obi: (rm.obi === true) || roomObiFlag(sq, rno, rm.key) });
+      cells.push({ key: rm.key, roomNo: rno, seq: sq, seqNum: Number(sq) || 0, head: hd.text, dup: hd.dup, g: hasG ? gr.map[rm.key] : null, obi: (rm.obi === true) || roomObiFlag(sq, rno, rm.key), out: (rm.out === true) || roomOutFlag(sq, rno, rm.key) });
     }
     for (i = 0; i < gr.list.length; i++) {
       var g2 = gr.list[i];
@@ -3411,7 +3468,7 @@
       var p2 = roomKeyInfo(g2.key);
       var h2 = ledgerRoomHead(g2.key);
       var sq2 = String(p2.seq || '').trim();
-      cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: h2.text, dup: h2.dup, g: g2, obi: roomObiFlag(sq2, p2.roomNo, g2.key) });
+      cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: h2.text, dup: h2.dup, g: g2, obi: roomObiFlag(sq2, p2.roomNo, g2.key), out: roomOutFlag(sq2, p2.roomNo, g2.key) });
     }
     return cells;
   }
@@ -3459,7 +3516,7 @@
         var dupM = String(ckey).match(/\((\d+)\)\s*$/);
         var nm = rname ? (rteam + rname) : '';
         var head = (rroom + (nm ? ' ' + nm : '')).trim();
-        cells.push({ key: ckey, roomNo: rroom, seq: rseq, seqNum: Number(rseq) || 0, head: head, dup: dupM ? dupM[1] : '', g: g1, obi: (r.obi === true) || roomObiFlag(rseq, rroom, rkey) });
+        cells.push({ key: ckey, roomNo: rroom, seq: rseq, seqNum: Number(rseq) || 0, head: head, dup: dupM ? dupM[1] : '', g: g1, obi: (r.obi === true) || roomObiFlag(rseq, rroom, rkey), out: (r.out === true) || roomOutFlag(rseq, rroom, rkey) });
       }
       for (i = 0; i < S.rooms.length; i++) {
         var rm0 = S.rooms[i];
@@ -3474,7 +3531,7 @@
         var pr0 = roomKeyInfo(rm0.key);
         var sq0 = String(rm0.seq == null ? '' : rm0.seq).trim() || String(pr0.seq || '').trim();
         var rno0 = (rm0.roomNo != null && String(rm0.roomNo).trim() !== '') ? String(rm0.roomNo).trim() : pr0.roomNo;
-        cells.push({ key: rm0.key, roomNo: rno0, seq: sq0, seqNum: Number(sq0) || 0, head: hd0.text, dup: hd0.dup, g: g0, obi: (rm0.obi === true) || roomObiFlag(sq0, rno0, rm0.key) });
+        cells.push({ key: rm0.key, roomNo: rno0, seq: sq0, seqNum: Number(sq0) || 0, head: hd0.text, dup: hd0.dup, g: g0, obi: (rm0.obi === true) || roomObiFlag(sq0, rno0, rm0.key), out: (rm0.out === true) || roomOutFlag(sq0, rno0, rm0.key) });
       }
     } else {
       var oldCells = ledgerRoomCells(gr);
@@ -3492,7 +3549,7 @@
       var sq2 = String(p2.seq || '').trim();
       var hd2 = ledgerRoomHead(g2.key);
       var mismatch = !!(all.length && !pairMap[seqPairKey(sq2, p2.roomNo)]);
-      cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: hd2.text, dup: hd2.dup, g: g2, mismatch: mismatch, obi: roomObiFlag(sq2, p2.roomNo, g2.key) });
+      cells.push({ key: g2.key, roomNo: p2.roomNo, seq: sq2, seqNum: Number(sq2) || 0, head: hd2.text, dup: hd2.dup, g: g2, mismatch: mismatch, obi: roomObiFlag(sq2, p2.roomNo, g2.key), out: roomOutFlag(sq2, p2.roomNo, g2.key) });
     }
     return cells;
   }
@@ -3540,7 +3597,7 @@
     else {
       h += '<div class="lg-seqgrid">';
       for (var i = 0; i < cells.length; i++) {
-        h += ledgerCellHtml({ key: cells[i].key, head: seqHeadText(cells[i]), dup: cells[i].dup, g: cells[i].g, seq: cells[i].seq, mismatch: cells[i].mismatch, obi: cells[i].obi }, false);
+        h += ledgerCellHtml({ key: cells[i].key, head: seqHeadText(cells[i]), dup: cells[i].dup, g: cells[i].g, seq: cells[i].seq, mismatch: cells[i].mismatch, obi: cells[i].obi, out: cells[i].out }, false);
       }
       h += '</div>';
     }
@@ -3585,7 +3642,7 @@
       /* v21: 층별 장부 카드 머리글에도 방순 장부와 동일하게 `방순 · 방번호 구좌명` (seq 없으면 방번호 구좌명만) */
       for (j = 0; j < row.length; j++) {
         var fc = row[j];
-        h += ledgerCellHtml({ key: fc.key, head: seqHeadText(fc), dup: fc.dup, g: fc.g, seq: fc.seq, mismatch: fc.mismatch, obi: fc.obi }, false);
+        h += ledgerCellHtml({ key: fc.key, head: seqHeadText(fc), dup: fc.dup, g: fc.g, seq: fc.seq, mismatch: fc.mismatch, obi: fc.obi, out: fc.out }, false);
       }
       h += '</div></div>';
     }
@@ -3601,10 +3658,12 @@
       var o = filtered[i];
       var sn = String(o.staff || '').trim() || '미지정';
       if (!byStaff[sn]) byStaff[sn] = { name: sn, cnt: 0, total: 0, unsettled: 0, orders: [] };
+      var vdSt = isObiVoidOrder(o);
+      byStaff[sn].orders.push(o);
+      if (vdSt) continue; /* v23.1: 오비 무효(셋트·술추)는 상세에 취소선으로만 보이고 합계·건수 제외 */
       byStaff[sn].cnt++;
       byStaff[sn].total += o.amount;
       if (!isSettled(o)) byStaff[sn].unsettled += o.amount;
-      byStaff[sn].orders.push(o);
     }
     var staffList = Object.keys(byStaff).map(function (k) { return byStaff[k]; });
     staffList.sort(function (a, b) { return b.total - a.total; });
@@ -3696,6 +3755,7 @@
     var i;
     for (i = 0; i < all.length; i++) {
       var o = all[i];
+      if (isObiVoidOrder(o)) continue; /* v23.1: 오비 무효(셋트·술추) 금액은 총매출·방 합계·미정산에서 제외 */
       total += o.amount;
       if (isRoomTarget(o.target, o.kind)) roomTotal += o.amount; else personTotal += o.amount;
       if (!isSettled(o) && o.amount > 0) { unsettledCnt++; unsettledAmt += o.amount; }
@@ -4035,10 +4095,11 @@
 
   function itemRowHtml(o) {
     var cat = catOf(o.item);
-    return '<div class="li">' +
+    var vdIt = isObiVoidOrder(o);
+    return '<div class="li' + (vdIt ? ' void' : '') + '">' +
       '<div class="li-info">' +
-        '<div class="li-name"><span class="catdot ' + catClass(cat) + '">' + esc(cat.charAt(0)) + '</span>' + esc(o.item) + '</div>' +
-        '<div class="li-price">' + won(o.amount) + '</div>' +
+        '<div class="li-name"><span class="catdot ' + catClass(cat) + '">' + esc(cat.charAt(0)) + '</span>' + esc(o.item) + (vdIt ? '<span class="obi-chip">오비</span>' : '') + '</div>' +
+        '<div class="li-price">' + (vdIt ? '0원' : won(o.amount)) + '</div>' +
       '</div>' +
       '<div class="li-step">' +
         '<button type="button" class="step" data-step="-1" data-item="' + enc(o.item) + '" data-row="' + (o.row || '') + '">−</button>' +
@@ -4060,11 +4121,13 @@
     var i;
     for (i = 0; i < ords.length; i++) {
       var o = ords[i];
-      amt += o.amount;
-      cnt += o.qty;
+      var vdDt = isObiVoidOrder(o);
       var sg = normGroup(groupOf(o.item));
       if (!saved[sg]) saved[sg] = [];
       saved[sg].push(o);
+      if (vdDt) continue; /* v23.1: 오비 무효(셋트·술추)는 취소선으로만 보이고 상세 합계·구분 금액에서 제외 */
+      amt += o.amount;
+      cnt += o.qty;
       savedSum[sg] = (savedSum[sg] || 0) + o.amount;
     }
     $('dAmount').textContent = won(amt);
@@ -4153,7 +4216,7 @@
       sc.textContent = '주문 없음';
     } else {
       var all = true;
-      for (i = 0; i < ords.length; i++) if (!isSettled(ords[i])) all = false;
+      for (i = 0; i < ords.length; i++) if (!isObiVoidOrder(ords[i]) && !isSettled(ords[i])) all = false;
       sc.disabled = false;
       sc.className = 'settle-chip' + (all ? ' done' : '');
       sc.textContent = all ? '정산완료 ✓' : '미정산';
@@ -5639,7 +5702,7 @@
       loadFloorPrefs: loadFloorPrefs, saveFloorPrefs: saveFloorPrefs, floorViewOn: floorViewOn, floorSoundOn: floorSoundOn, floorAlertOn: floorAlertOn,
       toggleFloorView: toggleFloorView, toggleFloorSound: toggleFloorSound, floorBtnHtml: floorBtnHtml, roomRoundOf: roomRoundOf,
       applyRoomsFeed: applyRoomsFeed, roomSigOf: roomSigOf, initRoomSeen: initRoomSeen, orderCatOn: orderCatOn,
-      buildMeta: buildMeta
+      buildMeta: buildMeta, isObiVoidOrder: isObiVoidOrder, roomOutFlag: roomOutFlag
     };
   }
 
