@@ -1,6 +1,7 @@
 /* 바빌론 매점 PWA Service Worker — 앱 셸만 가볍게 캐시, API·주문 데이터는 항상 네트워크 직통
-   HTML·manifest는 HTTP 캐시(max-age=600)까지 건너뛰고 항상 최신본(no-store)을 받는다. */
-var CACHE_NAME = 'babylon-maejeom-shell-v22';
+   HTML·manifest는 HTTP 캐시(max-age=600)까지 건너뛰고 항상 최신본(no-store)을 받는다.
+   v23(v24): 카톡형 백그라운드 웹 푸시 — push 이벤트로 알림 표시 + notificationclick 으로 앱 창 포커스/열기 */
+var CACHE_NAME = 'babylon-maejeom-shell-v23';
 var SHELL = [
   './',
   './index.html',
@@ -90,5 +91,57 @@ self.addEventListener('fetch', function (event) {
           return new Response('오프라인 상태예요.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
         });
       })
+  );
+});
+
+/* ════════════ v23(v24): 카톡형 백그라운드 웹 푸시 ════════════ */
+/* 페이로드: { title, body, url, tag, icon, data? } — Cloudflare Worker /send · /chat/notify 가 암호화해 보낸다 */
+self.addEventListener('push', function (event) {
+  var payload = {};
+  try {
+    if (event.data) payload = event.data.json() || {};
+  } catch (e) {
+    try { payload = { body: event.data.text() }; } catch (e2) { payload = {}; }
+  }
+  if (!payload || typeof payload !== 'object') payload = {};
+  var title = payload.title || '바빌론 매점';
+  var body = payload.body || '';
+  var url = payload.url || './';
+  var tag = payload.tag || 'babylon-notify';
+  var icon = payload.icon || './icons/icon-192.png';
+  var extra = (payload.data && typeof payload.data === 'object') ? payload.data : {};
+  var options = {
+    body: body,
+    tag: tag,
+    icon: icon,
+    badge: payload.badge || icon,
+    vibrate: [600, 120, 600, 120, 600],
+    renotify: true,
+    data: { url: url, extra: extra }
+  };
+  event.waitUntil(
+    self.registration.showNotification(title, options).catch(function () {})
+  );
+});
+
+/* 알림 탭 → 열려 있는 앱 창 포커스, 없으면 앱 열기 */
+self.addEventListener('notificationclick', function (event) {
+  try { event.notification.close(); } catch (e) {}
+  var d = (event.notification && event.notification.data) || {};
+  var url = d.url || './';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c && c.url && c.url.indexOf(self.registration.scope) === 0) {
+          try {
+            if (typeof c.focus === 'function') return c.focus().then(function () { return c; }).catch(function () { return c; });
+          } catch (e) { return c; }
+          return c;
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(url);
+      return null;
+    })
   );
 });

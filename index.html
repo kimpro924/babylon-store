@@ -669,6 +669,34 @@
   .ft-btn { flex: 1 1 0; min-width: 0; border: 1.5px solid #e5e7eb; background: #ffffff; color: #9aa1ab; border-radius: 10px; padding: 8px 2px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
   .ft-btn.on { border-color: #7fb3fb; background: #e8f2fe; color: #1b5fd9; }
   .ft-btn.snd.on { border-color: #f0c98a; background: #fffaf0; color: #b45309; }
+
+  /* ───────── v24: 즉시 로딩 표시 · 실시간 채팅 · 푸시 알림 버튼 ───────── */
+  .sync-hint { font-size: 11px; font-weight: 800; color: #2e7bf6; margin-left: 4px; white-space: nowrap; }
+  .f5-snd.chat { flex: 0 0 auto; min-width: 82px; border-color: #bfdbfe; background: #eff6ff; color: #1b5fd9; }
+  .f5-snd.chat.on { border-color: #2e7bf6; background: #2e7bf6; color: #ffffff; }
+  .f5-chat-badge { display: inline-block; min-width: 16px; margin-left: 3px; padding: 0 4px; border-radius: 9px; background: #ef4444; color: #ffffff; font-size: 10.5px; font-weight: 800; line-height: 16px; text-align: center; vertical-align: 1px; }
+  .chat-head { display: flex; align-items: center; gap: 7px; margin: 0 2px 10px; }
+  .chat-dot { width: 9px; height: 9px; border-radius: 50%; background: #9ca3af; flex: none; }
+  .chat-dot.on { background: #16a34a; }
+  .chat-status { font-size: 11.5px; font-weight: 800; color: #6b7280; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-pushbtn { flex: none; border: 1.5px solid #e5e7eb; background: #ffffff; color: #374151; border-radius: 11px; padding: 7px 8px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .chat-pushbtn.on { border-color: #86efac; background: #f0fdf4; color: #15803d; }
+  .chat-note { font-size: 11.5px; color: #b45309; font-weight: 700; margin: 0 2px 8px; }
+  .chat-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .chat-row { display: flex; flex-direction: column; align-items: flex-start; max-width: 86%; }
+  .chat-row.mine { align-self: flex-end; align-items: flex-end; }
+  .chat-name { font-size: 11.5px; font-weight: 800; color: #6b7280; margin: 0 2px 3px; }
+  .chat-name .chat-time { font-weight: 600; color: #9aa1ab; margin-left: 3px; }
+  .chat-bubble { background: #f1f3f5; color: #111827; border-radius: 15px 15px 15px 4px; padding: 9px 12px; font-size: 14.5px; line-height: 1.4; white-space: normal; word-break: break-word; }
+  .chat-row.mine .chat-bubble { background: #2e7bf6; color: #ffffff; border-radius: 15px 15px 4px 15px; }
+  .chat-time { font-size: 10.5px; font-weight: 700; color: #9aa1ab; }
+  .chat-row.mine .chat-time { margin: 3px 2px 0; }
+  .chat-sys { align-self: center; font-size: 11.5px; color: #9aa1ab; font-weight: 700; }
+  .chat-inputrow { display: flex; gap: 6px; align-items: center; }
+  .chat-input { flex: 1 1 auto; min-width: 0; border: 1.5px solid #e5e7eb; border-radius: 12px; padding: 11px 12px; font-size: 15px; }
+  .chat-send { flex: none; border: 0; border-radius: 12px; padding: 12px 16px; background: #2e7bf6; color: #ffffff; font-size: 14.5px; font-weight: 800; }
+  .chat-send:active { background: #1b5fd9; }
+  .chat-hint { font-size: 11px; color: #9aa1ab; font-weight: 700; margin: 6px 2px 0; }
 </style>
 </head>
 <body>
@@ -680,6 +708,7 @@
       <span class="brand-mark">🧾</span>
       <span class="brand-name">바빌론 매점</span>
       <span class="brand-sub">술추 · 개인주문</span>
+      <span id="syncHint" class="sync-hint hidden">동기화 중…</span>
     </div>
     <div class="top-actions">
       <button type="button" class="sound-btn" id="btnSound" data-sound-toggle="1">🔔 알림음 ON</button>
@@ -1020,7 +1049,13 @@
     roomAlerts: [],
     roomAlertTimer: null,
     pin: { open: false, title: '', msg: '', onOk: null, busy: false, okLabel: '확인' },
-    rename: { open: false, deviceId: '', onOk: null, busy: false }
+    rename: { open: false, deviceId: '', onOk: null, busy: false },
+    fifthSub: '',
+    syncing: false,
+    swrPending: false,
+    cacheSig: '',
+    push: { cfg: null, supported: false, permission: 'default', subscribed: false, busy: false, endpoint: '' },
+    chat: { ws: null, connected: false, connecting: false, retry: 0, retryTimer: null, msgs: [], unread: 0, lastRead: 0, online: 0, name: '', input: '', subsCache: null, subsAt: 0 }
   };
 
   var searchTimer = null;
@@ -1058,6 +1093,518 @@
   function saveHideClosedPref() {
     writeStore('babylon_hide_closed', S.hideClosed ? 'on' : 'off');
   }
+  /* ════════════════ v24: 0.1초 즉시 로딩 · 마지막 화면 기억 · 실시간 채팅 · 카톡형 웹 푸시 ════════════════ */
+  var TAB_IDS = ['rooms', 'persons', 'fifth', 'log', 'summary'];
+  var FIFTH_SUBS = ['매점통합', '룸주문', '개인주문', '채팅'];
+  var CACHE_KEY = 'babylon_bootstrap_cache_v1';
+  var CACHE_VER = 1;
+  var CHAT_READ_KEY = 'babylon_chat_last_read';
+  var PUSH_APP_URL = 'https://kimpro924.github.io/babylon-store/';
+  var PUSH_ICON_URL = 'https://kimpro924.github.io/babylon-store/icons/icon-192.png';
+
+  /* ── 마지막 본 화면 (최상위 탭 + 주문상태 서브탭) — 기기별 localStorage ── */
+  function loadTabPref() {
+    var t = readStore('babylon_last_tab');
+    if (t && TAB_IDS.indexOf(t) >= 0) S.tab = t;
+    var fs = readStore('babylon_last_fifth_sub');
+    if (fs && FIFTH_SUBS.indexOf(fs) >= 0) S.fifthSub = fs;
+    var rd = Number(readStore(CHAT_READ_KEY) || 0);
+    S.chat.lastRead = (isFinite(rd) && rd > 0) ? Math.floor(rd) : 0;
+  }
+  function saveTabPref() { writeStore('babylon_last_tab', S.tab || 'rooms'); }
+  function saveFifthSub() { writeStore('babylon_last_fifth_sub', S.fifthSub || ''); }
+
+  /* ── v24: 0.1초 즉시 로딩 — localStorage 마지막 bootstrap 스냅샷 (비밀번호·토큰·pushConfig 제외) ── */
+  function cacheDataSig() {
+    try {
+      return JSON.stringify([S.today, S.rooms, S.allRooms, S.people, S.personalList, S.menu, S.menuCats, S.menuSig, S.orders, S.cancels, S.sheetTotals]);
+    } catch (e) { return ''; }
+  }
+  function saveBootstrapCache() {
+    try {
+      if (!S.loaded || !S.device.approved) return;
+      var sig = cacheDataSig();
+      if (sig && sig === S.cacheSig) return;
+      var snap = {
+        v: CACHE_VER, savedAt: Date.now(), deviceId: S.deviceId,
+        deviceName: S.device.name || '', deviceRole: S.device.role || 'user',
+        today: S.today, rooms: S.rooms, allRooms: S.allRooms, people: S.people, personalList: S.personalList,
+        menu: S.menu, menuCats: S.menuCats, menuSig: S.menuSig, orders: S.orders, cancels: S.cancels, sheetTotals: S.sheetTotals
+      };
+      writeStore(CACHE_KEY, JSON.stringify(snap));
+      S.cacheSig = sig;
+    } catch (e) {}
+  }
+  function clearBootstrapCache() {
+    try { if (typeof localStorage !== 'undefined' && localStorage && localStorage.removeItem) localStorage.removeItem(CACHE_KEY); } catch (e) {}
+    S.cacheSig = '';
+  }
+  function readBootstrapCache() {
+    var raw = readStore(CACHE_KEY);
+    if (!raw) return null;
+    try {
+      var c = JSON.parse(raw);
+      if (!c || c.v !== CACHE_VER) return null;
+      if (String(c.deviceId || '') !== String(S.deviceId || '')) return null;
+      if (!c.rooms || !c.orders) return null;
+      return c;
+    } catch (e) { return null; }
+  }
+  function updateSyncHint() {
+    var el = $('syncHint');
+    if (!el) return;
+    el.className = 'sync-hint' + (S.syncing ? '' : ' hidden');
+    el.textContent = S.syncing ? '동기화 중…' : '';
+  }
+  function applyBootstrapCache() {
+    var c = readBootstrapCache();
+    if (!c) return false;
+    S.error = '';
+    S.loaded = true;
+    S.device.approved = true;
+    S.device.status = '승인';
+    S.device.role = c.deviceRole || 'user';
+    S.device.name = c.deviceName || S.device.name || '';
+    S.today = c.today || '';
+    S.rooms = c.rooms || [];
+    S.allRooms = c.allRooms || [];
+    S.roomsSig = roomSigOf(S.rooms);
+    S.allRoomsSig = roomSigOf(S.allRooms);
+    initRoomSeen(S.rooms);
+    S.people = mergePeople(c.people || [], c.personalList || []);
+    S.personalList = c.personalList || [];
+    S.menu = c.menu || [];
+    if (c.menuCats) S.menuCats = c.menuCats;
+    if (c.menuSig) S.menuSig = String(c.menuSig);
+    S.orders = c.orders || [];
+    for (var oi = 0; oi < S.orders.length; oi++) canonicalizeOrder(S.orders[oi]);
+    S.cancels = c.cancels || [];
+    S.sheetTotals = c.sheetTotals || null;
+    buildMeta();
+    processStatusChanges(S.orders);
+    S.cacheSig = cacheDataSig();
+    S.syncing = true;
+    updateSyncHint();
+    $('loading').classList.add('hidden');
+    renderMain();
+    return true;
+  }
+
+  /* ── v24: 실시간 단체 채팅 (Cloudflare Worker WebSocket · room main · 최근 300건 자동 보관) ── */
+  function chatUrl() {
+    var cfg = S.push.cfg;
+    if (!cfg || !cfg.chatToken) return '';
+    var base = String(cfg.workerUrl || '').replace(/\/+$/, '').replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+    return base + '/chat/ws?room=main&name=' + enc(S.chat.name || '직원') + '&token=' + enc(cfg.chatToken);
+  }
+  function chatIsOpen() {
+    return S.tab === 'fifth' && S.fifthSub === '채팅' && !(typeof document !== 'undefined' && document.hidden);
+  }
+  function ensureChatConnected() {
+    if (!S.push.cfg || !S.push.cfg.chatToken) return;
+    if (typeof WebSocket === 'undefined') return;
+    if (S.chat.ws && (S.chat.ws.readyState === 0 || S.chat.ws.readyState === 1)) return;
+    connectChat();
+  }
+  function connectChat() {
+    var url = chatUrl();
+    if (!url || typeof WebSocket === 'undefined') return;
+    try { if (S.chat.retryTimer) { clearTimeout(S.chat.retryTimer); S.chat.retryTimer = null; } } catch (e) {}
+    S.chat.connecting = true;
+    try {
+      var ws = new WebSocket(url);
+      S.chat.ws = ws;
+      ws.onopen = function () { S.chat.connecting = false; };
+      ws.onmessage = function (ev) { handleChatMessage(ev ? ev.data : ''); };
+      ws.onclose = function () { chatClosed(ws); };
+      ws.onerror = function () { try { ws.close(); } catch (e2) {} };
+    } catch (e) {
+      S.chat.connecting = false;
+      scheduleChatReconnect();
+    }
+  }
+  function chatClosed(ws) {
+    if (S.chat.ws && ws && S.chat.ws !== ws) return;
+    S.chat.connected = false;
+    S.chat.connecting = false;
+    S.chat.ws = null;
+    if (!S.push.cfg || !S.push.cfg.chatToken) return;
+    scheduleChatReconnect();
+  }
+  function scheduleChatReconnect() {
+    if (!S.push.cfg || !S.push.cfg.chatToken) return;
+    var delay = Math.min(30000, 1000 * Math.pow(2, Math.min(5, S.chat.retry || 0)));
+    S.chat.retry = (S.chat.retry || 0) + 1;
+    try { if (S.chat.retryTimer) clearTimeout(S.chat.retryTimer); } catch (e) {}
+    S.chat.retryTimer = setTimeout(function () { S.chat.retryTimer = null; connectChat(); }, delay);
+    if (S.tab === 'fifth' && S.fifthSub === '채팅' && !refreshChatDom()) renderMain();
+  }
+  function handleChatMessage(raw) {
+    var data = null;
+    try { data = (typeof raw === 'string') ? JSON.parse(raw) : raw; } catch (e) { return; }
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'hello') {
+      S.chat.connected = true;
+      S.chat.connecting = false;
+      S.chat.retry = 0;
+      S.chat.online = Number(data.online) || 0;
+      if (data.history && data.history.length) mergeChatMessages(data.history);
+      else recomputeChatUnread();
+      onChatViewChange();
+      return;
+    }
+    if (data.type === 'presence') { S.chat.online = Number(data.online) || 0; if (chatIsOpen() && !refreshChatDom()) renderMain(); return; }
+    if (data.type === 'message' && data.message) { mergeChatMessages([data.message]); onChatViewChange(); return; }
+    if (data.type === 'history' && data.messages) { mergeChatMessages(data.messages); onChatViewChange(); return; }
+    if (data.type === 'cleared') { S.chat.msgs = []; S.chat.unread = 0; onChatViewChange(); return; }
+  }
+  function mergeChatMessages(list) {
+    if (!list || !list.length) return false;
+    var seen = {};
+    for (var i = 0; i < S.chat.msgs.length; i++) if (S.chat.msgs[i].id != null) seen[String(S.chat.msgs[i].id)] = true;
+    var changed = false;
+    for (var j = 0; j < list.length; j++) {
+      var m = list[j];
+      if (!m || m.id == null) continue;
+      if (seen[String(m.id)]) continue;
+      seen[String(m.id)] = true;
+      S.chat.msgs.push({ id: Number(m.id), sender: String(m.sender || ''), text: String(m.text || ''), kind: String(m.kind || 'message'), ts: Number(m.ts) || 0 });
+      changed = true;
+    }
+    if (changed) {
+      S.chat.msgs.sort(function (a, b) { return (a.id || 0) - (b.id || 0); });
+      if (S.chat.msgs.length > 300) S.chat.msgs = S.chat.msgs.slice(S.chat.msgs.length - 300);
+    }
+    recomputeChatUnread();
+    return changed;
+  }
+  function recomputeChatUnread() {
+    if (chatIsOpen()) { markChatRead(); S.chat.unread = 0; return 0; }
+    var lastRead = Number(S.chat.lastRead) || 0;
+    var n = 0;
+    for (var i = 0; i < S.chat.msgs.length; i++) {
+      var m = S.chat.msgs[i];
+      if ((m.id || 0) <= lastRead) continue;
+      if (m.kind === 'system') continue;
+      if (m.sender && m.sender === S.chat.name) continue;
+      n++;
+    }
+    S.chat.unread = n;
+    return n;
+  }
+  function markChatRead() {
+    var maxId = Number(S.chat.lastRead) || 0;
+    for (var i = 0; i < S.chat.msgs.length; i++) if ((S.chat.msgs[i].id || 0) > maxId) maxId = S.chat.msgs[i].id;
+    if (maxId !== S.chat.lastRead) { S.chat.lastRead = maxId; writeStore(CHAT_READ_KEY, String(maxId)); }
+    S.chat.unread = 0;
+  }
+  function onChatViewChange() {
+    if (chatIsOpen()) {
+      markChatRead();
+      /* v24: 채팅 화면을 보고 있으면 입력창을 다시 그리지 않고 목록만 갱신(타이핑 중 포커스 유지) */
+      if (!refreshChatDom()) { renderMain(); scrollChatToBottom(); }
+      return;
+    }
+    if (S.tab === 'fifth' && S.device.approved) renderMain();
+  }
+  function chatListHtml() {
+    var h = '';
+    if (!S.chat.msgs.length) return '<div class="empty">아직 채팅 메시지가 없어요.</div>';
+    for (var i = 0; i < S.chat.msgs.length; i++) {
+      var m = S.chat.msgs[i];
+      if (m.kind === 'system') { h += '<div class="chat-sys">' + esc(m.text) + '</div>'; continue; }
+      var mine = !!(m.sender && m.sender === S.chat.name);
+      h += '<div class="chat-row' + (mine ? ' mine' : '') + '" data-chat-id="' + esc(m.id) + '">';
+      if (!mine) h += '<div class="chat-name">' + esc(m.sender || '직원') + ' <span class="chat-time">' + chatTimeText(m.ts) + '</span></div>';
+      h += '<div class="chat-bubble">' + esc(m.text).replace(/\n/g, '<br>') + '</div>';
+      if (mine) h += '<div class="chat-time">' + chatTimeText(m.ts) + '</div>';
+      h += '</div>';
+    }
+    return h;
+  }
+  function refreshChatDom() {
+    try {
+      var list = $('chatList');
+      if (!list || !list.innerHTML) return false;
+      list.innerHTML = chatListHtml();
+      var st = $('chatStatus'); if (st) st.textContent = chatStatusText();
+      var dot = $('chatDot'); if (dot) dot.className = 'chat-dot' + (S.chat.connected ? ' on' : '');
+      scrollChatToBottom();
+      return true;
+    } catch (e) { return false; }
+  }
+  function scrollChatToBottom() {
+    try {
+      if (typeof window === 'undefined' || !window.scrollTo) return;
+      var h = (typeof document !== 'undefined' && document.body && document.body.scrollHeight) ? document.body.scrollHeight : 0;
+      if (h > 0) window.scrollTo(0, h);
+    } catch (e) {}
+  }
+  function chatTimeText(ts) {
+    var d = new Date(Number(ts) || 0);
+    var hh = d.getHours(), mm = d.getMinutes();
+    return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+  function openFifthChat() {
+    S.fifthSub = '채팅';
+    saveFifthSub();
+    markChatRead();
+    ensureChatConnected();
+    renderMain();
+    scrollChatToBottom();
+  }
+  function sendChatMessage(text) {
+    var inp = $('chatInput');
+    var base = (text != null) ? text : ((S.chat.input != null && S.chat.input !== '') ? S.chat.input : (inp ? inp.value : ''));
+    var msg = String(base == null ? '' : base).trim();
+    if (!msg) return false;
+    msg = msg.slice(0, 2000);
+    var ws = S.chat.ws;
+    if (!ws || ws.readyState !== 1) { toast('채팅 연결 중이에요. 잠시 후 다시 보내세요'); ensureChatConnected(); return false; }
+    try {
+      ws.send(JSON.stringify({ type: 'message', text: msg, clientId: 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) }));
+    } catch (e) { toast('메시지를 보내지 못했어요'); return false; }
+    S.chat.input = '';
+    if (inp) inp.value = '';
+    notifyChatPush_(msg);
+    return true;
+  }
+  function chatStatusText() {
+    if (S.chat.connected) return '실시간 연결됨' + (S.chat.online ? ' · ' + S.chat.online + '명 접속' : '');
+    if (!S.push.cfg || !S.push.cfg.chatToken) return '채팅 설정을 불러오는 중…';
+    if (S.chat.connecting) return '연결 중…';
+    return '재연결 중…';
+  }
+  function chatHtml() {
+    var h = '';
+    h += '<div class="chat-head">';
+    h += '<span class="chat-dot' + (S.chat.connected ? ' on' : '') + '" id="chatDot"></span>';
+    h += '<span class="chat-status" id="chatStatus">' + esc(chatStatusText()) + '</span>';
+    h += '<button type="button" class="chat-pushbtn' + (S.push.subscribed ? ' on' : '') + '" data-push-toggle="1">' + esc(pushBtnLabel()) + '</button>';
+    h += '</div>';
+    if (isIosSafariNoHome()) h += '<div class="chat-note">홈 화면에 추가 후 켜기</div>';
+    h += '<div class="chat-list" id="chatList">' + chatListHtml() + '</div>';
+    h += '<div class="chat-inputrow">';
+    h += '<input id="chatInput" class="chat-input" type="text" placeholder="메시지 입력" autocomplete="off" enterkeyhint="send" value="' + esc(S.chat.input || '') + '">';
+    h += '<button type="button" class="chat-send" data-chat-send="1">보내기</button>';
+    h += '</div>';
+    h += '<div class="chat-hint">Enter 전송 · 최근 300개 자동 보관' + (S.chat.connected ? '' : ' · 연결 대기 중') + '</div>';
+    return h;
+  }
+
+  /* ── v24: 카톡형 백그라운드 웹 푸시 (Service Worker push + VAPID, Cloudflare Worker 중계) ── */
+  function urlBase64ToUint8Array(base64String) {
+    try {
+      var s = String(base64String || '').replace(/-/g, '+').replace(/_/g, '/');
+      var pad = s.length % 4 ? '='.repeat(4 - (s.length % 4)) : '';
+      var raw = atob(s + pad);
+      var out = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    } catch (e) { return null; }
+  }
+  function pushSupported() {
+    try {
+      return !!(typeof navigator !== 'undefined' && navigator && navigator.serviceWorker && typeof PushManager !== 'undefined' && typeof Notification !== 'undefined');
+    } catch (e) { return false; }
+  }
+  function isIosSafariNoHome() {
+    try {
+      var ua = String((typeof navigator !== 'undefined' && navigator && navigator.userAgent) || '');
+      var iOS = /iPad|iPhone|iPod/.test(ua);
+      var standalone = (typeof navigator !== 'undefined' && navigator && navigator.standalone === true);
+      if (!standalone && typeof window !== 'undefined' && window.matchMedia) {
+        try { standalone = window.matchMedia('(display-mode: standalone)').matches; } catch (e2) {}
+      }
+      return iOS && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua) && !standalone;
+    } catch (e) { return false; }
+  }
+  function pushBtnLabel() {
+    if (isIosSafariNoHome()) return '🔔 홈 화면에 추가 후 켜기';
+    if (!pushSupported()) return '🔔 푸시 알림 켜기';
+    var perm = S.push.permission || 'default';
+    try { if (typeof Notification !== 'undefined' && Notification && Notification.permission) perm = Notification.permission; } catch (e) {}
+    if (perm === 'denied') return '🔕 알림 권한 꺼짐';
+    if (S.push.subscribed) return '🔔 푸시 알림 ON';
+    return '🔔 푸시 알림 켜기';
+  }
+  function refreshPushState() {
+    try { if (typeof Notification !== 'undefined' && Notification) S.push.permission = Notification.permission || 'default'; } catch (e) {}
+    S.push.supported = pushSupported();
+    try {
+      if (typeof navigator === 'undefined' || !navigator || !navigator.serviceWorker || !navigator.serviceWorker.getRegistration) return;
+      var p = navigator.serviceWorker.getRegistration();
+      if (!p || typeof p.then !== 'function') return;
+      p.then(function (reg) {
+        if (!reg || !reg.pushManager) return null;
+        var g = reg.pushManager.getSubscription();
+        if (!g || typeof g.then !== 'function') return null;
+        return g.then(function (sub) {
+          S.push.subscribed = !!sub;
+          S.push.endpoint = (sub && sub.endpoint) ? String(sub.endpoint) : '';
+          if (S.tab === 'fifth' && S.fifthSub === '채팅') renderMain();
+        });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function togglePush() {
+    if (!S.push.cfg || !S.push.cfg.workerUrl || !S.push.cfg.vapidPublicKey) { toast('푸시 설정을 불러오지 못했어요'); return; }
+    if (isIosSafariNoHome()) { toast('홈 화면에 추가 후 켜기'); return; }
+    if (!pushSupported()) { toast('이 브라우저는 푸시 알림을 지원하지 않아요'); return; }
+    if (S.push.busy) return;
+    var perm = S.push.permission || 'default';
+    try { if (typeof Notification !== 'undefined' && Notification && Notification.permission) perm = Notification.permission; } catch (e) {}
+    S.push.permission = perm;
+    if (perm === 'denied') { toast('브라우저 설정에서 알림을 허용해 주세요'); return; }
+    if (S.push.subscribed) { unsubscribePush(); return; }
+    S.push.busy = true;
+    var called = false;
+    var done = function (p) {
+      if (called) return;
+      called = true;
+      S.push.permission = p || 'default';
+      if (S.push.permission !== 'granted') { S.push.busy = false; toast('알림 권한을 허용해야 푸시가 와요'); renderMain(); return; }
+      subscribePush();
+    };
+    try {
+      var req = Notification.requestPermission(done);
+      if (req && typeof req.then === 'function') req.then(done).catch(function () { if (!called) { called = true; S.push.busy = false; } });
+    } catch (e) { S.push.busy = false; toast('알림 권한 요청에 실패했어요'); }
+  }
+  function buildPushSubPayload(sub) {
+    if (!sub) return null;
+    var j = null;
+    try { j = (typeof sub.toJSON === 'function') ? sub.toJSON() : null; } catch (e) { j = null; }
+    if (!j) j = { endpoint: sub.endpoint, keys: sub.keys || {} };
+    if (!j || !j.endpoint) return null;
+    var keys = j.keys || {};
+    return {
+      room: 'main',
+      subscriptions: [{
+        endpoint: String(j.endpoint),
+        keys: { p256dh: String(keys.p256dh || ''), auth: String(keys.auth || '') },
+        id: S.deviceId,
+        user: S.chat.name || S.device.name || ''
+      }]
+    };
+  }
+  function postPushSubscription(sub) {
+    var cfg = S.push.cfg;
+    var body = buildPushSubPayload(sub);
+    if (!body || !cfg || !cfg.chatToken || typeof fetch !== 'function') return null;
+    S.push.endpoint = body.subscriptions[0].endpoint;
+    return fetch(cfg.workerUrl + '/chat/subscriptions?room=main', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Chat-Secret': cfg.chatToken },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.ok); });
+  }
+  function subscribePush() {
+    var cfg = S.push.cfg;
+    var keyBytes = urlBase64ToUint8Array(cfg.vapidPublicKey || '');
+    if (!keyBytes || !keyBytes.length) { S.push.busy = false; toast('푸시 키가 올바르지 않아요'); return; }
+    try {
+      var ready = navigator.serviceWorker.ready;
+      ready.then(function (reg) {
+        if (!reg || !reg.pushManager) return null;
+        return reg.pushManager.getSubscription().then(function (existing) {
+          if (existing) return existing;
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes });
+        });
+      }).then(function (sub) {
+        return postPushSubscription(sub);
+      }).then(function (ok) {
+        S.push.busy = false;
+        S.push.subscribed = !!ok;
+        toast(ok ? '푸시 알림을 켰어요' : '푸시 알림 등록에 실패했어요');
+        if (S.tab === 'fifth' && S.fifthSub === '채팅') renderMain();
+      }).catch(function () {
+        S.push.busy = false;
+        toast('푸시 알림을 켜지 못했어요');
+      });
+    } catch (e) {
+      S.push.busy = false;
+      toast('푸시 알림을 켜지 못했어요');
+    }
+  }
+  function unsubscribePush() {
+    S.push.busy = true;
+    try {
+      var ready = navigator.serviceWorker.ready;
+      ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+        if (!sub) return null;
+        var ep = sub.endpoint;
+        return sub.unsubscribe().then(function () { return ep; });
+      }).then(function (ep) {
+        S.push.busy = false;
+        S.push.subscribed = false;
+        S.push.endpoint = '';
+        if (ep && S.push.cfg && S.push.cfg.chatToken && typeof fetch === 'function') {
+          try {
+            fetch(S.push.cfg.workerUrl + '/chat/subscriptions?room=main', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Chat-Secret': S.push.cfg.chatToken },
+              body: JSON.stringify({ room: 'main', remove: [ep] })
+            }).catch(function () {});
+          } catch (e2) {}
+        }
+        toast('푸시 알림을 껐어요');
+        if (S.tab === 'fifth' && S.fifthSub === '채팅') renderMain();
+      }).catch(function () { S.push.busy = false; });
+    } catch (e) { S.push.busy = false; }
+  }
+  /* 채팅 메시지 → 다른 직원 폰에 카톡형 푸시 (저장 구독 중 내 기기는 endpoint/id 로 제외) */
+  function chatPushSubscriptions(cb) {
+    var cfg = S.push.cfg;
+    if (!cfg || !cfg.chatToken || typeof fetch !== 'function') { cb(null); return; }
+    var now = Date.now();
+    if (S.chat.subsCache && (now - S.chat.subsAt) < 60000) { cb(S.chat.subsCache); return; }
+    try {
+      fetch(cfg.workerUrl + '/chat/subscriptions?room=main', {
+        method: 'GET', headers: { 'X-Chat-Secret': cfg.chatToken }
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        var list = (j && j.ok && j.subscriptions) ? j.subscriptions : [];
+        S.chat.subsCache = list;
+        S.chat.subsAt = Date.now();
+        cb(list);
+      }).catch(function () { cb(null); });
+    } catch (e) { cb(null); }
+  }
+  function notifyChatPush_(text) {
+    var cfg = S.push.cfg;
+    if (!cfg || !cfg.chatToken || typeof fetch !== 'function') return;
+    chatPushSubscriptions(function (list) {
+      var subs = [];
+      if (list && list.length) {
+        for (var i = 0; i < list.length; i++) {
+          var s = list[i];
+          if (!s || !s.endpoint) continue;
+          if (String(s.id || '') === String(S.deviceId || '')) continue;   /* 본인 기기 제외 */
+          if (S.push.endpoint && s.endpoint === S.push.endpoint) continue;
+          subs.push({ endpoint: s.endpoint, keys: s.keys || {} });
+        }
+        if (!subs.length) return;   /* 알릴 다른 기기 없음 */
+      }
+      var payload = {
+        room: 'main',
+        title: (S.chat.name || '직원') + ' · 채팅',
+        body: String(text || '').slice(0, 300),
+        url: PUSH_APP_URL,
+        tag: 'chat-main',
+        icon: PUSH_ICON_URL,
+        data: { kind: 'chat', sender: S.chat.name || '', senderDeviceId: S.deviceId }
+      };
+      if (subs.length) payload.subscriptions = subs;
+      try {
+        fetch(cfg.workerUrl + '/chat/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Chat-Secret': cfg.chatToken },
+          body: JSON.stringify(payload)
+        }).catch(function () {});
+      } catch (e) {}
+    });
+  }
+
   /* v21: 주문상태 3분류(매점통합 / 룸주문 / 개인주문) 알림음·표시 ON·OFF — 기기별 localStorage
      새 키 babylon_cat_sound_v2 사용. 예전 babylon_cat_sound_v1 만 있으면 '매점' 설정을 승계(매점 OFF 였으면 세 분류 모두 OFF). */
   var FIFTH_CAT_KEYS = ['매점통합', '룸주문', '개인주문'];
@@ -1410,6 +1957,7 @@
     if (link) link.className = 'gate-link' + (S.gate.showAdmin ? ' hidden' : '');
   }
   function startGate(status) {
+    clearBootstrapCache();
     S.device.approved = false;
     S.device.role = '';
     S.device.status = status || '미등록';
@@ -1527,7 +2075,10 @@
   }
   function loadInitial() {
     api('getBootstrapData', null, function (res) {
+      S.syncing = false;
+      updateSyncHint();
       if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') {
+        clearBootstrapCache();
         S.loaded = true;
         startGate(res.status);
         return;
@@ -1539,7 +2090,8 @@
         renderMain();
         return;
       }
-      applyBootstrap(res);
+      applyBootstrap(res, S.swrPending === true);
+      S.swrPending = false;
       startPolling();
     });
   }
@@ -1618,10 +2170,14 @@
       var on = catSoundOn(g.key);
       h += '<button type="button" class="f5-snd' + (on ? ' on' : '') + '" data-cat-sound="' + esc(g.key) + '">' + (on ? '🔔 ' : '🔕 ') + esc(g.label) + ' ' + (on ? 'ON' : 'OFF') + '</button>';
     }
+    /* v24: 주문상태 4번째 서브탭 — 채팅 (안 읽은 메시지 빨간 배지) */
+    h += '<button type="button" class="f5-snd chat' + (S.fifthSub === '채팅' ? ' on' : '') + '" data-f5-chat-tab="1">💬 채팅' + (S.chat.unread > 0 ? '<span class="f5-chat-badge">' + S.chat.unread + '</span>' : '') + '</button>';
     h += '</div>';
     return h;
   }
   function fifthHtml() {
+    /* v24: 주문상태 서브탭 — 매점통합 · 룸주문 · 개인주문 · 채팅 */
+    if (S.fifthSub === '채팅') return fifthSoundBarHtml() + chatHtml();
     /* v13: 매점주문 / 가게주문 / 셋트주문 ON/OFF — 꺼진 분류는 준비중·완성됨·수령완료 목록에서 숨김 */
     var list = fifthOrders().filter(orderCatOn);
     var prep = [], done = [], served = [];
@@ -2069,6 +2625,7 @@
   function pollTick() {
     if (typeof document !== 'undefined' && document.hidden) return;
     if (!S.device.approved || !S.loaded) return;
+    if (S.chat.ws && S.chat.ws.readyState === 1) { try { S.chat.ws.send(JSON.stringify({ type: 'ping' })); } catch (ePing) {} } /* v24: 채팅 연결 유지 */
     pollFeed();
     checkWaitReminders(); // v21: 완성됨(수령대기) 5분마다 주문한 기기 리마인드
     checkPrepReminders(); // v22: 준비중 5분마다 완성 재촉 리마인드
@@ -2083,6 +2640,7 @@
       S.lastLoad = Date.now();
       var changed = applyFeed(res);
       if (changed) afterLocalChange();
+      saveBootstrapCache(); // v24: 다음에 열 때 즉시 로딩용 스냅샷 갱신
     });
   }
 
@@ -2593,6 +3151,9 @@
   function toggleCatSound(cat) {
     cat = String(cat == null ? '' : cat);
     if (FIFTH_CAT_KEYS.indexOf(cat) < 0) return;
+    if (S.fifthSub === '채팅') { S.fifthSub = cat; saveFifthSub(); renderMain(); return; } /* v24: 채팅 서브탭 → 구분 탭으로 복귀 */
+    S.fifthSub = cat;
+    saveFifthSub();
     var was = catSoundOn(cat);
     S.catSound[cat] = !was;
     saveCatSoundPref();
@@ -2903,6 +3464,7 @@
 
   /* ════════════════ 메인 화면 렌더 ════════════════ */
   function renderMain() {
+    S.renderTick = (S.renderTick || 0) + 1; /* v24: 렌더 횟수 계측(캐시와 동일한 데이터면 불필요한 재렌더 방지) */
     var tabs = document.querySelectorAll('#tabBar .tab');
     for (var i = 0; i < tabs.length; i++) {
       var tk = tabs[i].getAttribute('data-tab');
@@ -2932,7 +3494,11 @@
 
     if (S.tab === 'rooms') el.innerHTML = roomsHtml();
     else if (S.tab === 'persons') el.innerHTML = personsHtml();
-    else if (S.tab === 'fifth') el.innerHTML = fifthHtml();
+    else if (S.tab === 'fifth') {
+      if (S.fifthSub === '채팅') markChatRead(); /* v24: 채팅 화면을 보고 있으면 읽음 처리 */
+      el.innerHTML = fifthHtml();
+      if (S.fifthSub === '채팅') scrollChatToBottom();
+    }
     else if (S.tab === 'log') el.innerHTML = logHtml();
     else el.innerHTML = summaryHtml();
   }
@@ -5072,6 +5638,7 @@
     renderMain();
     if (S.current) renderDetailData();
     if (S.picker.open) renderPickerGrid();
+    saveBootstrapCache(); // v24: 즉시 로딩 캐시도 함께 갱신
   }
 
   /* ════════════════ 정산 · 담당 ════════════════ */
@@ -5261,9 +5828,18 @@
   }
 
   /* ════════════════ 데이터 로드 ════════════════ */
-  function applyBootstrap(res) {
+  function applyBootstrap(res, soft) {
     S.error = '';
     S.loaded = true;
+    var prevSig = S.cacheSig || '';
+    /* v24: 승인된 기기에만 서버가 내려주는 푸시 설정 (workerUrl · vapidPublicKey · chatToken) */
+    if (res.pushConfig && res.pushConfig.workerUrl && res.pushConfig.chatToken) {
+      S.push.cfg = {
+        workerUrl: String(res.pushConfig.workerUrl).replace(/\/+$/, ''),
+        vapidPublicKey: String(res.pushConfig.vapidPublicKey || ''),
+        chatToken: String(res.pushConfig.chatToken || '')
+      };
+    }
     if (res.device) {
       S.device.approved = true;
       S.device.status = '승인';
@@ -5273,6 +5849,7 @@
       S.device.approved = true;
       S.device.status = '승인';
     }
+    if (S.device.name) S.chat.name = S.device.name;
     if (res.pendingDevices != null) S.pendingDevices = Number(res.pendingDevices) || 0;
     S.today = res.today || '';
     S.rooms = res.rooms || [];
@@ -5293,6 +5870,11 @@
     buildMeta();
     processStatusChanges(S.orders);
     if (res.roomEvents) processRoomEvents(res.roomEvents);
+    /* v24: 캐시로 먼저 그린 뒤 도착한 데이터가 캐시와 같으면 불필요한 깜빡임 없이 그대로 둔다 */
+    var sameAsShown = !!(soft && prevSig && prevSig === cacheDataSig());
+    S.syncing = false;
+    updateSyncHint();
+    saveBootstrapCache();
     $('loading').classList.add('hidden');
     if (S.current) {
       var cur = buildCurrent(S.current.key, S.current.type);
@@ -5302,9 +5884,11 @@
       renderDetailData();
       if (S.picker.open) renderPickerGrid();
     }
-    renderMain();
+    if (!sameAsShown) renderMain();
     checkWaitReminders(); // v21: 렌더링 직후 완성됨(수령대기) 5분 경과 리마인드 1회 체크
     checkPrepReminders(); // v22: 렌더링 직후 준비중 5분 경과 리마인드 1회 체크
+    ensureChatConnected(); // v24: 실시간 채팅 WebSocket (푸시 설정 있을 때만)
+    refreshPushState();    // v24: 푸시 구독 상태 갱신
   }
 
   function reloadAll() {
@@ -5384,6 +5968,16 @@
 
     el = t.closest('[data-cat-sound]');
     if (el) { toggleCatSound(el.getAttribute('data-cat-sound') || '매점통합'); return; }
+
+    /* v24: 주문상태 서브탭 — 채팅 · 보내기 · 푸시 알림 토글 */
+    el = t.closest('[data-f5-chat-tab]');
+    if (el) { openFifthChat(); return; }
+
+    el = t.closest('[data-chat-send]');
+    if (el) { sendChatMessage(null); return; }
+
+    el = t.closest('[data-push-toggle]');
+    if (el) { togglePush(); return; }
 
     el = t.closest('[data-room-status]');
     if (el) {
@@ -5551,6 +6145,7 @@
       S.logFilter = 'all';
       S.logCat = S.recentSeg === 'person' ? 'person' : 'room';
       S.logScope = 'today';
+      saveTabPref();
       renderMain();
       return;
     }
@@ -5570,6 +6165,8 @@
       S.tab = el.getAttribute('data-tab');
       S.query = '';
       $('searchInput').value = '';
+      saveTabPref(); /* v24: 기기별 마지막 탭 기억 */
+      if (S.tab === 'fifth' && S.fifthSub === '채팅') { markChatRead(); ensureChatConnected(); }
       renderMain();
       return;
     }
@@ -5618,6 +6215,7 @@
     loadCatSoundPref();
     loadFloorPrefs();
     loadDraftCart();
+    loadTabPref(); // v24: 이 기기에서 마지막으로 보던 탭·주문상태 서브탭 복원
     S.deviceId = getDeviceId();
     $('searchInput').addEventListener('input', function () {
       S.query = this.value || '';
@@ -5668,6 +6266,16 @@
     $('dSettle').addEventListener('click', function () { if (S.current) toggleTargetSettle(S.current.key); });
     $('staffInput').addEventListener('change', function () { changeStaff(this.value); });
     document.addEventListener('click', onDocClick);
+    /* v24: 채팅 입력 — Enter 전송(Shift+Enter 줄바꿈 없음 · 단일 전송) + 입력값 보존 */
+    document.addEventListener('keydown', function (ev) {
+      if (!ev || !ev.target || ev.target.id !== 'chatInput') return;
+      if (ev.key !== 'Enter' || ev.shiftKey) return;
+      try { ev.preventDefault(); } catch (eKd) {}
+      sendChatMessage(null);
+    });
+    document.addEventListener('input', function (ev) {
+      if (ev && ev.target && ev.target.id === 'chatInput') S.chat.input = ev.target.value || '';
+    });
     if (typeof window !== 'undefined' && window.addEventListener) {
       window.addEventListener('popstate', function () {
         if (S.move.open) { closeMoveModal(); }
@@ -5697,6 +6305,9 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
       if (!S.device.approved) return;
+      /* v24: 앱 복귀 시 채팅 WebSocket 즉시 재연결 */
+      if (S.push.cfg && S.push.cfg.chatToken) { S.chat.retry = 0; ensureChatConnected(); }
+      if (chatIsOpen()) { markChatRead(); renderMain(); }
       if (API_OK && S.loaded && (Date.now() - (S.lastLoad || 0)) > 15000) reloadAll();
     });
     if (!API_OK) {
@@ -5704,6 +6315,8 @@
       renderMain();
       return;
     }
+    /* v24 SWR: 저장된 스냅샷이 있으면 '불러오는 중…' 대기 없이 즉시 렌더 → 뒤에서 최신으로 조용히 교체 */
+    if (applyBootstrapCache()) S.swrPending = true;
     loadInitial();
   }
 
@@ -5754,7 +6367,13 @@
       loadFloorPrefs: loadFloorPrefs, saveFloorPrefs: saveFloorPrefs, floorViewOn: floorViewOn, floorSoundOn: floorSoundOn, floorAlertOn: floorAlertOn,
       toggleFloorView: toggleFloorView, toggleFloorSound: toggleFloorSound, floorBtnHtml: floorBtnHtml, roomRoundOf: roomRoundOf,
       applyRoomsFeed: applyRoomsFeed, roomSigOf: roomSigOf, initRoomSeen: initRoomSeen, orderCatOn: orderCatOn,
-      buildMeta: buildMeta, groupOf: groupOf, orderGroupOf: orderGroupOf, isObiVoidOrder: isObiVoidOrder, roomOutFlag: roomOutFlag
+      buildMeta: buildMeta, groupOf: groupOf, orderGroupOf: orderGroupOf, isObiVoidOrder: isObiVoidOrder, roomOutFlag: roomOutFlag,
+      loadTabPref: loadTabPref, saveTabPref: saveTabPref, saveFifthSub: saveFifthSub,
+      cacheDataSig: cacheDataSig, saveBootstrapCache: saveBootstrapCache, clearBootstrapCache: clearBootstrapCache, readBootstrapCache: readBootstrapCache, applyBootstrapCache: applyBootstrapCache, updateSyncHint: updateSyncHint,
+      chatUrl: chatUrl, chatIsOpen: chatIsOpen, connectChat: connectChat, ensureChatConnected: ensureChatConnected, handleChatMessage: handleChatMessage, mergeChatMessages: mergeChatMessages,
+      recomputeChatUnread: recomputeChatUnread, markChatRead: markChatRead, openFifthChat: openFifthChat, sendChatMessage: sendChatMessage, chatHtml: chatHtml, chatTimeText: chatTimeText, chatStatusText: chatStatusText, chatListHtml: chatListHtml, refreshChatDom: refreshChatDom,
+      urlBase64ToUint8Array: urlBase64ToUint8Array, pushSupported: pushSupported, isIosSafariNoHome: isIosSafariNoHome, pushBtnLabel: pushBtnLabel, togglePush: togglePush, subscribePush: subscribePush, unsubscribePush: unsubscribePush,
+      buildPushSubPayload: buildPushSubPayload, postPushSubscription: postPushSubscription, refreshPushState: refreshPushState, notifyChatPush_: notifyChatPush_, chatPushSubscriptions: chatPushSubscriptions
     };
   }
 
