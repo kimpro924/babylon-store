@@ -572,6 +572,20 @@
   .rooms-tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 0 2px 8px; }
   .hide-closed { border: 1.5px solid #d1d5db; background: #ffffff; color: #6b7280; border-radius: 11px; padding: 8px 12px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
   .hide-closed.on { border-color: #2e7bf6; background: #e8f2fe; color: #1b5fd9; }
+  /* ───────── v25.3: 각층룸 '초이스만' 필터 — 초이스(초록)·담초(보라) 두 섹션 구분 ───────── */
+  .rooms-tools { flex-wrap: wrap; row-gap: 6px; }
+  .hide-closed.choice-only { padding: 8px 9px; }
+  .co-summary { font-weight: 800; color: #1b5fd9; }
+  .fg-sec.co-sec.choice { border-color: #86c9a5; background: #f6fcf8; }
+  .fg-sec.co-sec.damcho { border-color: #c4b5fd; background: #faf8ff; }
+  .co-pill { display: inline-flex; align-items: center; border-radius: 10px; padding: 4px 10px; font-size: 15px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
+  .co-pill.choice { color: #0f6b3a; background: #b7e1cd; border: 1.5px solid #137333; }
+  .co-pill.damcho { color: #6D28D9; background: #EDE9FE; border: 2px solid #6D28D9; }
+  .co-line { flex: 1; height: 2px; border-radius: 2px; }
+  .co-line.choice { background: #b7e1cd; }
+  .co-line.damcho { background: #d9cffc; }
+  .co-none { padding: 10px 4px 6px; text-align: center; font-size: 12px; font-weight: 700; color: #9aa1ab; }
+  .co-damcho .rc-damcho { color: #6D28D9; background: #EDE9FE; }
   .rc-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 9px; }
   .rc-act { border: 0; border-radius: 10px; padding: 11px 2px; font-size: 13.5px; font-weight: 900; color: #ffffff; white-space: nowrap; }
   .rc-act.out { background: #b45309; }
@@ -1104,6 +1118,7 @@
     devices: [],
     adminBusy: false,
     hideClosed: true,
+    choiceOnly: false,
     closeBusy: false,
     catSound: { '매점통합': true, '룸주문': true, '개인주문': true },
     catSeen: {},
@@ -1206,6 +1221,49 @@
       inDamcho: inD, damchoRow: dRow,
       pending: base ? !!base.pending : false
     };
+  }
+  /* v25.3: 각층룸 카드의 hall 정보 — hall 전용 카드는 c.hall, 나머지는 방번호로 계산 */
+  function cardHallInfo(c) {
+    if (!c) return null;
+    return c.hall || (c.roomNo ? hallInfoFor(c.roomNo) : null);
+  }
+  /* v25.3: 초이스·담초가 열려 있는 방 번호 목록 — S.hall.choice/damcho 기준, 같은 방은 한 번만 */
+  function choiceOpenNums() {
+    var h = S.hall || {};
+    var ch = h.choice || [], dm = h.damcho || [];
+    var out = { choice: [], damcho: [], all: [] };
+    var seenC = {}, seenD = {}, seenA = {};
+    var i, rn, n, k;
+    for (i = 0; i < ch.length; i++) {
+      rn = ch[i] && ch[i].roomNo;
+      if (!rn) continue;
+      n = Number(rn); k = isFinite(n) ? String(n) : String(rn).trim();
+      if (!k || seenC[k]) continue;
+      seenC[k] = true; out.choice.push(k);
+      if (!seenA[k]) { seenA[k] = true; out.all.push(k); }
+    }
+    for (i = 0; i < dm.length; i++) {
+      rn = dm[i] && dm[i].roomNo;
+      if (!rn) continue;
+      n = Number(rn); k = isFinite(n) ? String(n) : String(rn).trim();
+      if (!k || seenD[k]) continue;
+      seenD[k] = true; out.damcho.push(k);
+      if (!seenA[k]) { seenA[k] = true; out.all.push(k); }
+    }
+    return out;
+  }
+  function choiceOpenCounts() {
+    var o = choiceOpenNums();
+    return { choice: o.choice.length, damcho: o.damcho.length, total: o.all.length };
+  }
+  function roomCardsUniqueCount(cards) {
+    var seen = {}, n = 0;
+    for (var i = 0; i < (cards || []).length; i++) {
+      var k = String(cards[i].roomNo == null ? '' : cards[i].roomNo).trim();
+      if (!k || seen[k]) continue;
+      seen[k] = true; n++;
+    }
+    return n;
   }
   /* v25: 초이스/담초 로컬 낙관적 갱신 — 서버 응답 전에 배지·버튼 즉시 반영 */
   function applyHallChoiceLocal(roomNo, mode) {
@@ -1475,6 +1533,14 @@
   }
   function saveHideClosedPref() {
     writeStore('babylon_hide_closed', S.hideClosed ? 'on' : 'off');
+  }
+  /* v25.3: 각층룸 '초이스만' 필터 (기본 OFF · 기기별 localStorage) */
+  function loadChoiceOnlyPref() {
+    var v = readStore('babylon_choice_only');
+    S.choiceOnly = (v === 'on');
+  }
+  function saveChoiceOnlyPref() {
+    writeStore('babylon_choice_only', S.choiceOnly ? 'on' : 'off');
   }
   /* ════════════════ v24: 0.1초 즉시 로딩 · 마지막 화면 기억 · 실시간 채팅 · 카톡형 웹 푸시 ════════════════ */
   var TAB_IDS = ['rooms', 'persons', 'fifth', 'log', 'summary'];
@@ -4217,7 +4283,8 @@
       cards.push({ key: key, roomNo: pr.roomNo, seat: pr.seat, seq: pr.seq, team: f3 ? String(f3.team || '') : '', time: f3 ? String(f3.time || '') : '', round: prd ? Number(prd[1]) : (f3 && f3.round ? f3.round : 1), active: !!(f3 && !out3 && !obi3), hasRow: !!f3, closed: false, out: out3, obi: obi3, g: g });
     }
     // v25: 초이스·담초에 남아 있지만 방진행·주문 카드에 없는 방(아웃/방트랜스 등) — [끝] 정리용 카드
-    if (canPerm('choice') && S.hall) {
+    // v25.3: '초이스만' 필터 ON 이면 모든 역할이 그 방을 볼 수 있게 카드 생성 (변경 버튼은 권한 있는 역할만)
+    if ((canPerm('choice') || S.choiceOnly) && S.hall) {
       var hallNums = {};
       var hCh = S.hall.choice || [], hDm = S.hall.damcho || [];
       for (i = 0; i < hCh.length; i++) if (hCh[i].roomNo) hallNums[String(hCh[i].roomNo)] = true;
@@ -4257,7 +4324,34 @@
     }
     shown.sort(roomCardSort);
 
-    var html = '<div class="subinfo">진행 중 ' + activeCnt + '곳 · 주문 ' + orderRooms + '곳 · 합계 ' + won(orderTotal) + '</div>';
+    /* v25.3: '초이스만' — 초이스/담초가 열린 방만 초이스(초록)·담초(보라) 두 섹션으로 나눠 보여 준다 */
+    var coChoice = [], coDamcho = [];
+    var coChoiceN = 0, coDamchoN = 0;
+    if (S.choiceOnly) {
+      for (i = 0; i < shown.length; i++) {
+        var hlco = cardHallInfo(shown[i]);
+        if (!hlco) continue;
+        if (hlco.inChoice) coChoice.push(shown[i]);
+        else if (hlco.inDamcho) coDamcho.push(shown[i]);
+      }
+      coChoice.sort(function (a, b) {
+        var ra = (cardHallInfo(a) || {}).choiceRank || 999, rb = (cardHallInfo(b) || {}).choiceRank || 999;
+        return (ra !== rb) ? (ra - rb) : roomCardSort(a, b);
+      });
+      coDamcho.sort(function (a, b) {
+        var ra = (cardHallInfo(a) || {}).damchoRow || 999, rb = (cardHallInfo(b) || {}).damchoRow || 999;
+        return (ra !== rb) ? (ra - rb) : roomCardSort(a, b);
+      });
+      coChoiceN = roomCardsUniqueCount(coChoice);
+      coDamchoN = roomCardsUniqueCount(coDamcho);
+    }
+
+    var html = '';
+    if (S.choiceOnly) {
+      html += '<div class="subinfo co-summary">초이스 ' + coChoiceN + '곳 · 담초 ' + coDamchoN + '곳</div>';
+    } else {
+      html += '<div class="subinfo">진행 중 ' + activeCnt + '곳 · 주문 ' + orderRooms + '곳 · 합계 ' + won(orderTotal) + '</div>';
+    }
     html += '<div class="rooms-tools">';
     if (canPerm('registerRoom') || canPerm('choice')) {
       html += '<div class="rooms-tools-left">';
@@ -4265,12 +4359,39 @@
       if (canPerm('choice')) html += '<button type="button" class="hall-add choice-add" data-choice-add="1">＋ 순번 등록</button>';
       html += '</div>';
     }
-    html += '<button type="button" class="hide-closed' + (S.hideClosed ? ' on' : '') + '" data-hide-closed="1">종료방 숨김 ' + (S.hideClosed ? 'ON' : 'OFF') + '</button></div>';
+    html += '<button type="button" class="hide-closed' + (S.hideClosed ? ' on' : '') + '" data-hide-closed="1">종료방 숨김 ' + (S.hideClosed ? 'ON' : 'OFF') + '</button>';
+    var coNow = choiceOpenCounts();
+    html += '<button type="button" class="hide-closed choice-only' + (S.choiceOnly ? ' on' : '') + '" data-choice-only="1" aria-pressed="' + (S.choiceOnly ? 'true' : 'false') + '" title="초이스 ' + coNow.choice + '곳 · 담초 ' + coNow.damcho + '곳" aria-label="초이스만 보기 ' + (S.choiceOnly ? 'ON' : 'OFF') + ' · 초이스 ' + coNow.choice + '곳 · 담초 ' + coNow.damcho + '곳">초이스만 ' + coNow.total + '</button></div>';
     html += floorBtnHtml();
     // v13: 각층룸 화면에서 '최근 주문' 섹션은 삭제 — 바로 5·4·3·2층 섹션만 표시
     var anyFloor = false;
     for (var f0i = 0; f0i < FLOOR_SECTIONS.length; f0i++) if (floorViewOn(FLOOR_SECTIONS[f0i])) anyFloor = true;
     html += '<div class="roomgrid fg-sections">';
+    if (S.choiceOnly) {
+      /* v25.3: 초이스만 ON — 초이스(초록) 먼저 · 담초(보라) 다음 두 섹션 · 한쪽이 0곳이면 '없음' */
+      if (!anyFloor) html += '<div class="empty">보기 ON인 층이 없어요.<br>위 <b>보기</b> 버튼으로 층을 켜세요.</div>';
+      else if (!coChoice.length && !coDamcho.length) html += '<div class="empty co-empty">현재 초이스 열려 있는 방이 없어요</div>';
+      else {
+        html += '<div class="fg-sec co-sec choice" data-co-sec="choice">';
+        html += '<div class="fg-head co-head"><span class="co-pill choice">초이스 ' + coChoiceN + '곳</span><span class="co-line choice"></span></div>';
+        if (!coChoice.length) html += '<div class="co-none">없음</div>';
+        else {
+          html += '<div class="fg-grid">';
+          for (i = 0; i < coChoice.length; i++) html += roomCardHtml(coChoice[i]);
+          html += '</div>';
+        }
+        html += '</div>';
+        html += '<div class="fg-sec co-sec damcho" data-co-sec="damcho">';
+        html += '<div class="fg-head co-head"><span class="co-pill damcho">담초 ' + coDamchoN + '곳</span><span class="co-line damcho"></span></div>';
+        if (!coDamcho.length) html += '<div class="co-none">없음</div>';
+        else {
+          html += '<div class="fg-grid">';
+          for (i = 0; i < coDamcho.length; i++) html += roomCardHtml(coDamcho[i]);
+          html += '</div>';
+        }
+        html += '</div>';
+      }
+    } else {
     if (!anyFloor) html += '<div class="empty">보기 ON인 층이 없어요.<br>위 <b>보기</b> 버튼으로 층을 켜세요.</div>';
     for (var fi = 0; fi < FLOOR_SECTIONS.length; fi++) {
       var fk = FLOOR_SECTIONS[fi];
@@ -4288,6 +4409,7 @@
       }
       html += '</div>';
     }
+    }
     html += '</div>';
     /* v25: 오른쪽 아래 💬 플로팅 버튼 — 주문상태→채팅과 같은 하나의 채팅방으로 이동 + 안 읽은 메시지 빨간 배지 */
     html += '<button type="button" class="chat-fab" data-chat-fab="1" aria-label="채팅">💬<span class="chat-fab-badge' + (S.chat.unread > 0 ? '' : ' hidden') + '" id="chatFabBadge">' + (S.chat.unread > 0 ? S.chat.unread : '') + '</span></button>';
@@ -4299,6 +4421,13 @@
     saveHideClosedPref();
     renderMain();
     toast('종료방 숨김 ' + (S.hideClosed ? 'ON' : 'OFF'));
+  }
+  /* v25.3: 각층룸 '초이스만' 토글 — 누르는 즉시 반영 · 기기별 localStorage 저장 */
+  function toggleChoiceOnly() {
+    S.choiceOnly = !S.choiceOnly;
+    saveChoiceOnlyPref();
+    renderMain();
+    toast('초이스만 ' + (S.choiceOnly ? 'ON' : 'OFF'));
   }
   /* v25: 방 상태 로컬 낙관적 갱신 — 아웃/오비/재진행 즉시 반영 (배지·색·오비 취소선·합계) */
   function applyRoomStatusLocal(seq, room, status) {
@@ -6665,6 +6794,10 @@
     el = t.closest('[data-hide-closed]');
     if (el) { toggleHideClosed(); return; }
 
+    /* v25.3: 각층룸 '초이스만' 토글 */
+    el = t.closest('[data-choice-only]');
+    if (el) { toggleChoiceOnly(); return; }
+
     /* v25: 입실 등록 · 초이스/담초/끝 · 💬 플로팅 · 웨이터 메뉴 스위치 (v25.2: 순번 등록 모달) */
     el = t.closest('[data-hall-add]');
     if (el) { openHallModal(); return; }
@@ -6906,6 +7039,7 @@
   function init() {
     loadSoundPref();
     loadHideClosedPref();
+    loadChoiceOnlyPref();
     loadCatSoundPref();
     loadFloorPrefs();
     loadDraftCart();
@@ -7096,6 +7230,9 @@
       hallRoomInProgress: hallRoomInProgress, onHallRoomChange: onHallRoomChange, submitHallReserve: submitHallReserve,
       choiceStateNote: choiceStateNote, updateChoiceModalInfo: updateChoiceModalInfo, openChoiceModal: openChoiceModal,
       closeChoiceModal: closeChoiceModal, submitChoiceModal: submitChoiceModal,
+      /* v25.3 */
+      loadChoiceOnlyPref: loadChoiceOnlyPref, saveChoiceOnlyPref: saveChoiceOnlyPref, toggleChoiceOnly: toggleChoiceOnly,
+      choiceOpenNums: choiceOpenNums, choiceOpenCounts: choiceOpenCounts, cardHallInfo: cardHallInfo,
       applyRoomStatusLocal: applyRoomStatusLocal, updateChatFabBadge: updateChatFabBadge, openChatFromRooms: openChatFromRooms,
       adminApplyLocal: adminApplyLocal, adminSetRole: adminSetRole, toggleWaiterMenuManage: toggleWaiterMenuManage
     };
