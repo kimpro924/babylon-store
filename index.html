@@ -738,6 +738,11 @@
   .chat-fab:active { filter: brightness(.92); }
   .chat-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; line-height: 18px; border-radius: 9px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 800; padding: 0 5px; }
   .hall-input { width: 100%; margin-top: 8px; }
+  /* ───────── v25.4: 방번호 직접 입력 — 드롭다운 + 숫자 입력칸 한 줄 ───────── */
+  .hall-roomrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .hall-roomrow .hall-input { margin-top: 0; flex: 1 1 0; min-width: 0; }
+  .hall-roomrow .hall-room-direct { flex: 0 0 42%; text-align: center; font-weight: 800; letter-spacing: 1px; }
+  .hall-room-direct::placeholder { color: #9aa1ab; font-weight: 600; letter-spacing: 0; }
   .ad-waiter-row { justify-content: space-between; }
   .ad-switch { border: 1.5px solid #d1d5db; background: #f3f4f6; color: #6b7280; border-radius: 11px; padding: 8px 12px; font-size: 12.5px; font-weight: 800; min-width: 58px; }
   .ad-switch.on { border-color: #86efac; background: #e3f7ec; color: #0f8a4b; }
@@ -1010,8 +1015,11 @@
 <div id="hallModal" class="hidden">
   <div class="pin-card hall-card">
     <div class="pin-title">＋ 입실 등록</div>
-    <div class="pin-msg">방 잡기(예약)는 구좌명만 적어 미리 잡아 두고, 손님 도착 후 인원을 넣어 입실 등록하세요. 예약한 방은 구좌명이 자동으로 채워져요.</div>
-    <select id="hmRoom" class="m-input hall-input" autocomplete="off"></select>
+    <div class="pin-msg">방 잡기(예약)는 구좌명만 적어 미리 잡아 두고, 손님 도착 후 인원을 넣어 입실 등록하세요. 예약한 방은 구좌명이 자동으로 채워져요. 방번호는 목록에서 고르거나 직접 적어도 돼요.</div>
+    <div class="hall-roomrow">
+      <select id="hmRoom" class="m-input hall-input" autocomplete="off"></select>
+      <input id="hmRoomDirect" class="m-input hall-input hall-room-direct" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="직접 입력" aria-label="방번호 직접 입력" autocomplete="off" enterkeyhint="next">
+    </div>
     <input id="hmHost" class="m-input hall-input" type="text" placeholder="구좌명 (예: 장전무)" autocomplete="off">
     <input id="hmGuests" class="m-input hall-input" type="number" inputmode="numeric" min="1" max="99" placeholder="인원 (숫자)">
     <div id="hmErr" class="pin-err hidden"></div>
@@ -1027,8 +1035,11 @@
 <div id="choiceModal" class="hidden">
   <div class="pin-card hall-card">
     <div class="pin-title">＋ 순번 등록</div>
-    <div class="pin-msg">방번호를 고르고 초이스 등록 · 담초 이동 · 순번 제거를 누르면 바로 반영돼요.</div>
-    <select id="cmRoom" class="m-input hall-input" autocomplete="off"></select>
+    <div class="pin-msg">방번호를 고르거나 직접 적고 초이스 등록 · 담초 이동 · 순번 제거를 누르면 바로 반영돼요.</div>
+    <div class="hall-roomrow">
+      <select id="cmRoom" class="m-input hall-input" autocomplete="off"></select>
+      <input id="cmRoomDirect" class="m-input hall-input hall-room-direct" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="직접 입력" aria-label="방번호 직접 입력" autocomplete="off" enterkeyhint="done">
+    </div>
     <div id="cmInfo" class="choice-info"></div>
     <div id="cmErr" class="pin-err hidden"></div>
     <div class="pin-acts choice-acts">
@@ -1314,6 +1325,46 @@
       toast(roomNo + '호 ' + lb);
     });
   }
+  /* ════════════════ v25.4: 방번호 직접 입력 (입실 등록 · 순번 등록 공용) ════════════════ */
+  var ROOM_DIRECT_RE = /^[0-9]{3}$/;
+  /* 숫자만 남기고 최대 3자리 — 입력칸 즉시 정리 */
+  function cleanRoomDigits(raw) {
+    var v = String(raw == null ? '' : raw).replace(/[^0-9]/g, '');
+    return v.length > 3 ? v.slice(0, 3) : v;
+  }
+  /* 방번호 입력칸 값 — 직접 입력칸이 비어 있지 않으면 직접 입력 우선, 아니면 드롭다운 */
+  function roomInputValueOf(selId, dirId) {
+    var dEl = $(dirId);
+    var d = (dEl && dEl.value != null) ? String(dEl.value).trim() : '';
+    if (d !== '') return d;
+    var sel = $(selId);
+    return (sel && sel.value != null) ? String(sel.value).trim() : '';
+  }
+  /* 바빌론 방 목록(43개)에 있는 방번호인지 — 목록이 없으면 서버가 최종 검증 */
+  function hallRoomExists(roomNo) {
+    var key = String(roomNo == null ? '' : roomNo).trim();
+    if (!key) return false;
+    var rooms = (S.hall && S.hall.rooms) || [];
+    if (!rooms.length) return true;
+    for (var i = 0; i < rooms.length; i++) if (String(rooms[i].roomNo) === key) return true;
+    return false;
+  }
+  /* v25.4: 방번호 입력 검증 — 직접 입력 우선 · 숫자 3자리 · 실제 있는 방 — 서버에는 항상 Number 로 전달 */
+  function resolveRoomNoInput(selId, dirId) {
+    var dEl = $(dirId);
+    var direct = (dEl && dEl.value != null) ? String(dEl.value).trim() : '';
+    var sel = $(selId);
+    var picked = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    if (direct !== '') {
+      if (!ROOM_DIRECT_RE.test(direct)) return { error: '방번호를 숫자로 입력해 주세요', toast: true };
+      var key = String(Number(direct));
+      if (!hallRoomExists(key)) return { error: '없는 방번호예요 (501~211 중 선택)', toast: false };
+      return { roomNo: key, direct: true };
+    }
+    if (!picked) return { error: '방번호를 선택해 주세요.', toast: false };
+    if (!/^[0-9]+$/.test(picked)) return { error: '방번호를 숫자로 입력해 주세요', toast: true };
+    return { roomNo: String(Number(picked)), direct: false };
+  }
   function openHallModal() {
     if (!canPerm('registerRoom')) { toast('입실 등록은 인포·관리자만 할 수 있어요'); return; }
     S.hallForm.open = true;
@@ -1334,6 +1385,7 @@
     }
     if (sel) sel.innerHTML = opts;
     if (sel) sel.value = '';
+    var dirEl = $('hmRoomDirect'); if (dirEl) dirEl.value = '';
     var hEl = $('hmHost'); if (hEl) hEl.value = '';
     var gEl = $('hmGuests'); if (gEl) gEl.value = '';
     var er = $('hmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
@@ -1362,18 +1414,35 @@
     }
     return false;
   }
-  /* v25.2: 방번호를 고르면 기존 구좌명(E열)·인원(D열)을 자동으로 채운다 — 예약 방은 구좌명만, 손님 도착 후 인원만 넣으면 됨 */
-  function onHallRoomChange() {
-    var sel = $('hmRoom');
-    var roomNo = (sel && sel.value != null) ? String(sel.value).trim() : '';
+  /* v25.4: 방번호(드롭다운·직접 입력)에 맞춰 기존 구좌명(E열)·인원(D열)을 자동으로 채운다 — 예약 방은 구좌명만, 손님 도착 후 인원만 넣으면 됨 */
+  function applyHallRoomFill() {
+    var roomNo = roomInputValueOf('hmRoom', 'hmRoomDirect');
     var hEl = $('hmHost'), gEl = $('hmGuests');
     var er = $('hmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
-    if (!roomNo) { if (hEl) hEl.value = ''; if (gEl) gEl.value = ''; return; }
+    if (!roomNo || !ROOM_DIRECT_RE.test(roomNo)) { if (hEl) hEl.value = ''; if (gEl) gEl.value = ''; return; }
     var info = hallInfoFor(roomNo);
     var host = (info && info.host) ? String(info.host) : '';
     var guests = info ? (Number(info.guests) || 0) : 0;
     if (hEl) hEl.value = host;
     if (gEl) gEl.value = guests > 0 ? String(guests) : '';
+  }
+  /* v25.2: 드롭다운에서 방번호를 고르면 직접 입력칸은 비운다 */
+  function onHallRoomChange() {
+    var sel = $('hmRoom');
+    var picked = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    var dEl = $('hmRoomDirect');
+    if (picked && dEl) dEl.value = '';
+    applyHallRoomFill();
+  }
+  /* v25.4: 직접 입력칸에 방번호를 치면 드롭다운은 '방번호 선택'으로 비우고 구좌명·인원 자동 채움(예약 방 포함) */
+  function onHallRoomDirectInput() {
+    var dEl = $('hmRoomDirect');
+    if (dEl) {
+      var cleaned = cleanRoomDigits(dEl.value);
+      if (cleaned !== dEl.value) dEl.value = cleaned;
+      if (cleaned !== '') { var sel = $('hmRoom'); if (sel) sel.value = ''; }
+    }
+    applyHallRoomFill();
   }
   function closeHallModal() {
     S.hallForm.open = false;
@@ -1382,12 +1451,13 @@
   }
   function submitHallModal() {
     if (S.hallForm.busy) return;
-    var sel = $('hmRoom'); var roomNo = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    var rres = resolveRoomNoInput('hmRoom', 'hmRoomDirect');
     var hEl = $('hmHost'); var host = (hEl && hEl.value != null) ? String(hEl.value).trim() : '';
     var gEl = $('hmGuests'); var guests = (gEl && gEl.value != null) ? String(gEl.value).trim() : '';
     var er = $('hmErr');
     function showErr(m) { if (er) { er.textContent = m; er.className = 'pin-err'; } }
-    if (!roomNo) { showErr('방번호를 선택해 주세요.'); return; }
+    if (!rres.roomNo) { showErr(rres.error); if (rres.toast) toast(rres.error); return; }
+    var roomNo = rres.roomNo;
     if (!host) { showErr('구좌명(담당)을 적어 주세요'); return; }
     var gn = Number(guests);
     if (!guests || !isFinite(gn) || gn < 1 || gn > 99) { showErr('인원을 숫자로 적어 주세요'); return; }
@@ -1410,11 +1480,12 @@
   /* v25.2: 방 잡기(예약) — 바빌론 E열(구좌명)만 기록, 방순·인원·방진행은 그대로 */
   function submitHallReserve() {
     if (S.hallForm.busy) return;
-    var sel = $('hmRoom'); var roomNo = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    var rres = resolveRoomNoInput('hmRoom', 'hmRoomDirect');
     var hEl = $('hmHost'); var host = (hEl && hEl.value != null) ? String(hEl.value).trim() : '';
     var er = $('hmErr');
     function showErr(m) { if (er) { er.textContent = m; er.className = 'pin-err'; } }
-    if (!roomNo) { showErr('방번호를 선택해 주세요.'); return; }
+    if (!rres.roomNo) { showErr(rres.error); if (rres.toast) toast(rres.error); return; }
+    var roomNo = rres.roomNo;
     if (!host) { showErr('구좌명(담당)을 적어 주세요'); return; }
     S.hallForm.busy = true;
     var btn = $('hmReserve'); if (btn) { btn.disabled = true; btn.textContent = '예약 중…'; }
@@ -1442,11 +1513,12 @@
     return ' — 빈 방';
   }
   function updateChoiceModalInfo() {
-    var sel = $('cmRoom');
-    var roomNo = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    var roomNo = roomInputValueOf('cmRoom', 'cmRoomDirect');
     var inf = $('cmInfo');
     if (!inf) return;
     if (!roomNo) { inf.textContent = '방번호를 선택해 주세요.'; return; }
+    if (!ROOM_DIRECT_RE.test(roomNo)) { inf.textContent = '방번호를 숫자로 입력해 주세요.'; return; }
+    if (!hallRoomExists(roomNo)) { inf.textContent = roomNo + '호 · 없는 방번호예요'; return; }
     var info = hallInfoFor(roomNo);
     var bits = [];
     if (info) {
@@ -1470,9 +1542,29 @@
     }
     if (sel) sel.innerHTML = opts;
     if (sel) sel.value = '';
+    var dirEl = $('cmRoomDirect'); if (dirEl) dirEl.value = '';
     var er = $('cmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
     updateChoiceModalInfo();
     var md = $('choiceModal'); if (md) md.classList.remove('hidden');
+  }
+  /* v25.4: 순번 등록 모달 — 드롭다운/직접 입력 전환 시 서로 값을 비우고 상태 안내를 즉시 갱신 */
+  function onChoiceRoomChange() {
+    var sel = $('cmRoom');
+    var picked = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    var dEl = $('cmRoomDirect');
+    if (picked && dEl) dEl.value = '';
+    var er = $('cmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
+    updateChoiceModalInfo();
+  }
+  function onChoiceRoomDirectInput() {
+    var dEl = $('cmRoomDirect');
+    if (dEl) {
+      var cleaned = cleanRoomDigits(dEl.value);
+      if (cleaned !== dEl.value) dEl.value = cleaned;
+      if (cleaned !== '') { var sel = $('cmRoom'); if (sel) sel.value = ''; }
+    }
+    var er = $('cmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
+    updateChoiceModalInfo();
   }
   function closeChoiceModal() {
     S.choiceForm.open = false;
@@ -1481,11 +1573,12 @@
   function submitChoiceModal(mode) {
     mode = String(mode == null ? '' : mode).trim();
     if (!mode) return;
-    var sel = $('cmRoom'); var roomNo = (sel && sel.value != null) ? String(sel.value).trim() : '';
     var er = $('cmErr');
     function showErr(m) { if (er) { er.textContent = m; er.className = 'pin-err'; } }
     if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
-    if (!roomNo) { showErr('방번호를 선택해 주세요.'); return; }
+    var rres = resolveRoomNoInput('cmRoom', 'cmRoomDirect');
+    if (!rres.roomNo) { showErr(rres.error); if (rres.toast) toast(rres.error); return; }
+    var roomNo = rres.roomNo;
     var info = hallInfoFor(roomNo);
     if (mode === 'choice') {
       if (!info || !(Number(info.guests) > 0) || !info.host) { showErr('인포 입실 등록이 안 된 방이에요'); return; }
@@ -7126,15 +7219,14 @@
     $('hmOk').addEventListener('click', submitHallModal);
     $('hmReserve').addEventListener('click', submitHallReserve);
     $('hmRoom').addEventListener('change', onHallRoomChange);
+    $('hmRoomDirect').addEventListener('input', onHallRoomDirectInput);
     $('hallModal').addEventListener('click', function (ev) { if (ev.target === this) closeHallModal(); });
     $('cmCancel').addEventListener('click', closeChoiceModal);
     $('cmChoice').addEventListener('click', function () { submitChoiceModal('choice'); });
     $('cmDamcho').addEventListener('click', function () { submitChoiceModal('damcho'); });
     $('cmRemove').addEventListener('click', function () { submitChoiceModal('remove'); });
-    $('cmRoom').addEventListener('change', function () {
-      var er = $('cmErr'); if (er) { er.textContent = ''; er.className = 'pin-err hidden'; }
-      updateChoiceModalInfo();
-    });
+    $('cmRoom').addEventListener('change', onChoiceRoomChange);
+    $('cmRoomDirect').addEventListener('input', onChoiceRoomDirectInput);
     $('choiceModal').addEventListener('click', function (ev) { if (ev.target === this) closeChoiceModal(); });
     document.addEventListener('change', function (ev) {
       var tg = ev && ev.target;
@@ -7228,6 +7320,10 @@
       hallSigOf: hallSigOf, hallInfoFor: hallInfoFor, applyHallChoiceLocal: applyHallChoiceLocal, setRoomChoice: setRoomChoice,
       openHallModal: openHallModal, closeHallModal: closeHallModal, submitHallModal: submitHallModal,
       hallRoomInProgress: hallRoomInProgress, onHallRoomChange: onHallRoomChange, submitHallReserve: submitHallReserve,
+      /* v25.4 */
+      cleanRoomDigits: cleanRoomDigits, roomInputValueOf: roomInputValueOf, hallRoomExists: hallRoomExists,
+      resolveRoomNoInput: resolveRoomNoInput, applyHallRoomFill: applyHallRoomFill,
+      onHallRoomDirectInput: onHallRoomDirectInput, onChoiceRoomChange: onChoiceRoomChange, onChoiceRoomDirectInput: onChoiceRoomDirectInput,
       choiceStateNote: choiceStateNote, updateChoiceModalInfo: updateChoiceModalInfo, openChoiceModal: openChoiceModal,
       closeChoiceModal: closeChoiceModal, submitChoiceModal: submitChoiceModal,
       /* v25.3 */
