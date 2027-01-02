@@ -714,7 +714,7 @@
 
   /* ───────── v25: 입실 등록 · 초이스/담초 · 채팅 플로팅 · 7역할 ───────── */
   .hall-add { border: 1.5px solid #7fb3fb; background: #e8f2fe; color: #1b5fd9; border-radius: 11px; padding: 7px 10px; font-size: 12.5px; font-weight: 800; margin-right: auto; }
-  /* v25.2: 각층룸 상단 [+ 입실 등록][+ 순번 등록] 나란히 · 방 잡기(예약)/순번 등록 모달 */
+  /* v25.2: 각층룸 상단 [+ 입실 등록][+ 순번 등록] 나란히 · 방예약/순번 등록 모달 */
   .rooms-tools-left { display: flex; align-items: center; gap: 6px; margin-right: auto; }
   .rooms-tools-left .hall-add { margin-right: 0; }
   .hall-add.choice-add { border-color: #c4b5fd; background: #f3efff; color: #6d28d9; }
@@ -762,6 +762,27 @@
   .chat-fabtoggle { flex: none; border: 1.5px solid #d1d5db; background: #f3f4f6; color: #6b7280; border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
   .chat-fabtoggle.on { border-color: #86efac; background: #e3f7ec; color: #0f8a4b; }
   .chat-fabhint { font-size: 10.5px; font-weight: 700; color: #9aa1ab; }
+  /* ───────── v26: 특수 방 라벨 · 인원 부족 배지 · 방상태 팝업 · 층 체크 필터 · 일괄 이동 ───────── */
+  .rc-no.special { font-size: 16px; letter-spacing: -0.04em; }
+  .rc-short { font-size: 11px; font-weight: 900; color: #ffffff; background: #d92d20; border-radius: 6px; padding: 1px 5px; }
+  .co-pill.short { color: #b42318; background: #fee4e2; border: 1.5px solid #d92d20; }
+  .rc-acts .rc-act.roomstate { background: #374151; }
+  #roomStatusModal { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(17, 24, 39, .5); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .rs-opts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px; }
+  .rs-opt { border: 1.5px solid #d1d5db; background: #f9fafb; color: #374151; border-radius: 12px; padding: 13px 2px; font-size: 14px; font-weight: 900; }
+  .rs-opt.on.out { border-color: #b45309; background: #FFEDD5; color: #C2410C; }
+  .rs-opt.on.obi { border-color: #1b5fd9; background: #DBEAFE; color: #1D4ED8; }
+  .rs-opt.on.active { border-color: #0f8a4b; background: #e3f7ec; color: #0f6b3a; }
+  .rs-opt.on::after { content: ' ✓'; }
+  .rs-hint { margin-top: 8px; }
+  .hall-floors { display: flex; align-items: center; gap: 5px; margin-top: 8px; }
+  .hf-chip { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 3px; border: 1.5px solid #e5e7eb; background: #ffffff; color: #6b7280; border-radius: 10px; padding: 7px 2px; font-size: 12.5px; font-weight: 800; }
+  .hf-chip input { margin: 0; width: 14px; height: 14px; }
+  .hall-floor-note { margin-top: 5px; font-size: 11px; font-weight: 700; color: #6b7280; }
+  .hall-batch-row { display: flex; gap: 6px; margin: 0 2px 8px; }
+  .hall-batch { flex: 1 1 0; min-width: 0; border: 1.5px solid #86c9a5; background: #f0fdf4; color: #0f6b3a; border-radius: 11px; padding: 8px 4px; font-size: 12.5px; font-weight: 900; white-space: nowrap; }
+  .hall-batch.lack { border-color: #fca5a5; background: #fef2f2; color: #b42318; }
+  .hall-batch.off { opacity: .45; }
 </style>
 </head>
 <body>
@@ -1025,31 +1046,39 @@
   </div>
 </div>
 
-<!-- ═══════════ v25: 입실 등록 모달 (인포 · 관리자) — v25.2: 방 잡기(예약) / 입실 등록 2버튼 ═══════════ -->
+<!-- ═══════════ v25: 입실 등록 모달 (인포 · 관리자) — v26: 방예약 / 입실 등록 · 층 체크 필터 ═══════════ -->
 <div id="hallModal" class="hidden">
   <div class="pin-card hall-card">
     <div class="pin-title">＋ 입실 등록</div>
-    <div class="pin-msg">방 잡기(예약)는 구좌명만 적어 미리 잡아 두고, 손님 도착 후 인원을 넣어 입실 등록하세요. 예약한 방은 구좌명이 자동으로 채워져요. 방번호는 목록에서 고르거나 직접 적어도 돼요.</div>
+    <div class="pin-msg">방예약은 구좌명(원하면 인원도)을 적어 미리 잡아 두고, 손님 도착 후 인원을 넣어 입실 등록하세요. 예약한 방은 구좌명이 자동으로 채워져요. 방번호는 목록에서 고르거나 직접 적어도 돼요.</div>
+    <div class="hall-floors" id="hmFloors">
+      <label class="hf-chip"><input type="checkbox" id="hmFloor5" class="hm-floor" value="5" checked>5층</label>
+      <label class="hf-chip"><input type="checkbox" id="hmFloor4" class="hm-floor" value="4" checked>4층</label>
+      <label class="hf-chip"><input type="checkbox" id="hmFloor3" class="hm-floor" value="3" checked>3층</label>
+      <label class="hf-chip"><input type="checkbox" id="hmFloor2" class="hm-floor" value="2" checked>2층</label>
+      <label class="hf-chip"><input type="checkbox" id="hmFloorResv" class="hm-floor" value="resv">예약</label>
+    </div>
+    <div class="hall-floor-note" id="hmFloorNote">전체 층 · 43방</div>
     <div class="hall-roomrow">
       <select id="hmRoom" class="m-input hall-input" autocomplete="off"></select>
       <input id="hmRoomDirect" class="m-input hall-input hall-room-direct" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="직접 입력" aria-label="방번호 직접 입력" autocomplete="off" enterkeyhint="next">
     </div>
-    <input id="hmHost" class="m-input hall-input" type="text" placeholder="구좌명 (예: 장전무)" autocomplete="off">
+    <input id="hmHost" class="m-input hall-input" type="text" placeholder="구좌명" autocomplete="off">
     <input id="hmGuests" class="m-input hall-input" type="number" inputmode="numeric" min="1" max="99" placeholder="인원 (숫자)">
     <div id="hmErr" class="pin-err hidden"></div>
     <div class="pin-acts hall-acts">
       <button type="button" class="pin-cancel" id="hmCancel">취소</button>
-      <button type="button" class="pin-reserve" id="hmReserve">방 잡기(예약)</button>
+      <button type="button" class="pin-reserve" id="hmReserve">방예약</button>
       <button type="button" class="pin-ok" id="hmOk">입실 등록</button>
     </div>
   </div>
 </div>
 
-<!-- ═══════════ v25.2: 순번 등록 모달 (라운딩 · 관리자) ═══════════ -->
+<!-- ═══════════ v25.2: 순번 등록 모달 (라운딩 · 관리자) — v26: 담초 / 초닫 라벨 ═══════════ -->
 <div id="choiceModal" class="hidden">
   <div class="pin-card hall-card">
     <div class="pin-title">＋ 순번 등록</div>
-    <div class="pin-msg">방번호를 고르거나 직접 적고 초이스 등록 · 담초 이동 · 순번 제거를 누르면 바로 반영돼요.</div>
+    <div class="pin-msg">방번호를 고르거나 직접 적고 초이스 등록 · 담초 · 초닫을 누르면 바로 반영돼요.</div>
     <div class="hall-roomrow">
       <select id="cmRoom" class="m-input hall-input" autocomplete="off"></select>
       <input id="cmRoomDirect" class="m-input hall-input hall-room-direct" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="직접 입력" aria-label="방번호 직접 입력" autocomplete="off" enterkeyhint="done">
@@ -1059,8 +1088,25 @@
     <div class="pin-acts choice-acts">
       <button type="button" class="pin-cancel" id="cmCancel">취소</button>
       <button type="button" class="pin-ok" id="cmChoice">초이스 등록</button>
-      <button type="button" class="pin-ok cm-damcho" id="cmDamcho">담초 이동</button>
-      <button type="button" class="pin-cancel cm-remove" id="cmRemove">순번 제거</button>
+      <button type="button" class="pin-ok cm-damcho" id="cmDamcho">담초</button>
+      <button type="button" class="pin-cancel cm-remove" id="cmRemove">초닫</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ v26: 방상태 팝업 (웨이터 · 관리자) — 아웃 / 오비 체크(선택) · 재진행 ═══════════ -->
+<div id="roomStatusModal" class="hidden">
+  <div class="pin-card hall-card">
+    <div class="pin-title">방상태</div>
+    <div class="pin-msg" id="rsInfo"></div>
+    <div class="rs-opts">
+      <button type="button" class="rs-opt out" id="rsOut" data-rs-pick="out" aria-pressed="false">아웃</button>
+      <button type="button" class="rs-opt obi" id="rsObi" data-rs-pick="obi" aria-pressed="false">오비</button>
+      <button type="button" class="rs-opt active" id="rsActive" data-rs-pick="active" aria-pressed="false">재진행</button>
+    </div>
+    <div class="pin-msg rs-hint">현재 상태를 다시 누르면 해제돼 재진행으로 돌아가요.</div>
+    <div class="pin-acts">
+      <button type="button" class="pin-cancel" id="rsCancel">닫기</button>
     </div>
   </div>
 </div>
@@ -1175,8 +1221,11 @@
     chatFabPos: null,
     fabDrag: { pending: false, active: false, moved: false, startX: 0, startY: 0, baseLeft: 0, baseTop: 0, curLeft: 0, curTop: 0, timer: null, suppressClickUntil: 0 },
     roomChoicePending: {},
-    hallForm: { open: false, busy: false },
-    choiceForm: { open: false }
+    hallForm: { open: false, busy: false, floorFilter: { '5': true, '4': true, '3': true, '2': true, resv: false } },
+    choiceForm: { open: false },
+    /* v26: 방상태 팝업 · 일괄 이동 중복 방지 */
+    roomState: { open: false, seq: '', roomNo: '' },
+    choiceBatchBusy: false
   };
 
   /* ════════════════ v25: 7개 역할 권한 · 웨이터 메뉴 관리 스위치 ════════════════ */
@@ -1249,6 +1298,9 @@
       bangsoon: base ? base.bangsoon : '', team: base ? base.team : '', host: base ? base.host : '',
       guests: guests, names: names, sisterCount: names.length,
       enough: guests > 0 && names.length >= guests,
+      /* v26: 담초·초이스 방에서 인원보다 언니가 적으면 '인원 부족' 배지 (shortBy = 부족 인원) */
+      short: guests > 0 && names.length < guests,
+      shortBy: guests > names.length ? (guests - names.length) : 0,
       inChoice: rank != null, choiceRank: rank,
       inDamcho: inD, damchoRow: dRow,
       pending: base ? !!base.pending : false
@@ -1342,8 +1394,8 @@
       }
       if (res.hall) { S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
       renderMain();
-      var lb = (mode === 'choice') ? ('초이스 ' + (res.rank || '') + '번') : (mode === 'damcho' ? '담초' : '끝');
-      toast(roomNo + '호 ' + lb);
+      var lb = (mode === 'choice') ? ('초이스 ' + (res.rank || '') + '번') : (mode === 'damcho' ? '담초' : '초닫');
+      toast(roomNoTitle(roomNo) + ' ' + lb);
     });
   }
   /* ════════════════ v25.4: 방번호 직접 입력 (입실 등록 · 순번 등록 공용) ════════════════ */
@@ -1386,26 +1438,101 @@
     if (!/^[0-9]+$/.test(picked)) return { error: '방번호를 숫자로 입력해 주세요', toast: true };
     return { roomNo: String(Number(picked)), direct: false };
   }
+  /* v26: 입실 등록 팝업 층 체크 필터 — 체크된 층 방만 드롭다운에 노출, 전부 해제면 전체 노출 */
+  var HALL_FLOOR_KEYS = ['5', '4', '3', '2'];
+  function hallFloorFilterAll() { return { '5': true, '4': true, '3': true, '2': true, resv: false }; }
+  function hallFloorFilterOn(f) {
+    var ff = (S.hallForm && S.hallForm.floorFilter) || null;
+    if (!ff) return true;
+    return ff[String(f)] === true;
+  }
+  /* v26: '예약' 체크 — 바빌론 E열에 구좌명만 있고 방진행에 진행 중이 아닌 예약 방만 */
+  function hallReserveFilterOn() {
+    var ff = (S.hallForm && S.hallForm.floorFilter) || null;
+    return !!(ff && ff.resv === true);
+  }
+  function hallRoomReserved(hr) {
+    return !!(hr && hr.host && String(hr.host).trim() && !hallRoomInProgress(hr.roomNo));
+  }
+  function syncHallFloorFilterDom() {
+    for (var i = 0; i < HALL_FLOOR_KEYS.length; i++) {
+      var el = $('hmFloor' + HALL_FLOOR_KEYS[i]);
+      if (el) el.checked = hallFloorFilterOn(HALL_FLOOR_KEYS[i]);
+    }
+    var rv = $('hmFloorResv');
+    if (rv) rv.checked = hallReserveFilterOn();
+  }
+  function hallFilteredRooms() {
+    var rooms = (S.hall && S.hall.rooms) || [];
+    var on = [];
+    for (var i = 0; i < HALL_FLOOR_KEYS.length; i++) if (hallFloorFilterOn(HALL_FLOOR_KEYS[i])) on.push(HALL_FLOOR_KEYS[i]);
+    var resv = hallReserveFilterOn();
+    if (!on.length && !resv) return rooms.slice(); /* 층 전부 해제 · 예약 아님 → 전체 노출 */
+    var out = [];
+    for (var r = 0; r < rooms.length; r++) {
+      if (on.length && on.indexOf(ledgerFloorOf(rooms[r].roomNo)) < 0) continue;
+      if (resv && !hallRoomReserved(rooms[r])) continue;
+      out.push(rooms[r]);
+    }
+    return out;
+  }
+  function hallFloorNoteText() {
+    var on = [];
+    for (var i = 0; i < HALL_FLOOR_KEYS.length; i++) if (hallFloorFilterOn(HALL_FLOOR_KEYS[i])) on.push(HALL_FLOOR_KEYS[i]);
+    var resv = hallReserveFilterOn();
+    var rooms = hallFilteredRooms();
+    var head;
+    if (!on.length) head = '층 체크 없음 — 전체 층';
+    else if (on.length === HALL_FLOOR_KEYS.length) head = '전체 층';
+    else head = on.join('·') + '층만 보기';
+    return head + (resv ? ' · 예약만' : '') + ' · ' + rooms.length + '방';
+  }
+  /* v26: 입실 등록 드롭다운 — 층 필터 적용 + 특수 방 라벨(roomNoTitle) */
+  function renderHallRoomOptions(keepValue) {
+    var sel = $('hmRoom');
+    var rooms = hallFilteredRooms();
+    var opts = '<option value="">방번호 선택</option>';
+    var keep = '';
+    for (var i = 0; i < rooms.length; i++) {
+      var hr = rooms[i];
+      if (keepValue != null && String(hr.roomNo) === String(keepValue)) keep = String(hr.roomNo);
+      var hasHost = !!(hr.host && String(hr.host).trim());
+      var gNum = Number(hr.guests) || 0;
+      var note;
+      /* v25.2: 방진행엔 없고 바빌론 E열에만 구좌명이 있는 방은 '(예약)' 으로 구분 — v26: 예약 인원 있으면 함께 표시 */
+      if (hallRoomReserved(hr)) note = ' — ' + hr.host + (gNum > 0 ? ' ' + gNum + '명' : '') + ' (예약)';
+      else if (hasHost || gNum > 0) note = ' — ' + (hr.host || '') + (gNum ? (hr.host ? ' ' : '') + gNum + '명' : '');
+      else note = ' — 빈 방';
+      opts += '<option value="' + esc(hr.roomNo) + '">' + esc(roomNoTitle(hr.roomNo) + note) + '</option>';
+    }
+    if (sel) { sel.innerHTML = opts; sel.value = keep; }
+    var nt = $('hmFloorNote'); if (nt) nt.textContent = hallFloorNoteText();
+    return keep;
+  }
+  /* v26: 층 체크 변경 — 체크된 층 방만 다시 채운다. 고르던 방이 빠지면 선택 해제 + 구좌명·인원 자동 채움도 비움 */
+  function onHallFloorToggle() {
+    var ff = {};
+    for (var i = 0; i < HALL_FLOOR_KEYS.length; i++) {
+      var el = $('hmFloor' + HALL_FLOOR_KEYS[i]);
+      ff[HALL_FLOOR_KEYS[i]] = !!(el && el.checked);
+    }
+    var rvEl = $('hmFloorResv');
+    ff.resv = !!(rvEl && rvEl.checked);
+    S.hallForm.floorFilter = ff;
+    var sel = $('hmRoom');
+    var cur = (sel && sel.value != null) ? String(sel.value).trim() : '';
+    var kept = renderHallRoomOptions(cur);
+    if (kept !== cur && sel) sel.value = '';
+    var dEl = $('hmRoomDirect');
+    if (!(dEl && String(dEl.value || '').trim() !== '')) applyHallRoomFill();
+  }
   function openHallModal() {
     if (!canPerm('registerRoom')) { toast('입실 등록은 인포·관리자만 할 수 있어요'); return; }
     S.hallForm.open = true;
     S.hallForm.busy = false;
-    var sel = $('hmRoom');
-    var rooms = (S.hall && S.hall.rooms) || [];
-    var opts = '<option value="">방번호 선택</option>';
-    for (var i = 0; i < rooms.length; i++) {
-      var hr = rooms[i];
-      var hasHost = !!(hr.host && String(hr.host).trim());
-      var gNum = Number(hr.guests) || 0;
-      var note;
-      /* v25.2: 방진행엔 없고 바빌론 E열에만 구좌명이 있는 방은 '(예약)' 으로 구분 */
-      if (hasHost && !hallRoomInProgress(hr.roomNo)) note = ' — ' + hr.host + ' (예약)';
-      else if (hasHost || gNum > 0) note = ' — ' + (hr.host || '') + (gNum ? (hr.host ? ' ' : '') + gNum + '명' : '');
-      else note = ' — 빈 방';
-      opts += '<option value="' + esc(hr.roomNo) + '">' + esc(hr.roomNo + '호' + note) + '</option>';
-    }
-    if (sel) sel.innerHTML = opts;
-    if (sel) sel.value = '';
+    S.hallForm.floorFilter = hallFloorFilterAll(); /* 열 때마다 전체 층 체크로 초기화 */
+    syncHallFloorFilterDom();
+    renderHallRoomOptions('');
     var dirEl = $('hmRoomDirect'); if (dirEl) dirEl.value = '';
     var hEl = $('hmHost'); if (hEl) hEl.value = '';
     var gEl = $('hmGuests'); if (gEl) gEl.value = '';
@@ -1470,6 +1597,57 @@
     S.hallForm.busy = false;
     var md = $('hallModal'); if (md) md.classList.add('hidden');
   }
+  /* v26: 낙관적 입실 등록 — 서버 응답 전에 각층룸·hall 에 바로 반영 (방진행 첫 빈 순번 추정) */
+  function nextRoomSeqGuess() {
+    var used = {}, i, a;
+    var arr = S.allRooms || [];
+    for (i = 0; i < arr.length; i++) { a = arr[i]; if (a && a.seq != null && String(a.seq).trim() !== '') used[String(a.seq).trim()] = true; }
+    arr = S.rooms || [];
+    for (i = 0; i < arr.length; i++) { a = arr[i]; if (a && a.seq != null && String(a.seq).trim() !== '') used[String(a.seq).trim()] = true; }
+    for (var n = 1; n <= 100; n++) if (!used[String(n)]) return String(n);
+    return String((S.allRooms || []).length + 1);
+  }
+  function clientNowHHMM() {
+    try {
+      var d = new Date();
+      return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    } catch (e) { return ''; }
+  }
+  function applyRegisterRoomLocal(roomNo, host, guests, seq) {
+    var key = String(Number(roomNo));
+    var h = S.hall || (S.hall = { rooms: [], choice: [], damcho: [] });
+    var hrooms = h.rooms || (h.rooms = []);
+    for (var i = 0; i < hrooms.length; i++) {
+      if (String(hrooms[i].roomNo) !== key) continue;
+      hrooms[i].bangsoon = String(seq || '');
+      hrooms[i].guests = Number(guests) || 0;
+      hrooms[i].host = host;
+      hrooms[i].team = '';
+      break;
+    }
+    var t = clientNowHHMM();
+    var k = (seq ? seq + ' · ' : '') + key + (host ? ' · ' + host : '');
+    if (!S.allRooms) S.allRooms = [];
+    if (!S.rooms) S.rooms = [];
+    S.allRooms.push({ seq: String(seq || ''), room: key, name: host, team: '', out: false, obi: false, key: k, time: t, round: 1 });
+    S.rooms.push({ key: k, seq: String(seq || ''), roomNo: key, seat: host, team: '', dup: 1, round: 1, time: t, obi: false, out: false });
+    S.hallSig = hallSigOf(S.hall);
+    S.roomsSig = roomSigOf(S.rooms);
+    S.allRoomsSig = roomSigOf(S.allRooms);
+  }
+  /* v26: 방예약 낙관적 반영 — hall 구좌명(과 적었으면 인원)만 먼저 바꾼다. 방진행·방순은 그대로 */
+  function applyReserveRoomLocal(roomNo, host, guests) {
+    var key = String(Number(roomNo));
+    var h = S.hall || (S.hall = { rooms: [], choice: [], damcho: [] });
+    var hrooms = h.rooms || (h.rooms = []);
+    for (var i = 0; i < hrooms.length; i++) {
+      if (String(hrooms[i].roomNo) !== key) continue;
+      hrooms[i].host = host;
+      if (guests != null && Number(guests) > 0) hrooms[i].guests = Number(guests);
+      break;
+    }
+    S.hallSig = hallSigOf(S.hall);
+  }
   function submitHallModal() {
     if (S.hallForm.busy) return;
     var rres = resolveRoomNoInput('hmRoom', 'hmRoomDirect');
@@ -1482,46 +1660,83 @@
     if (!host) { showErr('구좌명(담당)을 적어 주세요'); return; }
     var gn = Number(guests);
     if (!guests || !isFinite(gn) || gn < 1 || gn > 99) { showErr('인원을 숫자로 적어 주세요'); return; }
+    var gnR = Math.round(gn);
     S.hallForm.busy = true;
-    var btn = $('hmOk'); if (btn) { btn.disabled = true; btn.textContent = '등록 중…'; }
-    api('registerRoom', { roomNo: Number(roomNo), host: host, guests: Math.round(gn) }, function (res) {
+    /* v26: 낙관적 즉시 반영 — 팝업을 바로 닫고 화면·성공 토스트를 먼저 갱신, 실패 시에만 롤백 + 오류 토스트 */
+    var snap = null;
+    try { snap = JSON.parse(JSON.stringify({ hall: S.hall, rooms: S.rooms, allRooms: S.allRooms })); } catch (eSnap) { snap = null; }
+    var seqGuess = nextRoomSeqGuess();
+    applyRegisterRoomLocal(roomNo, host, gnR, seqGuess);
+    closeHallModal();
+    afterLocalChange();
+    toast(roomNoTitle(roomNo) + ' · ' + gnR + '명 · ' + host + ' · 순번 ' + seqGuess + ' 등록');
+    api('registerRoom', { roomNo: Number(roomNo), host: host, guests: gnR }, function (res) {
       S.hallForm.busy = false;
-      if (btn) { btn.disabled = false; btn.textContent = '입실 등록'; }
-      if (!res || !res.ok) { showErr((res && res.error) ? res.error : '입실 등록에 실패했어요'); return; }
+      if (!res || !res.ok) {
+        if (snap) {
+          S.hall = snap.hall; S.hallSig = hallSigOf(S.hall);
+          S.rooms = snap.rooms; S.roomsSig = roomSigOf(S.rooms);
+          S.allRooms = snap.allRooms; S.allRoomsSig = roomSigOf(S.allRooms);
+        }
+        afterLocalChange();
+        toast((res && res.error) ? res.error : '입실 등록에 실패했어요');
+        return;
+      }
       if (res.hall) { S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
       if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
       if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
-      closeHallModal();
       afterLocalChange();
-      var msg = res.roomNo + '호 · ' + res.guests + '명 · ' + res.host + ' · 순번 ' + res.seq + ' 등록';
-      if (res.warnings && res.warnings.length) msg += ' (' + res.warnings.join(', ') + ')';
-      toast(msg);
+      var realSeq = (res.seq != null && String(res.seq) !== '') ? String(res.seq) : seqGuess;
+      if (realSeq !== seqGuess || (res.warnings && res.warnings.length)) {
+        var msg = roomNoTitle(res.roomNo != null ? res.roomNo : roomNo) + ' · ' + gnR + '명 · ' + host + ' · 순번 ' + realSeq + ' 등록';
+        if (res.warnings && res.warnings.length) msg += ' (' + res.warnings.join(', ') + ')';
+        toast(msg);
+      }
     });
   }
-  /* v25.2: 방 잡기(예약) — 바빌론 E열(구좌명)만 기록, 방순·인원·방진행은 그대로 */
+  /* v25.2: 방예약 — 바빌론 E열(구좌명) 기록 · v26: 인원을 적었으면 D열(인원)도 같이 저장, 안 적었으면 D열은 빈칸 그대로 */
   function submitHallReserve() {
     if (S.hallForm.busy) return;
     var rres = resolveRoomNoInput('hmRoom', 'hmRoomDirect');
     var hEl = $('hmHost'); var host = (hEl && hEl.value != null) ? String(hEl.value).trim() : '';
+    var gEl = $('hmGuests'); var gRaw = (gEl && gEl.value != null) ? String(gEl.value).trim() : '';
     var er = $('hmErr');
     function showErr(m) { if (er) { er.textContent = m; er.className = 'pin-err'; } }
     if (!rres.roomNo) { showErr(rres.error); if (rres.toast) toast(rres.error); return; }
     var roomNo = rres.roomNo;
     if (!host) { showErr('구좌명(담당)을 적어 주세요'); return; }
+    /* v26: 인원은 선택 입력 — 적었으면 같이 저장, 안 적었으면 빈칸으로 둔다 */
+    var hasGuests = gRaw !== '';
+    var gnR = 0;
+    if (hasGuests) {
+      var gn = Number(gRaw);
+      if (!isFinite(gn) || Math.floor(gn) !== gn || gn < 1 || gn > 99) { showErr('인원을 숫자로 적어 주세요'); return; }
+      gnR = gn;
+    }
     S.hallForm.busy = true;
-    var btn = $('hmReserve'); if (btn) { btn.disabled = true; btn.textContent = '예약 중…'; }
-    api('reserveRoom', { roomNo: Number(roomNo), host: host }, function (res) {
+    /* v26: 낙관적 즉시 반영 — 팝업을 바로 닫고 hall 구좌명(·인원) 먼저 반영, 실패 시에만 롤백 + 오류 토스트 */
+    var snap = null;
+    try { snap = JSON.parse(JSON.stringify({ hall: S.hall })); } catch (eSnap) { snap = null; }
+    applyReserveRoomLocal(roomNo, host, hasGuests ? gnR : null);
+    closeHallModal();
+    afterLocalChange();
+    var okMsg = roomNoTitle(roomNo) + ' · ' + host + (hasGuests ? ' · ' + gnR + '명' : '') + ' 예약';
+    toast(okMsg);
+    var args = { roomNo: Number(roomNo), host: host };
+    if (hasGuests) args.guests = gnR;
+    api('reserveRoom', args, function (res) {
       S.hallForm.busy = false;
-      if (btn) { btn.disabled = false; btn.textContent = '방 잡기(예약)'; }
-      if (!res || !res.ok) { showErr((res && res.error) ? res.error : '방 예약에 실패했어요'); return; }
+      if (!res || !res.ok) {
+        if (snap) { S.hall = snap.hall; S.hallSig = hallSigOf(S.hall); }
+        afterLocalChange();
+        toast((res && res.error) ? res.error : '방 예약에 실패했어요');
+        return;
+      }
       if (res.hall) { S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
       if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
       if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
-      closeHallModal();
       afterLocalChange();
-      var msg = res.roomNo + '호 · ' + res.host + ' 예약';
-      if (res.warnings && res.warnings.length) msg += ' (' + res.warnings.join(', ') + ')';
-      toast(msg);
+      if (res.warnings && res.warnings.length) toast(okMsg + ' (' + res.warnings.join(', ') + ')');
     });
   }
 
@@ -1539,7 +1754,7 @@
     if (!inf) return;
     if (!roomNo) { inf.textContent = '방번호를 선택해 주세요.'; return; }
     if (!ROOM_DIRECT_RE.test(roomNo)) { inf.textContent = '방번호를 숫자로 입력해 주세요.'; return; }
-    if (!hallRoomExists(roomNo)) { inf.textContent = roomNo + '호 · 없는 방번호예요'; return; }
+    if (!hallRoomExists(roomNo)) { inf.textContent = roomNoTitle(roomNo) + ' · 없는 방번호예요'; return; }
     var info = hallInfoFor(roomNo);
     var bits = [];
     if (info) {
@@ -1548,7 +1763,7 @@
       else if (info.inChoice) bits.push('초이스 ' + info.choiceRank + '번');
       bits.push('인원 ' + (Number(info.guests) || 0) + ' · 언니 ' + (Number(info.sisterCount) || 0));
     }
-    inf.textContent = roomNo + '호 · ' + (bits.length ? bits.join(' · ') : '빈 방');
+    inf.textContent = roomNoTitle(roomNo) + ' · ' + (bits.length ? bits.join(' · ') : '빈 방');
   }
   function openChoiceModal() {
     if (!canPerm('choice')) { toast('순번 등록은 라운딩·관리자만 할 수 있어요'); return; }
@@ -1559,7 +1774,7 @@
     for (var i = 0; i < rooms.length; i++) {
       var hr = rooms[i];
       var note = choiceStateNote(hallInfoFor(hr.roomNo));
-      opts += '<option value="' + esc(hr.roomNo) + '">' + esc(hr.roomNo + '호' + note) + '</option>';
+      opts += '<option value="' + esc(hr.roomNo) + '">' + esc(roomNoTitle(hr.roomNo) + note) + '</option>';
     }
     if (sel) sel.innerHTML = opts;
     if (sel) sel.value = '';
@@ -4325,9 +4540,26 @@
     }
     return p;
   }
+  /* v26: 특수 방 라벨 — 내부 방번호 키(206·412·311·211)는 그대로 두고 화면 표시만 통일 */
+  var SPECIAL_ROOM_LABELS = { '206': '206호(VIP)', '412': '412호(대방)', '311': '311호(대방)', '211': '211호(대방)' };
+  function roomNoKeyText(roomNo) {
+    return String(roomNo == null ? '' : roomNo).trim().replace(/호$/, '');
+  }
+  /* 방번호 표시(번호만) — 206 → '206호(VIP)' · 412 → '412호(대방)' · 그 외 '501' 그대로 */
+  function roomNoText(roomNo) {
+    var t = roomNoKeyText(roomNo);
+    if (!t) return '';
+    return SPECIAL_ROOM_LABELS[t] || t;
+  }
+  /* 방번호 표시('호' 포함) — 206 → '206호(VIP)' · 그 외 '501' → '501호' */
+  function roomNoTitle(roomNo) {
+    var t = roomNoKeyText(roomNo);
+    if (!t) return '';
+    return SPECIAL_ROOM_LABELS[t] || (t + '호');
+  }
   function roomLabel(key) {
     var r = roomKeyInfo(key);
-    return (r.roomNo + (r.seat ? ' ' + r.seat : '')).trim();
+    return (roomNoText(r.roomNo) + (r.seat ? ' ' + r.seat : '')).trim();
   }
   /* v16: 방 팀(알파벳) 찾기 — 현재 방 목록(S.rooms·allRooms)의 team. { found, team } */
   function roomTeamOf(key) {
@@ -4358,7 +4590,7 @@
     var r = roomKeyInfo(target);
     var h = '';
     if (r.seq) h += '<span class="rc-seq who-seq">' + esc(r.seq) + '</span>';
-    var roomTxt = (r.roomNo + (r.seat ? ' ' + r.seat : '')).trim() || String(target || '');
+    var roomTxt = (roomNoText(r.roomNo) + (r.seat ? ' ' + r.seat : '')).trim() || String(target || '');
     h += '<span class="who-room">' + esc(roomTxt) + '</span>';
     var ti = roomTeamOf(target);
     if (ti.team) h += '<span class="rc-team who-team">' + esc(ti.team) + '</span>';
@@ -4565,6 +4797,152 @@
     var m = String((c && c.key) || '').match(/\((\d+)\)\s*$/);
     return m ? Number(m[1]) : 1;
   }
+  /* ════════════════ v26: 일괄 이동 (인원 충족 → 담초 · 인원 부족 → 초이스) ════════════════ */
+  /* 초이스(AM)에 있으면서 인원 충족 배지가 뜨는 방 번호 목록 */
+  function enoughChoiceRooms() {
+    var out = [], seen = {};
+    var ch = (S.hall && S.hall.choice) || [];
+    for (var i = 0; i < ch.length; i++) {
+      var rn = ch[i] && ch[i].roomNo;
+      if (!rn) continue;
+      var key = String(rn);
+      if (seen[key]) continue;
+      var info = hallInfoFor(key);
+      if (!info || !info.inChoice || !info.enough) continue;
+      seen[key] = true; out.push(key);
+    }
+    return out;
+  }
+  /* 담초(AN)에 있으면서 인원 부족인 방 번호 목록 (인원 > 0 이고 언니 수 < 인원) */
+  function lackDamchoRooms() {
+    var out = [], seen = {};
+    var dm = (S.hall && S.hall.damcho) || [];
+    for (var i = 0; i < dm.length; i++) {
+      var rn = dm[i] && dm[i].roomNo;
+      if (!rn) continue;
+      var key = String(rn);
+      if (seen[key]) continue;
+      var info = hallInfoFor(key);
+      if (!info || !info.inDamcho || !(info.guests > 0) || info.sisterCount >= info.guests) continue;
+      seen[key] = true; out.push(key);
+    }
+    return out;
+  }
+  /* 일괄 이동 — kind 'enough'(초이스 충족 → 담초) · 'lack'(담초 부족 → 초이스)
+     확인 팝업 1회 · 낙관적 즉시 반영 · 실패 시 롤백 · 서버는 기존 setRoomChoice 재사용(AM/AN 만, AO 미침범) */
+  function runChoiceBatch(kind) {
+    var toDamcho = (kind === 'enough');
+    if (!canPerm('choice')) { toast('초이스·담초는 라운딩·관리자만 할 수 있어요'); return; }
+    if (S.choiceBatchBusy) return;
+    var targets = toDamcho ? enoughChoiceRooms() : lackDamchoRooms();
+    if (!targets.length) { toast(toDamcho ? '인원 충족인 초이스 방이 없어요' : '인원 부족인 담초 방이 없어요'); return; }
+    var mode = toDamcho ? 'damcho' : 'choice';
+    var names = [];
+    for (var n = 0; n < targets.length; n++) names.push(roomNoTitle(targets[n]));
+    var msg = (toDamcho ? ('인원 충족 ' + targets.length + '방을 담초로 이동할까요?\n') : ('인원 부족 ' + targets.length + '방을 초이스로 이동할까요?\n')) + names.join(', ');
+    var ok = false;
+    try { ok = window.confirm(msg); } catch (e) { ok = false; }
+    if (!ok) return;
+    S.choiceBatchBusy = true;
+    var prevHall = null;
+    try { prevHall = JSON.parse(JSON.stringify(S.hall)); } catch (e0) { prevHall = null; }
+    for (var i = 0; i < targets.length; i++) applyHallChoiceLocal(targets[i], mode);
+    renderMain();
+    var idx = 0, failed = [], lastHall = null;
+    function doneAll() {
+      S.choiceBatchBusy = false;
+      if (failed.length) {
+        if (prevHall) { S.hall = prevHall; S.hallSig = hallSigOf(S.hall); }
+        renderMain();
+        toast('일괄 이동 실패 — 원래대로 되돌렸어요');
+        return;
+      }
+      if (lastHall) { S.hall = lastHall; S.hallSig = hallSigOf(S.hall); }
+      renderMain();
+      toast(toDamcho ? ('인원 충족 ' + targets.length + '방 담초로 이동') : ('인원 부족 ' + targets.length + '방 초이스로 이동'));
+    }
+    function step() {
+      if (idx >= targets.length) { doneAll(); return; }
+      var rn = targets[idx];
+      api('setRoomChoice', { roomNo: Number(rn), mode: mode }, function (res) {
+        if (!res || !res.ok) failed.push(rn);
+        else if (res.hall) lastHall = res.hall;
+        idx++;
+        step();
+      });
+    }
+    step();
+  }
+
+  /* ════════════════ v26: 방상태 팝업 (아웃 / 오비 체크 선택 · 다시 누르면 재진행) ════════════════ */
+  function roomStatusStateOf(seq, roomNo) {
+    var seqTxt = String(seq == null ? '' : seq).trim();
+    var roomTxt = String(roomNo == null ? '' : roomNo).trim();
+    var i, a;
+    for (i = 0; i < (S.allRooms || []).length; i++) {
+      a = S.allRooms[i];
+      if (!a || String(a.room) !== roomTxt) continue;
+      if (seqTxt !== '' && String(a.seq) !== seqTxt) continue;
+      if (a.out === true) return 'out';
+      if (a.obi === true) return 'obi';
+      return 'active';
+    }
+    for (i = 0; i < (S.rooms || []).length; i++) {
+      a = S.rooms[i];
+      if (!a || String(a.roomNo) !== roomTxt) continue;
+      if (seqTxt !== '' && String(a.seq) !== seqTxt) continue;
+      if (a.out === true) return 'out';
+      if (a.obi === true) return 'obi';
+      return 'active';
+    }
+    return 'active';
+  }
+  function roomStatusStateLabel(st) { return st === 'out' ? '아웃' : (st === 'obi' ? '오비' : '진행 중'); }
+  function renderRoomStatusModal() {
+    var st = roomStatusStateOf(S.roomState.seq, S.roomState.roomNo);
+    var info = $('rsInfo');
+    if (info) {
+      var hi = hallInfoFor(S.roomState.roomNo);
+      var who = (hi && hi.host) ? String(hi.host) : '';
+      info.textContent = ((S.roomState.seq ? S.roomState.seq + ' · ' : '') + roomNoText(S.roomState.roomNo) + (who ? ' ' + who : '') + ' — 현재: ' + roomStatusStateLabel(st)).trim();
+    }
+    var ob = $('rsOut'), oi = $('rsObi'), ac = $('rsActive');
+    if (ob) { ob.className = 'rs-opt out' + (st === 'out' ? ' on' : ''); ob.setAttribute('aria-pressed', st === 'out' ? 'true' : 'false'); }
+    if (oi) { oi.className = 'rs-opt obi' + (st === 'obi' ? ' on' : ''); oi.setAttribute('aria-pressed', st === 'obi' ? 'true' : 'false'); }
+    if (ac) { ac.className = 'rs-opt active' + (st === 'active' ? ' on' : ''); ac.setAttribute('aria-pressed', st === 'active' ? 'true' : 'false'); }
+  }
+  function openRoomStatusModal(seq, roomNo) {
+    if (!canPerm('roomStatus')) { toast('아웃·오비·재진행은 웨이터·관리자만 할 수 있어요'); return; }
+    S.roomState.open = true;
+    S.roomState.seq = String(seq == null ? '' : seq).trim();
+    S.roomState.roomNo = String(roomNo == null ? '' : roomNo).trim();
+    renderRoomStatusModal();
+    var md = $('roomStatusModal'); if (md) md.classList.remove('hidden');
+  }
+  function closeRoomStatusModal() {
+    S.roomState.open = false;
+    var md = $('roomStatusModal'); if (md) md.classList.add('hidden');
+  }
+  /* 아웃/오비 = 체크 선택, 현재 상태를 다시 누르면 해제 → 재진행. 기존 setRoomStatus 재사용(낙관적·롤백) */
+  function pickRoomStatus(status) {
+    status = String(status == null ? '' : status).trim();
+    if (['out', 'obi', 'active'].indexOf(status) < 0) return;
+    var seq = S.roomState.seq, roomNo = S.roomState.roomNo;
+    if (!roomNo) { closeRoomStatusModal(); return; }
+    var cur = roomStatusStateOf(seq, roomNo);
+    var next;
+    if (status === 'active') {
+      if (cur === 'active') { closeRoomStatusModal(); return; }
+      next = 'active';
+    } else if (cur === status) {
+      next = 'active'; /* 현재 상태를 다시 누르면 해제 → 재진행 */
+    } else {
+      next = status;
+    }
+    closeRoomStatusModal();
+    setRoomStatus(seq, roomNo, next);
+  }
+
   /* v13: 각층룸 방 카드 — 방순·룸넘버·구좌명·팀(알파벳)·회차 배지·입실시간 + 큰 아웃/오비 버튼 */
   function roomCardHtml(c) {
     var g2 = c.g;
@@ -4574,7 +4952,9 @@
     html += '<div class="roomcard' + (g2 ? ' has' : '') + '" role="button" tabindex="0" data-room="' + enc(c.key) + '">';
     html += '<div class="rc-head">';
     if (c.seq) html += '<span class="rc-seq">' + esc(c.seq) + '</span>';
-    html += '<span class="rc-no">' + esc(c.roomNo || '?') + '</span>';
+    var rnTxt = roomNoText(c.roomNo);
+    var rnSp = !!(rnTxt && rnTxt !== String(c.roomNo == null ? '' : c.roomNo).trim());
+    html += '<span class="rc-no' + (rnSp ? ' special' : '') + '">' + esc(rnTxt || '?') + '</span>';
     if (round > 1) html += '<span class="rc-dup">회차' + round + '</span>';
     if (c.out) html += '<span class="rc-off out">아웃</span>';
     else if (c.obi) html += '<span class="rc-off obi">오비</span>';
@@ -4587,6 +4967,8 @@
       if (hl.inChoice) html += '<span class="rc-choice">초이스 ' + hl.choiceRank + '번</span>';
       if (hl.inDamcho) html += '<span class="rc-damcho">담초</span>';
       if (hl.enough) html += '<span class="rc-enough">인원 충족</span>';
+      /* v26: 초이스·담초 상태인데 인원보다 언니가 적으면 '인원 부족' 배지 (예: 인원 부족 (-1명)) */
+      else if (hl.short && (hl.inChoice || hl.inDamcho)) html += '<span class="rc-short">인원 부족 (-' + hl.shortBy + '명)</span>';
       if (hl.guests > 0 || hl.sisterCount > 0) html += '<span class="rc-guests">인원 ' + hl.guests + ' · 언니 ' + hl.sisterCount + '</span>';
       html += '</div>';
     }
@@ -4614,25 +4996,19 @@
     }
     // v12: 진행중 방 → 아웃/오비 버튼 · 이미 아웃/오비인 방 → 재진행 버튼 (방진행 체크박스 조작)
     // v25: 아웃/오비/재진행은 웨이터·관리자만 (canPerm('roomStatus'))
-    if (c.seq && c.roomNo && canPerm('roomStatus')) {
-      if (c.out || c.obi) {
-        html += '<div class="rc-acts"><button type="button" class="rc-act active" data-room-status="active" data-room-seq="' + esc(c.seq) + '" data-room-no="' + esc(c.roomNo) + '">재진행</button></div>';
-      } else if (c.active) {
-        html += '<div class="rc-acts">'
-          + '<button type="button" class="rc-act out" data-room-status="out" data-room-seq="' + esc(c.seq) + '" data-room-no="' + esc(c.roomNo) + '">아웃</button>'
-          + '<button type="button" class="rc-act obi" data-room-status="obi" data-room-seq="' + esc(c.seq) + '" data-room-no="' + esc(c.roomNo) + '">오비</button>'
-          + '</div>';
-      }
+    // v26: 개별 아웃·오비·재진행 버튼 대신 [방상태] 버튼 하나 → 팝업에서 아웃/오비/재진행 선택
+    if (c.seq && c.roomNo && canPerm('roomStatus') && (c.active || c.out || c.obi)) {
+      html += '<div class="rc-acts"><button type="button" class="rc-act roomstate" data-room-state-open="1" data-room-seq="' + esc(c.seq) + '" data-room-no="' + esc(c.roomNo) + '">방상태</button></div>';
     }
-    /* v25: 라운딩 초이스/담초/끝 — 방 카드에서 바로 (권한: 라운딩·관리자) */
+    /* v25: 라운딩 초이스/담초/초닫 — 방 카드에서 바로 (권한: 라운딩·관리자) — v26: 담초로→담초 · 끝→초닫 */
     if (canPerm('choice') && c.roomNo) {
       html += '<div class="rc-acts rc-choice-acts">';
       if (hl && hl.inDamcho) {
         html += '<button type="button" class="rc-act choice" data-choice-mode="choice" data-choice-room="' + esc(c.roomNo) + '">초이스</button>'
-          + '<button type="button" class="rc-act choice-end" data-choice-mode="remove" data-choice-room="' + esc(c.roomNo) + '">끝</button>';
+          + '<button type="button" class="rc-act choice-end" data-choice-mode="remove" data-choice-room="' + esc(c.roomNo) + '">초닫</button>';
       } else if (hl && hl.inChoice) {
-        html += '<button type="button" class="rc-act damcho" data-choice-mode="damcho" data-choice-room="' + esc(c.roomNo) + '">담초로</button>'
-          + '<button type="button" class="rc-act choice-end" data-choice-mode="remove" data-choice-room="' + esc(c.roomNo) + '">끝</button>';
+        html += '<button type="button" class="rc-act damcho" data-choice-mode="damcho" data-choice-room="' + esc(c.roomNo) + '">담초</button>'
+          + '<button type="button" class="rc-act choice-end" data-choice-mode="remove" data-choice-room="' + esc(c.roomNo) + '">초닫</button>';
       } else {
         html += '<button type="button" class="rc-act choice" data-choice-mode="choice" data-choice-room="' + esc(c.roomNo) + '">초이스</button>';
       }
@@ -4756,12 +5132,24 @@
     /* v25.3: '초이스만' — 초이스/담초가 열린 방만 초이스(초록)·담초(보라) 두 섹션으로 나눠 보여 준다 */
     var coChoice = [], coDamcho = [];
     var coChoiceN = 0, coDamchoN = 0;
+    var coShortC = 0, coShortD = 0; /* v26: 섹션별 인원 부족 방 수 */
     if (S.choiceOnly) {
       for (i = 0; i < shown.length; i++) {
         var hlco = cardHallInfo(shown[i]);
         if (!hlco) continue;
         if (hlco.inChoice) coChoice.push(shown[i]);
         else if (hlco.inDamcho) coDamcho.push(shown[i]);
+      }
+      var seenShortC = {}, seenShortD = {};
+      for (i = 0; i < coChoice.length; i++) {
+        var hsc0 = cardHallInfo(coChoice[i]);
+        var skc = String(coChoice[i].roomNo == null ? '' : coChoice[i].roomNo).trim();
+        if (hsc0 && hsc0.short && skc && !seenShortC[skc]) { seenShortC[skc] = true; coShortC++; }
+      }
+      for (i = 0; i < coDamcho.length; i++) {
+        var hsd0 = cardHallInfo(coDamcho[i]);
+        var skd = String(coDamcho[i].roomNo == null ? '' : coDamcho[i].roomNo).trim();
+        if (hsd0 && hsd0.short && skd && !seenShortD[skd]) { seenShortD[skd] = true; coShortD++; }
       }
       coChoice.sort(function (a, b) {
         var ra = (cardHallInfo(a) || {}).choiceRank || 999, rb = (cardHallInfo(b) || {}).choiceRank || 999;
@@ -4791,6 +5179,15 @@
     html += '<button type="button" class="hide-closed' + (S.hideClosed ? ' on' : '') + '" data-hide-closed="1">종료방 숨김 ' + (S.hideClosed ? 'ON' : 'OFF') + '</button>';
     var coNow = choiceOpenCounts();
     html += '<button type="button" class="hide-closed choice-only' + (S.choiceOnly ? ' on' : '') + '" data-choice-only="1" aria-pressed="' + (S.choiceOnly ? 'true' : 'false') + '" title="초이스 ' + coNow.choice + '곳 · 담초 ' + coNow.damcho + '곳" aria-label="초이스만 보기 ' + (S.choiceOnly ? 'ON' : 'OFF') + ' · 초이스 ' + coNow.choice + '곳 · 담초 ' + coNow.damcho + '곳">초이스만 ' + coNow.total + '</button></div>';
+    /* v26: 일괄 이동 — 초이스의 인원 충족 방 전부 → 담초 / 담초의 인원 부족 방 전부 → 초이스 */
+    if (canPerm('choice')) {
+      var enNow = enoughChoiceRooms();
+      var lkNow = lackDamchoRooms();
+      html += '<div class="hall-batch-row">'
+        + '<button type="button" class="hall-batch enough' + (enNow.length ? '' : ' off') + '" data-enough-damcho="1">인원 충족 ' + enNow.length + '방 → 담초</button>'
+        + '<button type="button" class="hall-batch lack' + (lkNow.length ? '' : ' off') + '" data-lack-choice="1">인원 부족 ' + lkNow.length + '방 → 초이스</button>'
+        + '</div>';
+    }
     html += floorBtnHtml();
     // v13: 각층룸 화면에서 '최근 주문' 섹션은 삭제 — 바로 5·4·3·2층 섹션만 표시
     var anyFloor = false;
@@ -4802,7 +5199,7 @@
       else if (!coChoice.length && !coDamcho.length) html += '<div class="empty co-empty">현재 초이스 열려 있는 방이 없어요</div>';
       else {
         html += '<div class="fg-sec co-sec choice" data-co-sec="choice">';
-        html += '<div class="fg-head co-head"><span class="co-pill choice">초이스 ' + coChoiceN + '곳</span><span class="co-line choice"></span></div>';
+        html += '<div class="fg-head co-head"><span class="co-pill choice">초이스 ' + coChoiceN + '곳</span>' + (coShortC ? '<span class="co-pill short">인원 부족 ' + coShortC + '곳</span>' : '') + '<span class="co-line choice"></span></div>';
         if (!coChoice.length) html += '<div class="co-none">없음</div>';
         else {
           html += '<div class="fg-grid">';
@@ -4811,7 +5208,7 @@
         }
         html += '</div>';
         html += '<div class="fg-sec co-sec damcho" data-co-sec="damcho">';
-        html += '<div class="fg-head co-head"><span class="co-pill damcho">담초 ' + coDamchoN + '곳</span><span class="co-line damcho"></span></div>';
+        html += '<div class="fg-head co-head"><span class="co-pill damcho">담초 ' + coDamchoN + '곳</span>' + (coShortD ? '<span class="co-pill short">인원 부족 ' + coShortD + '곳</span>' : '') + '<span class="co-line damcho"></span></div>';
         if (!coDamcho.length) html += '<div class="co-none">없음</div>';
         else {
           html += '<div class="fg-grid">';
@@ -4858,6 +5255,17 @@
     renderMain();
     toast('초이스만 ' + (S.choiceOnly ? 'ON' : 'OFF'));
   }
+  /* v26: 아웃·오비 처리된 방을 초이스(AM)·담초(AN) 에서 즉시 제거 — 서버 removeRoomFromHallChoice_ 와 동일 규칙(방번호 매칭) */
+  function removeRoomFromHallLocal(roomNo) {
+    var key = String(Number(roomNo));
+    var h = S.hall || {};
+    var ch = h.choice || [], dm = h.damcho || [];
+    var i, any = false;
+    for (i = 0; i < ch.length; i++) if (ch[i] && ch[i].roomNo && String(ch[i].roomNo) === key) { ch[i].roomNo = null; any = true; }
+    for (i = 0; i < dm.length; i++) if (dm[i] && dm[i].roomNo && String(dm[i].roomNo) === key) { dm[i].roomNo = null; any = true; }
+    if (any) S.hallSig = hallSigOf(S.hall);
+    return any;
+  }
   /* v25: 방 상태 로컬 낙관적 갱신 — 아웃/오비/재진행 즉시 반영 (배지·색·오비 취소선·합계) */
   function applyRoomStatusLocal(seq, room, status) {
     var seqTxt = String(seq == null ? '' : seq).trim();
@@ -4897,6 +5305,8 @@
         break;
       }
     }
+    /* v26: 아웃·오비면 초이스·담초에서도 즉시 제거 (낙관적) */
+    if (status === 'out' || status === 'obi') removeRoomFromHallLocal(roomTxt);
     S.roomsSig = roomSigOf(S.rooms);
     S.allRoomsSig = roomSigOf(S.allRooms);
   }
@@ -4907,8 +5317,8 @@
     var busyKey = 'rm:' + String(seq || '') + ':' + room;
     if (S.sync[busyKey]) return;
     S.sync[busyKey] = true;
-    var snapRooms = null, snapAll = null;
-    try { snapRooms = JSON.parse(JSON.stringify(S.rooms)); snapAll = JSON.parse(JSON.stringify(S.allRooms)); } catch (e0) { snapRooms = null; }
+    var snapRooms = null, snapAll = null, snapHall = null;
+    try { snapRooms = JSON.parse(JSON.stringify(S.rooms)); snapAll = JSON.parse(JSON.stringify(S.allRooms)); snapHall = JSON.parse(JSON.stringify(S.hall)); } catch (e0) { snapRooms = null; }
     applyRoomStatusLocal(seq, room, status); /* 낙관적 즉시 반영 */
     renderMain();
     api('setRoomStatus', { seq: seq || '', room: room, status: status }, function (res) {
@@ -4916,10 +5326,13 @@
       if (!res || !res.ok) {
         if (snapRooms) { S.rooms = snapRooms; S.roomsSig = roomSigOf(S.rooms); }
         if (snapAll) { S.allRooms = snapAll; S.allRoomsSig = roomSigOf(S.allRooms); }
+        if (snapHall) { S.hall = snapHall; S.hallSig = hallSigOf(S.hall); } /* v26: 초이스·담초 제거 롤백 */
         renderMain();
         toast((res && res.error) ? res.error : '방 상태 저장에 실패했어요');
         return;
       }
+      /* v26: 서버가 아웃·오비 때 초이스·담초에서 지운 결과(hall)를 즉시 반영 */
+      if (res.hall) { S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
       if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
       if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
       /* v23.1: 서버가 주문 목록을 돌려주면 즉시 반영 (오비 무효 품목은 프런트에서 취소선·합계 제외로 계산) */
@@ -4934,6 +5347,7 @@
       renderMain();
       var lb = (seq ? seq + ' · ' : '') + room;
       var stMsg = lb + (status === 'out' ? ' 아웃 처리' : (status === 'obi' ? ' 오비 처리 완료 (셋트·술추 취소선 표시)' : ' 재진행'));
+      if (res.hallChoiceRemoved > 0) stMsg += ' · 초이스·담초 삭제'; /* v26: 아웃·오비 시 초이스/담초 자동 정리 안내 */
       toast(stMsg);
     });
   }
@@ -5161,7 +5575,7 @@
     for (var i = 0; i < S.rooms.length; i++) if (S.rooms[i].key === key) { team = String(S.rooms[i].team || ''); break; }
     var dupM = String(key).match(/\((\d+)\)\s*$/);
     var nm = r.seat ? (team + r.seat) : '';
-    return { text: ((r.roomNo || key) + (nm ? ' ' + nm : '')).trim(), dup: dupM ? dupM[1] : '' };
+    return { text: ((roomNoText(r.roomNo) || key) + (nm ? ' ' + nm : '')).trim(), dup: dupM ? dupM[1] : '' };
   }
   /* 대상(방·개인)별로 같은 품목을 합산한 장부 칸 모델 */
   function ledgerGroups(list) {
@@ -5342,7 +5756,7 @@
         var ckey = g1 ? g1.key : rkey;
         var dupM = String(ckey).match(/\((\d+)\)\s*$/);
         var nm = rname ? (rteam + rname) : '';
-        var head = (rroom + (nm ? ' ' + nm : '')).trim();
+        var head = (roomNoText(rroom) + (nm ? ' ' + nm : '')).trim(); /* v26: 특수 방 라벨 */
         cells.push({ key: ckey, roomNo: rroom, seq: rseq, seqNum: Number(rseq) || 0, head: head, dup: dupM ? dupM[1] : '', g: g1, obi: (r.obi === true) || roomObiFlag(rseq, rroom, rkey), out: (r.out === true) || roomOutFlag(rseq, rroom, rkey) });
       }
       for (i = 0; i < S.rooms.length; i++) {
@@ -5813,8 +6227,8 @@
       return {
         key: target,
         type: 'room',
-        title: (pr.roomNo + (pr.seat ? ' ' + pr.seat : '')).trim() + (dupM2 ? ' (' + dupM2[1] + ')' : ''),
-        sub: (pr.seq ? '방순 ' + pr.seq + ' · ' : '') + pr.roomNo + (pr.seat ? ' · ' + pr.seat : '') + (dupM2 ? ' · 회차 ' + dupM2[1] : '') + (r ? '' : ' · 종료된 방'),
+        title: (roomNoText(pr.roomNo) + (pr.seat ? ' ' + pr.seat : '')).trim() + (dupM2 ? ' (' + dupM2[1] + ')' : ''),
+        sub: (pr.seq ? '방순 ' + pr.seq + ' · ' : '') + roomNoText(pr.roomNo) + (pr.seat ? ' · ' + pr.seat : '') + (dupM2 ? ' · 회차 ' + dupM2[1] : '') + (r ? '' : ' · 종료된 방'),
         staff: staff
       };
     }
@@ -6573,10 +6987,10 @@
   }
   function roomMoveLabelFromKey(key) {
     var p = roomKeyInfo(key);
-    return ((p.seq ? p.seq + ' · ' : '') + p.roomNo + (p.seat ? ' ' + p.seat : '')).trim();
+    return ((p.seq ? p.seq + ' · ' : '') + roomNoText(p.roomNo) + (p.seat ? ' ' + p.seat : '')).trim();
   }
   function roomMoveLabel(r) {
-    return ((String(r.seq || '').trim() ? String(r.seq).trim() + ' · ' : '') + String(r.room || '').trim() + (String(r.name || '').trim() ? ' ' + String(r.name).trim() : '')).trim();
+    return ((String(r.seq || '').trim() ? String(r.seq).trim() + ' · ' : '') + roomNoText(r.room) + (String(r.name || '').trim() ? ' ' + String(r.name).trim() : '')).trim();
   }
   function openMoveModal(from) {
     from = String(from == null ? '' : from).trim();
@@ -6619,7 +7033,7 @@
         var on = (k === S.move.target);
         html += '<button type="button" class="mv-row' + (on ? ' on' : '') + (r.out === true ? ' out' : '') + '" data-mv-room="' + enc(k) + '">';
         if (String(r.seq == null ? '' : r.seq).trim()) html += '<span class="mv-seq">' + esc(r.seq) + '</span>';
-        html += '<span class="mv-room">' + esc(r.room) + '</span>';
+        html += '<span class="mv-room">' + esc(roomNoText(r.room)) + '</span>';
         if (String(r.name == null ? '' : r.name).trim()) html += '<span class="mv-name">' + esc(r.name) + '</span>';
         if (String(r.team == null ? '' : r.team).trim()) html += '<span class="mv-team">' + esc(r.team) + '</span>';
         if (r.out === true) html += '<span class="mv-out">퇴실</span>';
@@ -7226,6 +7640,23 @@
     el = t.closest('[data-push-toggle]');
     if (el) { togglePush(); return; }
 
+    /* v26: 방상태 버튼 → 팝업에서 아웃/오비/재진행 선택 */
+    el = t.closest('[data-room-state-open]');
+    if (el) {
+      openRoomStatusModal(el.getAttribute('data-room-seq') || '', el.getAttribute('data-room-no') || '');
+      return;
+    }
+
+    el = t.closest('[data-rs-pick]');
+    if (el) { pickRoomStatus(el.getAttribute('data-rs-pick') || ''); return; }
+
+    /* v26: 인원 충족 → 담초 / 인원 부족 → 초이스 일괄 이동 */
+    el = t.closest('[data-enough-damcho]');
+    if (el) { runChoiceBatch('enough'); return; }
+
+    el = t.closest('[data-lack-choice]');
+    if (el) { runChoiceBatch('lack'); return; }
+
     el = t.closest('[data-room-status]');
     if (el) {
       setRoomStatus(el.getAttribute('data-room-seq') || '', el.getAttribute('data-room-no') || '', el.getAttribute('data-room-status') || '');
@@ -7585,12 +8016,18 @@
     $('pinInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} confirmPinModal(); } });
     $('adClose').addEventListener('click', closeAdminModal);
     $('adPinSave').addEventListener('click', saveAdminPin);
-    /* v25: 입실 등록 모달 · 승인관리 역할 드롭다운 (v25.2: 방 잡기(예약) · 순번 등록 모달) */
+    /* v25: 입실 등록 모달 · 승인관리 역할 드롭다운 (v25.2: 방예약 · 순번 등록 모달) */
     $('hmCancel').addEventListener('click', closeHallModal);
     $('hmOk').addEventListener('click', submitHallModal);
     $('hmReserve').addEventListener('click', submitHallReserve);
     $('hmRoom').addEventListener('change', onHallRoomChange);
     $('hmRoomDirect').addEventListener('input', onHallRoomDirectInput);
+    /* v26: 입실 등록 팝업 층 체크 필터 (5·4·3·2층) */
+    $('hmFloor5').addEventListener('change', onHallFloorToggle);
+    $('hmFloor4').addEventListener('change', onHallFloorToggle);
+    $('hmFloor3').addEventListener('change', onHallFloorToggle);
+    $('hmFloor2').addEventListener('change', onHallFloorToggle);
+    $('hmFloorResv').addEventListener('change', onHallFloorToggle);
     $('hallModal').addEventListener('click', function (ev) { if (ev.target === this) closeHallModal(); });
     $('cmCancel').addEventListener('click', closeChoiceModal);
     $('cmChoice').addEventListener('click', function () { submitChoiceModal('choice'); });
@@ -7599,6 +8036,9 @@
     $('cmRoom').addEventListener('change', onChoiceRoomChange);
     $('cmRoomDirect').addEventListener('input', onChoiceRoomDirectInput);
     $('choiceModal').addEventListener('click', function (ev) { if (ev.target === this) closeChoiceModal(); });
+    /* v26: 방상태 팝업 */
+    $('rsCancel').addEventListener('click', closeRoomStatusModal);
+    $('roomStatusModal').addEventListener('click', function (ev) { if (ev.target === this) closeRoomStatusModal(); });
     document.addEventListener('change', function (ev) {
       var tg = ev && ev.target;
       if (!tg || !tg.getAttribute) return;
@@ -7708,7 +8148,17 @@
       loadChatFabPrefs: loadChatFabPrefs, saveChatFabVisiblePref: saveChatFabVisiblePref, saveChatFabPos: saveChatFabPos,
       toggleChatFabVisible: toggleChatFabVisible, chatFabHtml: chatFabHtml, clampFabPos: clampFabPos, fabSafeInsets: fabSafeInsets,
       fabDragStart: fabDragStart, fabEnterDragMode: fabEnterDragMode, fabDragMove: fabDragMove, fabDragEnd: fabDragEnd,
-      fabClickSuppressed: fabClickSuppressed, onChatFabViewportChange: onChatFabViewportChange, fabPointFromEvent: fabPointFromEvent
+      fabClickSuppressed: fabClickSuppressed, onChatFabViewportChange: onChatFabViewportChange, fabPointFromEvent: fabPointFromEvent,
+      /* v26 */
+      SPECIAL_ROOM_LABELS: SPECIAL_ROOM_LABELS, roomNoText: roomNoText, roomNoTitle: roomNoTitle,
+      enoughChoiceRooms: enoughChoiceRooms, lackDamchoRooms: lackDamchoRooms, runChoiceBatch: runChoiceBatch,
+      roomStatusStateOf: roomStatusStateOf, roomStatusStateLabel: roomStatusStateLabel, renderRoomStatusModal: renderRoomStatusModal,
+      openRoomStatusModal: openRoomStatusModal, closeRoomStatusModal: closeRoomStatusModal, pickRoomStatus: pickRoomStatus,
+      hallFloorFilterAll: hallFloorFilterAll, hallFloorFilterOn: hallFloorFilterOn, hallFilteredRooms: hallFilteredRooms,
+      hallFloorNoteText: hallFloorNoteText, renderHallRoomOptions: renderHallRoomOptions, onHallFloorToggle: onHallFloorToggle,
+      hallReserveFilterOn: hallReserveFilterOn, hallRoomReserved: hallRoomReserved, syncHallFloorFilterDom: syncHallFloorFilterDom,
+      nextRoomSeqGuess: nextRoomSeqGuess, applyRegisterRoomLocal: applyRegisterRoomLocal, applyReserveRoomLocal: applyReserveRoomLocal,
+      removeRoomFromHallLocal: removeRoomFromHallLocal
     };
   }
 
