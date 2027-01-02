@@ -668,6 +668,8 @@
   .f5-btn { padding: 12px 13px; min-width: 72px; font-size: 14.5px; }
   .f5-btn.cancel { background: #ffffff; color: #b42318; border: 1.5px solid #f3c4c4; padding: 10px 12px; }
   .f5-btn.cancel:active { background: #fdf2f2; }
+  .f5-btn.cancelreq { background: #ffffff; color: #b42318; border: 1.5px solid #f3c4c4; padding: 10px 8px; font-size: 13px; letter-spacing: -0.03em; }
+  .f5-btn.cancelreq:active { background: #fdf2f2; }
   .f5-grp { margin-bottom: 12px; }
   .f5-grp-h { display: flex; align-items: center; gap: 6px; margin: 0 2px 6px; font-size: 13px; font-weight: 800; color: #374151; }
   .f5-grp-h .f5-n { font-size: 11px; font-weight: 800; background: #eef1f5; color: #4b5563; border-radius: 9px; padding: 1px 7px; }
@@ -836,6 +838,12 @@
   .role-mode-chip:active { filter: brightness(.95); }
   .ad-testmute-row { justify-content: space-between; }
   .ad-switch.ad-testmute-switch.on { border-color: #fca5a5; background: #fee2e2; color: #b91c1c; }
+  /* v27: 승인관리 다중 역할 — 7개 역할 멀티 체크 칩 (여러 개 동시 선택) */
+  .ad-roles { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; margin-bottom: 4px; }
+  .ad-rolechip { flex: 1 1 calc(33.33% - 4px); min-width: 0; border: 1.5px solid #dbe4ff; background: #ffffff; color: #6b7280; border-radius: 9px; padding: 8px 4px; font-size: 11.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ad-rolechip.on { background: #2e7bf6; border-color: #1b5fd9; color: #ffffff; }
+  .ad-rolechip.on.role-admin { background: #f59e0b; border-color: #d97706; color: #ffffff; }
+  .ad-rolechip:disabled { opacity: .5; }
   .ad-rolesel { width: 100%; border: 1.5px solid #7fb3fb; background: #f4f8ff; color: #1b3f8f; border-radius: 9px; padding: 8px 6px; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
   .ad-tag.role { background: #eef2ff; color: #3730a3; }
   .ad-tag.role-admin { background: #fff4e5; color: #b45309; }
@@ -849,7 +857,12 @@
   .chat-fabtoggle.on { border-color: #86efac; background: #e3f7ec; color: #0f8a4b; }
   .chat-fabhint { font-size: 10.5px; font-weight: 700; color: #9aa1ab; }
   /* ───────── v26: 특수 방 라벨 · 인원 부족 배지 · 방상태 팝업 · 층 체크 필터 · 일괄 이동 ───────── */
-  .rc-no.special { font-size: 16px; letter-spacing: -0.04em; }
+  /* v27: 특수 방(대방·VIP) — 방순 옆 한 줄에 큰 방번호(404 와 같은 급) + 진한 칩. 좁아도 줄바꿈 없이 딱 붙게 */
+  .rc-main { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: nowrap; }
+  .rc-main.sp { gap: 3px; }
+  .rc-main.sp .rc-seq { min-width: 19px; height: 21px; padding: 0 4px; font-size: 12px; }
+  .rc-main.sp .rc-no { font-size: 24px; font-weight: 900; letter-spacing: -0.04em; }
+  .rc-special { display: inline-flex; align-items: center; flex: none; font-size: 9.5px; font-weight: 900; color: #ffffff; background: #111827; border-radius: 5px; padding: 1px 4px; line-height: 1.3; letter-spacing: -0.03em; white-space: nowrap; }
   .rc-short { font-size: 11px; font-weight: 900; color: #ffffff; background: #d92d20; border-radius: 6px; padding: 1px 5px; }
   /* v26.9: 아베크(진행 중 방 체크) 배지 */
   .rc-abeck { font-size: 11px; font-weight: 900; color: #ffffff; background: #c026d3; border-radius: 6px; padding: 1px 5px; }
@@ -1414,60 +1427,108 @@
     log: ['admin', 'store_owner'],
     summary: ['admin', 'accounting']
   };
-  /* 기존 'user'·빈칸은 기본값 'waiter'(웨이터) 로 하위 호환 */
-  function normRoleKey(r) {
-    var s = String(r == null ? '' : r).trim();
-    if (ROLE_KEYS.indexOf(s) >= 0) return s;
-    return 'waiter';
+  /* v27: 다중 역할 — 기기 역할 칸은 'info,rounding' 처럼 쉼표로 저장될 수 있다(기존 단일 값·'user' 100% 호환). */
+  function normRolesKey(r) {
+    var parts;
+    if (Object.prototype.toString.call(r) === '[object Array]') parts = r;
+    else parts = String(r == null ? '' : r).split(/[,\s;|\/]+/);
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var s = String(parts[i] == null ? '' : parts[i]).trim().toLowerCase();
+      if (s === 'user') s = 'waiter';
+      if (ROLE_KEYS.indexOf(s) < 0) continue;
+      if (out.indexOf(s) >= 0) continue;
+      out.push(s);
+    }
+    if (!out.length) out.push('waiter');
+    return out;
+  }
+  function rolesCellKey(r) { return normRolesKey(r).join(','); }
+  function normRoleKey(r) { return normRolesKey(r)[0]; }
+  /* v27: 대표 역할 우선순위 — 메인 탭(roleHomeTab)은 이 역할 기준 (admin > accounting > store_owner > store_staff > info > rounding > waiter) */
+  var ROLE_PRIORITY = ['admin', 'accounting', 'store_owner', 'store_staff', 'info', 'rounding', 'waiter'];
+  function primaryRoleOf(roles) {
+    var rs = normRolesKey(roles);
+    for (var i = 0; i < ROLE_PRIORITY.length; i++) if (rs.indexOf(ROLE_PRIORITY[i]) >= 0) return ROLE_PRIORITY[i];
+    return rs[0];
   }
   /* v26.1: 실제 서버 권한(S.device.role)과 화면 미리보기 역할(S.testPreviewRole) 분리.
-     테스트 모드 ON + 실제 관리자 기기일 때만 프론트 권한 판정(effRole)이 미리보기 역할을 따른다. */
-  function realRoleKey() { return normRoleKey(S.device.role); }
-  function isRealAdmin() { return !!(S.device.approved && S.device.role === 'admin'); }
-  function effRole() {
-    var real = realRoleKey();
-    if (testMutePushOn() && real === 'admin' && S.testPreviewRole && ROLE_KEYS.indexOf(S.testPreviewRole) >= 0) return S.testPreviewRole;
+     테스트 모드 ON + 실제 관리자 기기일 때만 프론트 권한 판정(effRoles)이 미리보기 역할을 따른다.
+     v27: 실제 권한은 가진 역할 전부(합집합) — 미리보기 중에는 미리보기 역할 하나만. */
+  function realRoles() { return normRolesKey(S.device.role); }
+  function realRoleKey() { return primaryRoleOf(realRoles()); }
+  function isRealAdmin() { return !!(S.device.approved && realRoles().indexOf('admin') >= 0); }
+  function effRoles() {
+    var real = realRoles();
+    if (testMutePushOn() && real.indexOf('admin') >= 0 && S.testPreviewRole && ROLE_KEYS.indexOf(S.testPreviewRole) >= 0) return [S.testPreviewRole];
     return real;
   }
+  function effRole() { return primaryRoleOf(effRoles()); }
   function roleKey() { return effRole(); }
-  function roleLabelOf(r) { var k = normRoleKey(r); return ROLE_LABELS[k] || k; }
+  function roleLabelOf(r) {
+    var rs = normRolesKey(r);
+    var out = [];
+    for (var i = 0; i < rs.length; i++) out.push(ROLE_LABELS[rs[i]] || rs[i]);
+    return out.join(' + ');
+  }
   function waiterMenuOn() { return S.waiterMenuManage !== false; }
   function testMutePushOn() { return S.testMutePush === true; }
+  /* v27: 권한은 가진 역할들의 합집합 — 하나라도 허용하면 OK (admin 포함 시 전부) */
   function canPerm(perm) {
-    var r = roleKey();
-    if (r === 'admin') return true;
-    if (perm === 'registerRoom') return r === 'info';
-    if (perm === 'choice') return r === 'rounding';
-    if (perm === 'roomStatus') return r === 'waiter';
-    if (perm === 'order' || perm === 'status' || perm === 'staff') return r === 'waiter' || r === 'store_owner' || r === 'store_staff';
-    if (perm === 'cancelOrder') return r === 'accounting' || r === 'waiter' || r === 'store_owner' || r === 'store_staff';
-    if (perm === 'settle') return r === 'accounting';
-    if (perm === 'moveTarget') return r === 'accounting';
-    if (perm === 'closeProgress') return r === 'accounting';
-    if (perm === 'menu') return r === 'store_owner' || (r === 'waiter' && waiterMenuOn());
+    var roles = effRoles();
+    if (roles.indexOf('admin') >= 0) return true;
+    for (var i = 0; i < roles.length; i++) {
+      var r = roles[i];
+      if (perm === 'registerRoom' && r === 'info') return true;
+      if (perm === 'choice' && r === 'rounding') return true;
+      if (perm === 'roomStatus' && r === 'waiter') return true;
+      if ((perm === 'order' || perm === 'status' || perm === 'staff') && (r === 'waiter' || r === 'store_owner' || r === 'store_staff')) return true;
+      if (perm === 'cancelOrder' && (r === 'accounting' || r === 'waiter' || r === 'store_owner' || r === 'store_staff')) return true;
+      if (perm === 'cancelApprove' && (r === 'store_staff' || r === 'store_owner')) return true;
+      if ((perm === 'settle' || perm === 'moveTarget' || perm === 'closeProgress') && r === 'accounting') return true;
+      if (perm === 'menu' && (r === 'store_owner' || (r === 'waiter' && waiterMenuOn()))) return true;
+    }
     return false;
   }
   function canSetStatus(st) {
-    var r = roleKey();
-    if (r === 'admin') return true;
-    if (r === 'waiter') return st === '수령완료';
-    if (r === 'store_owner' || r === 'store_staff') return st === '완성' || st === '준비중';
+    var roles = effRoles();
+    if (roles.indexOf('admin') >= 0) return true;
+    for (var i = 0; i < roles.length; i++) {
+      var r = roles[i];
+      if (r === 'waiter' && st === '수령완료') return true;
+      if ((r === 'store_owner' || r === 'store_staff') && (st === '완성' || st === '준비중')) return true;
+    }
     return false;
   }
-  /* v26.5: 최종 취소 수락·거절은 매점직원 · 매점사장님 · 관리자만 (effRole 기준 — 테스트 모드 권한 칩으로 미리보기) */
+  /* v26.5: 최종 취소 수락·거절은 매점직원 · 매점사장님 · 관리자만 (effRoles 기준 — 테스트 모드 권한 칩으로 미리보기) */
   function canApproveCancel() {
-    var r = effRole();
-    return r === 'store_staff' || r === 'store_owner' || r === 'admin';
+    var roles = effRoles();
+    return roles.indexOf('store_staff') >= 0 || roles.indexOf('store_owner') >= 0 || roles.indexOf('admin') >= 0;
   }
-  function canSeeTab(tab) { var list = TAB_ROLES[tab]; return !list || list.indexOf(roleKey()) >= 0; }
+  /* v27: 보이는 탭 = 가진 역할들의 허용 탭 합집합 */
+  function canSeeTab(tab) {
+    var list = TAB_ROLES[tab];
+    if (!list) return true;
+    var roles = effRoles();
+    for (var i = 0; i < roles.length; i++) if (list.indexOf(roles[i]) >= 0) return true;
+    return false;
+  }
+  /* 메뉴 관리 차단 토스트용 — 웨이터 스위치가 꺼져서 막힌 경우에만 ' (스위치 OFF)' 를 붙인다 */
+  function waiterMenuOffHint_() {
+    var rs = effRoles();
+    if (rs.indexOf('store_owner') >= 0 || rs.indexOf('admin') >= 0) return '';
+    return (rs.indexOf('waiter') >= 0 && !waiterMenuOn()) ? ' (스위치 OFF)' : '';
+  }
   /* v26.8: 역할별 메인 탭 — 인포·라운딩·웨이터=각층룸 / 매점직원=주문상태 / 매점사장=주문로그 / 경리실=정산 / 관리자=각층룸.
-     허용되지 않은 탭·뒤로가기·첫 진입은 모두 이 메인 탭으로 온다. */
+     허용되지 않은 탭·뒤로가기·첫 진입은 모두 이 메인 탭으로 온다.
+     v27: 여러 역할이면 대표 역할(ROLE_PRIORITY) 기준 — 예: 매점사장+경리실 → accounting → 정산. */
   var ROLE_HOME_TAB = {
     admin: 'rooms', info: 'rooms', rounding: 'rooms', waiter: 'rooms',
     store_staff: 'fifth', store_owner: 'log', accounting: 'summary'
   };
   function roleHomeTab(role) {
-    var r = normRoleKey(role || roleKey());
+    var rs = (role !== undefined && role !== null && String(role) !== '') ? normRolesKey(role) : effRoles();
+    var r = primaryRoleOf(rs);
     var home = ROLE_HOME_TAB[r];
     if (home) {
       var hl = TAB_ROLES[home];
@@ -1475,7 +1536,8 @@
     }
     for (var i = 0; i < TAB_IDS.length; i++) {
       var list = TAB_ROLES[TAB_IDS[i]];
-      if (!list || list.indexOf(r) >= 0) return TAB_IDS[i];
+      if (!list) return TAB_IDS[i];
+      for (var j = 0; j < rs.length; j++) if (list.indexOf(rs[j]) >= 0) return TAB_IDS[i];
     }
     return 'rooms';
   }
@@ -2956,7 +3018,7 @@
   }
   function closeChatPanel() {
     S.chat.panelOpen = false;
-    if (roleKey() === 'info') S.chat.infoClosed = true; /* v26.3: 인포가 ✕ 로 닫으면 다시 열지 않음(주문상태 탭을 다시 누르면 열림) */
+    if (effRoles().indexOf('info') >= 0) S.chat.infoClosed = true; /* v26.3: 인포가 ✕ 로 닫으면 다시 열지 않음(주문상태 탭을 다시 누르면 열림) */
     syncChatPanel(true);
     renderMain();
   }
@@ -3747,7 +3809,7 @@
 
   /* ════════════════ v7: 상단 버튼 ════════════════ */
   function updateTopbar() {
-    var isAdmin = !!(S.device.approved && S.device.role === 'admin');
+    var isAdmin = isRealAdmin(); /* v27: admin 역할이 하나라도 있으면 */
     var b = $('btnAdmin');
     if (b) {
       b.className = 'admin-chip' + (isAdmin ? '' : ' hidden');
@@ -4076,7 +4138,8 @@
     /* v25: 역할별 버튼 — 웨이터는 수령완료, 매점직원·사장님은 완성·재준비, 취소는 권한 있는 역할만 */
     if (isDoneCard && canSetStatus('준비중')) h += '<button type="button" class="f5-btn reprep" data-status-row="' + o.row + '" data-status-to="준비중">재준비</button>';
     if (canSetStatus(toStatus)) h += '<button type="button" class="f5-btn ' + btnCls + '" data-status-row="' + o.row + '" data-status-to="' + toStatus + '">' + btnText + '</button>';
-    if (!isDoneCard && canPerm('cancelOrder')) h += '<button type="button" class="f5-btn cancel" data-f5-cancel="' + o.row + '">취소</button>';
+    /* v27: 주문상태 빨간 '취소' → '취소요청' 승인 흐름 — 바로 삭제하지 않고 확인 팝업 1회 → 취소요청 → 매점직원·매점사장님·관리자 수락 시 최종 취소 */
+    if (!isDoneCard && canPerm('cancelOrder')) h += '<button type="button" class="f5-btn cancelreq" data-f5-cancel="' + o.row + '">취소요청</button>';
     h += '</div>';
     h += '</div>';
     return h;
@@ -4084,7 +4147,7 @@
   function fifthSoundBarHtml() {
     var h = '<div class="f5-sndbar">';
     /* v25: 인포는 주문상태 대신 채팅만 보이므로 구분 버튼을 숨긴다 */
-    for (var i = 0; i < FIFTH_GROUPS.length && roleKey() !== 'info'; i++) {
+    for (var i = 0; i < FIFTH_GROUPS.length && effRoles().indexOf('info') < 0; i++) {
       var g = FIFTH_GROUPS[i];
       var on = catSoundOn(g.key);
       h += '<button type="button" class="f5-snd' + (on ? ' on' : '') + '" data-cat-sound="' + esc(g.key) + '">' + (on ? '🔔 ' : '🔕 ') + esc(g.label) + ' ' + (on ? 'ON' : 'OFF') + '</button>';
@@ -4103,6 +4166,37 @@
     if (hh > 23 || mm > 59) return -1;
     return hh * 60 + mm;
   }
+  /* v27: 야간 영업일 시각(분) — 새벽 00:00~06:59 는 +24시간(1440~1859), 07:00~23:59 는 그대로.
+     시트 날짜가 영업일(270102토)로 찍혀 새벽 주문(00:23)과 전날 밤 주문(22:02)이 같은 날짜가 되므로
+     새벽 주문이 22:02 보다 더 최신이 되도록 한다 (Code.gs todayKey_ 의 h < 7 기준과 동일). */
+  function nightMinutes_(t) {
+    var m = hhmmMinutes_(t);
+    if (m < 0) return -1;
+    return m < 420 ? m + 1440 : m;
+  }
+  /* v27: 정산 그룹(담당·개인) 최신순 기준 — 그 그룹 주문 중 가장 최근 영업일 시각 숫자 */
+  function orderMomentKey_(o) {
+    if (!o) return -1;
+    var ds = String(o.date || S.today || '').replace(/[^0-9]/g, '');
+    var dn = ds ? Number(ds) : 0;
+    var nm = nightMinutes_(o.orderTime);
+    if (nm < 0) { if (!dn) return -1; nm = 0; }
+    return dn * 10000 + nm;
+  }
+  function groupLatestMoment_(orders) {
+    var mx = -1;
+    for (var i = 0; i < (orders || []).length; i++) {
+      var k = orderMomentKey_(orders[i]);
+      if (k > mx) mx = k;
+    }
+    return mx;
+  }
+  function sortGroupsNewest_(list) {
+    for (var i = 0; i < list.length; i++) { list[i]._latest = groupLatestMoment_(list[i].orders); list[i]._ord = i; }
+    list.sort(function (a, b) { if (a._latest !== b._latest) return b._latest - a._latest; return a._ord - b._ord; });
+    return list;
+  }
+  function latestFirst_(orders) { return (orders || []).slice().sort(orderNewestFirst_); }
   function fifthOrderNewestFirst(a, b) {
     var ao = !!(a && a.optimistic), bo = !!(b && b.optimistic);
     if (ao !== bo) return ao ? -1 : 1;
@@ -4111,7 +4205,7 @@
       var bt = Number(String((b && b.tempId) || '').replace('tmp-', '')) || 0;
       if (at !== bt) return bt - at;
     }
-    var am = hhmmMinutes_(a && a.orderTime), bm = hhmmMinutes_(b && b.orderTime);
+    var am = nightMinutes_(a && a.orderTime), bm = nightMinutes_(b && b.orderTime); /* v27: 새벽(00:00~06:59) +24시간 */
     if (am !== bm) return bm - am;
     return (Number(b && b.row) || 0) - (Number(a && a.row) || 0);
   }
@@ -4153,7 +4247,7 @@
     served.sort(fifthOrderNewestFirst);
     cancelReq.sort(fifthOrderNewestFirst);
 
-    var h = '<div class="f5-sum">준비중 ' + prep.length + ' · 완성됨 ' + done.length + ' · 수령완료 ' + served.length + (cancelReq.length ? ' · 취소요청 ' + cancelReq.length : '') + ' · 12초마다 자동 확인</div>';
+    var h = '<div class="f5-sum">준비중 ' + prep.length + ' · 완성됨 ' + done.length + ' · 수령완료 ' + served.length + (cancelReq.length ? ' · 취소요청 ' + cancelReq.length : '') + ' · ' + Math.round(POLL_INTERVAL_MS / 1000) + '초마다 자동 확인</div>';
     h += fifthSoundBarHtml();
     /* v26.5: 취소요청(승인 대기) 섹션 — 매점직원·매점사장님·관리자만 취소 수락/거절 버튼 */
     if (cancelReq.length) {
@@ -4788,7 +4882,7 @@
 
   /* ════════════════ v7: 승인관리 (관리자 전용) ════════════════ */
   function openAdminModal() {
-    if (!S.device.approved || S.device.role !== 'admin') return;
+    if (!S.device.approved || !isRealAdmin()) return;
     S.adminOpen = true; /* v26.8 */
     pushHistoryMark_('admin'); /* v26.8: 뒤로가기로 닫기 */
     $('adminModal').classList.remove('hidden');
@@ -4851,7 +4945,7 @@
   function approvedDupInfo(devs) {
     var approved = [];
     var i;
-    for (i = 0; i < (devs || []).length; i++) if (devs[i] && devs[i].status === '승인' && devs[i].role !== 'admin') approved.push(devs[i]);
+    for (i = 0; i < (devs || []).length; i++) if (devs[i] && devs[i].status === '승인' && normRolesKey(devs[i].role).indexOf('admin') < 0) approved.push(devs[i]);
     var dupMap = {};
     var dupDevices = 0;
     var groups = [];
@@ -4898,10 +4992,11 @@
     for (var i = 0; i < devs.length; i++) {
       var dv = devs[i];
       var cls = dv.status === '대기' ? ' pending' : (dv.status === '차단' ? ' blocked' : '');
-      var rk = normRoleKey(dv.role);
+      var rls = normRolesKey(dv.role);
       var tag = dv.status === '대기' ? '<span class="ad-tag pending">대기</span>'
         : (dv.status === '차단' ? '<span class="ad-tag blocked">차단</span>' : '<span class="ad-tag ok">승인</span>');
-      tag += '<span class="ad-tag role role-' + rk + '">' + esc(ROLE_LABELS[rk] || rk) + '</span>';
+      /* v27: 보유 역할 배지 모두 표시 (예: 💁 인포 🚶 라운딩) */
+      for (var rbi = 0; rbi < rls.length; rbi++) tag += '<span class="ad-tag role role-' + rls[rbi] + '">' + esc(ROLE_LABELS[rls[rbi]] || rls[rbi]) + '</span>';
       if (dv.self) tag += '<span class="ad-tag">이 기기</span>';
       var sameList = dup.dupMap[dv.deviceId] || null;
       if (sameList && sameList.length) tag += '<span class="ad-dup">중복</span>';
@@ -4915,20 +5010,21 @@
         h += '<div class="ad-duphint">같은 사람으로 승인된 다른 기기: ' + esc(sames.join(', ')) + '</div>';
       }
       h += '</div>';
-      // v12(14): 왼쪽 → 오른쪽  이름변경 | 승인(대기일 때) | 퇴사·차단 | 삭제  (v26.9: 관리자 버튼 제거 — 역할은 위 드롭다운)  (모두 팝업 확인 뒤 실행)
+      // v12(14): 왼쪽 → 오른쪽  이름변경 | 승인(대기일 때) | 퇴사·차단 | 삭제  (v26.9: 관리자 버튼 제거 · v27: 역할은 위 멀티 체크 칩)  (모두 팝업 확인 뒤 실행)
       h += '<div class="ad-acts">';
       var tid = esc(dv.deviceId);
-      /* v25: 역할 드롭다운 — 사람마다 7개 역할 즉시 변경 (setDeviceRole) */
-      h += '<select class="ad-rolesel" data-ad-role-sel="' + tid + '"' + (dv.self ? ' disabled' : '') + ' aria-label="역할 변경">';
+      /* v27: 7개 역할 멀티 체크 칩 — 한 기기가 여러 역할 동시 보유 (쉼표 저장 · 토글 즉시 낙관적 반영 → setDeviceRole) */
+      h += '<div class="ad-roles" data-ad-roles="' + tid + '" role="group" aria-label="역할 선택(여러 개 가능)">';
       for (var rj = 0; rj < ROLE_KEYS.length; rj++) {
         var rkey = ROLE_KEYS[rj];
-        h += '<option value="' + rkey + '"' + (rkey === rk ? ' selected' : '') + '>' + esc(ROLE_LABELS[rkey]) + '</option>';
+        var onR = rls.indexOf(rkey) >= 0;
+        h += '<button type="button" class="ad-rolechip role-' + rkey + (onR ? ' on' : '') + '" data-ad-role-chip="' + tid + '" data-role-key="' + rkey + '" aria-pressed="' + (onR ? 'true' : 'false') + '"' + (dv.self ? ' disabled' : '') + '>' + esc(ROLE_LABELS[rkey]) + '</button>';
       }
-      h += '</select>';
+      h += '</div>';
       h += '<button type="button" class="ad-btn rename" data-ad-act="rename" data-ad-target="' + tid + '">이름변경</button>';
       if (dv.status !== '승인') h += '<button type="button" class="ad-btn ok" data-ad-act="approve" data-ad-target="' + tid + '">승인</button>';
       if (dv.status !== '차단' && !dv.self) h += '<button type="button" class="ad-btn no" data-ad-act="block" data-ad-target="' + tid + '">' + (dv.status === '승인' ? '퇴사·차단' : '차단') + '</button>';
-      /* v26.9: 관리자/관리자해제 버튼 제거 — 위 역할 드롭다운(setDeviceRole)과 중복 + 오터치 위험. 역할 변경은 드롭다운으로만 */
+      /* v26.9: 관리자/관리자해제 버튼 제거 — 위 역할 칩(setDeviceRole)과 중복 + 오터치 위험. 역할 변경은 칩으로만 */
       if (!dv.self) h += '<button type="button" class="ad-btn del" data-ad-act="delete" data-ad-target="' + tid + '">삭제</button>';
       h += '</div></div>';
     }
@@ -4951,18 +5047,18 @@
     if (action === 'block') t.status = '차단';
     else if (action === 'promote') t.role = 'admin';
     else if (action === 'demote') t.role = 'waiter';
-    else if (action === 'role' && role) t.role = normRoleKey(role);
+    else if (action === 'role' && role) t.role = rolesCellKey(role);
     else if (action === 'approve') {
       if (replace) {
         for (var j = 0; j < (S.devices || []).length; j++) {
           var d = S.devices[j];
           if (!d || d.deviceId === targetId) continue;
-          if (d.status !== '승인' || normRoleKey(d.role) === 'admin') continue;
+          if (d.status !== '승인' || normRolesKey(d.role).indexOf('admin') >= 0) continue;
           if (samePersonName(d.name, t.name)) d.status = '차단';
         }
       }
       t.status = '승인';
-      if (role) t.role = normRoleKey(role);
+      if (role) t.role = rolesCellKey(role);
     }
   }
   /* v12(14): 승인관리 버튼 — 이름변경/승인/퇴사·차단/관리자/삭제 모두 팝업 확인 뒤에만 실행
@@ -5038,11 +5134,11 @@
       if (role) payload.role = role;
       var replace = false;
       // v12: 1인 1기기 — 같은 이름으로 이미 승인된 기기가 있으면 교체(기존 기기 차단) 확인 팝업
-      if (role !== 'admin') {
+      if (normRolesKey(role || '').indexOf('admin') < 0) {
         var dups = [];
         for (var jj = 0; jj < (S.devices || []).length; jj++) {
           var d2 = S.devices[jj];
-          if (d2.deviceId === targetId || d2.status !== '승인' || normRoleKey(d2.role) === 'admin') continue;
+          if (d2.deviceId === targetId || d2.status !== '승인' || normRolesKey(d2.role).indexOf('admin') >= 0) continue;
           if (samePersonName(d2.name, target.name)) dups.push(d2);
         }
         if (dups.length) {
@@ -5061,22 +5157,27 @@
     }
     toast('알 수 없는 관리 동작이에요');
   }
-  /* v25: 승인관리 역할 변경 — 확인 팝업 뒤 즉시 로컬 반영 → setDeviceRole → 실패 시 롤백 */
-  function adminSetRole(targetId, role) {
+  /* v27: 승인관리 역할 설정(다중) — roles 는 배열·쉼표 문자열·단일 키 모두 허용.
+     낙관적 즉시 반영 → setDeviceRole → 실패 시에만 롤백. (칩 토글은 opts.confirm=false 로 확인 팝업 없이) */
+  function adminSetRole(targetId, roles, opts) {
     if (S.adminBusy) return;
     var target = findDeviceRec(targetId);
     if (!target) { toast('기기를 찾을 수 없어요'); return; }
-    var want = normRoleKey(role);
-    if (normRoleKey(target.role) === want) return;
-    var okR = false;
-    try { okR = window.confirm('"' + (target.name || '이름 없음') + '" 기기의 역할을 ' + (ROLE_LABELS[want] || want) + '(으)로 바꿀까요?'); } catch (e) { okR = false; }
-    if (!okR) { renderAdminModal(); return; }
+    opts = opts || {};
+    var wantList = normRolesKey(roles);
+    var want = wantList.join(',');
+    if (rolesCellKey(target.role) === want) return;
+    if (opts.confirm !== false) {
+      var okR = false;
+      try { okR = window.confirm('"' + (target.name || '이름 없음') + '" 기기의 역할을 ' + roleLabelOf(want) + '(으)로 바꿀까요?'); } catch (e) { okR = false; }
+      if (!okR) { renderAdminModal(); return; }
+    }
     S.adminBusy = true;
     var prevDevices = null;
     try { prevDevices = JSON.parse(JSON.stringify(S.devices)); } catch (eSnap) { prevDevices = null; }
     target.role = want; /* 낙관적 즉시 반영 */
     renderAdminModal();
-    api('setDeviceRole', { targetDeviceId: targetId, role: want }, function (res) {
+    api('setDeviceRole', { targetDeviceId: targetId, roles: wantList }, function (res) {
       S.adminBusy = false;
       if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { closeAdminModal(); startGate(res.status); return; }
       if (!res || !res.ok) {
@@ -5088,8 +5189,27 @@
       if (res.devices) S.devices = res.devices;
       updatePendingFromDevices();
       renderAdminModal();
-      toast('역할을 ' + (ROLE_LABELS[want] || want) + '(으)로 바꿨어요');
+      toast('역할을 ' + roleLabelOf(want) + '(으)로 바꿨어요');
     });
+  }
+  /* v27: 역할 칩 토글 — 누르면 바로 추가/해제(확인 팝업 없음) · 마지막 1개 해제는 방지 토스트 */
+  function adminToggleRole(targetId, roleKeyWant) {
+    if (S.adminBusy) return;
+    var target = findDeviceRec(targetId);
+    if (!target) { toast('기기를 찾을 수 없어요'); return; }
+    if (target.self || target.deviceId === S.deviceId) { toast('지금 쓰는 기기의 역할은 바꿀 수 없어요'); return; }
+    var rk = String(roleKeyWant == null ? '' : roleKeyWant).trim().toLowerCase();
+    if (ROLE_KEYS.indexOf(rk) < 0) return;
+    var cur = normRolesKey(target.role);
+    var idx = cur.indexOf(rk);
+    var next;
+    if (idx >= 0) {
+      if (cur.length <= 1) { toast('역할은 최소 1개는 남아 있어야 해요'); return; }
+      next = cur.slice(); next.splice(idx, 1);
+    } else {
+      next = cur.concat([rk]);
+    }
+    adminSetRole(targetId, next, { confirm: false });
   }
   /* v25: 웨이터 메뉴 관리 허용 스위치 — 즉시 로컬 반영 → setWaiterMenuManage → 실패 시 롤백 */
   function toggleWaiterMenuManage() {
@@ -5475,7 +5595,7 @@
     }
     var ad = String((a && a.date) || S.today || ''), bd = String((b && b.date) || S.today || '');
     if (ad !== bd) return ad < bd ? 1 : -1;
-    var am = hhmmMinutes_(a && a.orderTime), bm = hhmmMinutes_(b && b.orderTime);
+    var am = nightMinutes_(a && a.orderTime), bm = nightMinutes_(b && b.orderTime); /* v27: 새벽(00:00~06:59) +24시간 — 00:23 이 22:02 보다 위 */
     if (am !== bm) return bm - am;
     return (Number(b && b.row) || 0) - (Number(a && a.row) || 0);
   }
@@ -5598,6 +5718,8 @@
   function roomNoKeyText(roomNo) {
     return String(roomNo == null ? '' : roomNo).trim().replace(/호$/, '');
   }
+  /* v27: 각층룸 카드 전용 특수 방 칩 배지 — '412' 옆에 '대방', '206' 옆에 'VIP' (모달·드롭다운 등 다른 곳 라벨은 SPECIAL_ROOM_LABELS 그대로) */
+  var SPECIAL_ROOM_BADGES = { '206': 'VIP', '412': '대방', '311': '대방', '211': '대방' };
   /* 방번호 표시(번호만) — 206 → '206호(VIP)' · 412 → '412호(대방)' · 그 외 '501' 그대로 */
   function roomNoText(roomNo) {
     var t = roomNoKeyText(roomNo);
@@ -6497,10 +6619,15 @@
     var html = '';
     html += '<div class="roomcard' + (g2 ? ' has' : '') + '" role="button" tabindex="0" data-room="' + enc(c.key) + '">';
     html += '<div class="rc-head">';
+    /* v27: 특수 방(206 VIP · 412/311/211 대방) — 방순 배지 바로 옆 한 줄에 404 처럼 큰 방번호 + 진한 칩 배지 */
+    var rnKeyTxt = roomNoKeyText(c.roomNo);
+    var rnChip = SPECIAL_ROOM_BADGES[rnKeyTxt] || '';
+    html += '<span class="rc-main' + (rnChip ? ' sp' : '') + '">';
     if (c.seq) html += '<span class="rc-seq">' + esc(c.seq) + '</span>';
-    var rnTxt = roomNoText(c.roomNo);
-    var rnSp = !!(rnTxt && rnTxt !== String(c.roomNo == null ? '' : c.roomNo).trim());
-    html += '<span class="rc-no' + (rnSp ? ' special' : '') + '">' + esc(rnTxt || '?') + '</span>';
+    var rnTxt = rnChip ? rnKeyTxt : (roomNoText(c.roomNo) || String(c.roomNo == null ? '' : c.roomNo).trim());
+    html += '<span class="rc-no">' + esc(rnTxt || '?') + '</span>';
+    if (rnChip) html += '<span class="rc-special">' + esc(rnChip) + '</span>';
+    html += '</span>';
     if (round > 1) html += '<span class="rc-dup">회차' + round + '</span>';
     /* v26.9: 진행 중 방에 아베크 체크 표시 */
     if (c.roomNo && c.active && !c.closed && !c.out && !c.obi && isAbeckOn_(c.seq, c.roomNo)) html += '<span class="rc-abeck">아베크</span>';
@@ -7547,11 +7674,22 @@
       if (!isSettled(o)) byStaff[sn].unsettled += o.amount;
     }
     var staffList = Object.keys(byStaff).map(function (k) { return byStaff[k]; });
-    staffList.sort(function (a, b) { return b.total - a.total; });
+    /* v27: 담당별 합계는 최신순 — 그 담당의 가장 최근 주문 시각 기준 내림차순 */
+    sortGroupsNewest_(staffList);
     var gr = ledgerGroups(filtered);
     var roomsL = [];
     for (i = 0; i < gr.list.length; i++) if (gr.list[i].isRoom) roomsL.push(gr.list[i]);
-    roomsL.sort(function (a, b) { return b.amount - a.amount; });
+    /* v27: 방별 합계 · 정산은 방순 오름차순 (1, 2, 3, 4, 6, 7, 17 … · 방순 없으면 맨 뒤 → 방번호) */
+    roomsL.sort(function (a, b) {
+      var ka = roomKeyInfo(a.sample ? a.sample.target : a.key);
+      var kb = roomKeyInfo(b.sample ? b.sample.target : b.key);
+      var sa = Number(ka.seq) || 0, sb = Number(kb.seq) || 0;
+      if (sa !== sb) return (sa || 1e9) - (sb || 1e9);
+      var na = Number(ka.roomNo) || 0, nb = Number(kb.roomNo) || 0;
+      if (na !== nb) return na - nb;
+      return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0);
+    });
+    var filteredNewest = latestFirst_(filtered); /* v27: 상세 내역 줄도 최신순 */
 
     /* v16: 담당별 합계 — 팀(알파벳)+이름 + 누르면 건별 상세 펼침(아코디언) */
     var html = '<div class="card-sec"><h3>담당별 합계</h3>';
@@ -7565,6 +7703,7 @@
       if (s.unsettled > 0) html += '<span class="tun">미정산 ' + num(s.unsettled) + '</span>';
       html += '<span class="tamt">' + won(s.total) + '</span><span class="tacc-caret">' + (openS ? '▴' : '▾') + '</span></div>';
       var sdr = '';
+      s.orders.sort(orderNewestFirst_); /* v27: 상세 내역 줄도 최신순 */
       for (var sj = 0; sj < s.orders.length; sj++) sdr += sumDetailRowHtml(s.orders[sj], sumOrderWhoHtml(s.orders[sj]));
       html += sumAccPanelHtml(tk, sdr);
     }
@@ -7583,7 +7722,7 @@
       if (canPerm('settle')) html += '<button type="button" class="btn-settle' + (r.allSettled ? ' done' : '') + '" data-group-settle="' + enc(r.key) + '">' + (r.allSettled ? '정산완료 ✓' : '미정산') + '</button>';
       html += '<span class="tacc-caret">' + (openR ? '▴' : '▾') + '</span></div>';
       var rdr = '';
-      for (var rj = 0; rj < filtered.length; rj++) if (String(filtered[rj].target) === String(r.key)) rdr += sumDetailRowHtml(filtered[rj], '');
+      for (var rj = 0; rj < filteredNewest.length; rj++) if (String(filteredNewest[rj].target) === String(r.key)) rdr += sumDetailRowHtml(filteredNewest[rj], '');
       html += sumAccPanelHtml(rk, rdr);
     }
     html += '</div>';
@@ -7606,7 +7745,8 @@
       if (!it) { it = { item: o.item, qty: 0 }; g.items.push(it); }
       it.qty += Number(o.qty) || 0;
     }
-    arr.sort(function (a, b) { return b.amount - a.amount; });
+    /* v27: 개인별 합계 · 정산은 최신순 — 그 사람(담당)의 가장 최근 주문 시각 기준 내림차순 */
+    sortGroupsNewest_(arr);
     var html = '<div class="card-sec"><h3>개인별 합계 · 정산</h3>';
     if (!arr.length) html += '<div class="tempty">없음</div>';
     for (i = 0; i < arr.length; i++) {
@@ -7621,6 +7761,7 @@
       if (canPerm('settle')) html += '<button type="button" class="btn-settle' + (p.allSettled ? ' done' : '') + '" data-carrier-settle="' + enc(p.key) + '">' + (p.allSettled ? '정산완료 ✓' : '미정산') + '</button>';
       html += '<span class="tacc-caret">' + (openP ? '▴' : '▾') + '</span></div>';
       var pdr = '';
+      p.orders.sort(orderNewestFirst_); /* v27: 상세 내역 줄도 최신순 */
       for (j = 0; j < p.orders.length; j++) pdr += sumDetailRowHtml(p.orders[j], esc(targetLabel(p.orders[j]) + '(주문)'));
       html += sumAccPanelHtml(pk, pdr);
     }
@@ -8343,7 +8484,7 @@
 
   function openMenuForm() {
     if (!S.current) return;
-    if (!canPerm('menu')) { toast('메뉴 관리는 매점사장님·관리자만 할 수 있어요' + (roleKey() === 'waiter' ? ' (스위치 OFF)' : '')); return; }
+    if (!canPerm('menu')) { toast('메뉴 관리는 매점사장님·관리자만 할 수 있어요' + waiterMenuOffHint_()); return; }
     var group = normGroup(S.picker.group);
     var cat = (S.picker.cat && S.picker.cat !== '전체' && S.picker.cat !== RECENT_CAT) ? S.picker.cat : '기타';
     if (menuCatsOf(group).indexOf(cat) < 0) cat = '기타';
@@ -8570,7 +8711,7 @@
 
   /* ════════════════ 메뉴 관리 (삭제·단가 수정) ════════════════ */
   function openManage() {
-    if (!canPerm('menu')) { toast('메뉴 관리는 매점사장님·관리자만 할 수 있어요' + (roleKey() === 'waiter' ? ' (스위치 OFF)' : '')); return; }
+    if (!canPerm('menu')) { toast('메뉴 관리는 매점사장님·관리자만 할 수 있어요' + waiterMenuOffHint_()); return; }
     if (!S.current) return;
     S.manage.open = true;
     S.manage.group = normGroup(S.picker.group);
@@ -9157,7 +9298,7 @@
   function onCloseProgressTap() {
     if (!canPerm('closeProgress')) { toast('정산 마감은 경리실·관리자만 할 수 있어요'); return; }
     /* v25: 경리실(accounting)은 관리자 비번 없이 확인 팝업 1회만으로 실행 */
-    if (realRoleKey() === 'accounting') { /* v26.1: PIN 생략 여부는 실제 권한 기준 (미리보기 모드 제외) */
+    if (realRoles().indexOf('accounting') >= 0) { /* v26.1: PIN 생략 여부는 실제 권한 기준 (미리보기 모드 제외) — v27: 역할 중 accounting 포함 */
       var yes = false;
       try { yes = window.confirm('정산 마감\n' + CLOSE_PROGRESS_MSG); } catch (e) { yes = false; }
       if (!yes) return;
@@ -9491,6 +9632,13 @@
     el = t.closest('[data-admin-pin-save]');
     if (el) { saveAdminPin(); return; }
 
+    el = t.closest('[data-ad-role-chip]');
+    if (el) {
+      /* v27: 승인관리 역할 멀티 체크 칩 토글 */
+      adminToggleRole(dec(el.getAttribute('data-ad-role-chip') || ''), el.getAttribute('data-role-key') || '');
+      return;
+    }
+
     el = t.closest('[data-ad-act]');
     if (el) {
       adminManageDevice(dec(el.getAttribute('data-ad-target') || ''), el.getAttribute('data-ad-act') || '', el.getAttribute('data-ad-role') || '');
@@ -9505,8 +9653,9 @@
 
     el = t.closest('[data-f5-cancel]');
     if (el) {
+      /* v27: 주문상태 '취소요청' 버튼 — 바로 취소하지 않고 확인 팝업 1회 → 취소요청 상태 (매점직원·매점사장님·관리자만 수락) */
       var fcr = Number(el.getAttribute('data-f5-cancel'));
-      cancelOrder(fcr || null, '', '');
+      requestCancelOrder(fcr || null, '', '');
       return;
     }
 
@@ -9987,12 +10136,6 @@
     $('trFrom').addEventListener('change', onTransFromChange);
     $('trTo').addEventListener('change', onTransToChange);
     $('transModal').addEventListener('click', function (ev) { if (ev.target === this) closeTransModal(); });
-    document.addEventListener('change', function (ev) {
-      var tg = ev && ev.target;
-      if (!tg || !tg.getAttribute) return;
-      var rid = tg.getAttribute('data-ad-role-sel');
-      if (rid != null) adminSetRole(dec(rid), tg.value);
-    });
     $('adNewPin').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { try { ev.preventDefault(); } catch (e) {} saveAdminPin(); } });
     $('gateBody').addEventListener('keydown', function (ev) {
       if (ev.key !== 'Enter') return;
@@ -10151,6 +10294,11 @@
       requestCancelOrder: requestCancelOrder, approveCancelOrder: approveCancelOrder, rejectCancelOrder: rejectCancelOrder,
       reconcilePendingCancelOps: reconcilePendingCancelOps, PENDING_CANCEL_TTL_MS: PENDING_CANCEL_TTL_MS,
       fifthOrderNewestFirst: fifthOrderNewestFirst, fifthCancelReqCardHtml: fifthCancelReqCardHtml,
+      /* v27 다중 역할 · 야간 최신순 · 정산 정렬 · 특수방 배지 · 취소요청 통일 */
+      normRolesKey: normRolesKey, rolesCellKey: rolesCellKey, realRoles: realRoles, effRoles: effRoles, primaryRoleOf: primaryRoleOf,
+      adminToggleRole: adminToggleRole, waiterMenuOffHint_: waiterMenuOffHint_,
+      nightMinutes_: nightMinutes_, orderMomentKey_: orderMomentKey_, groupLatestMoment_: groupLatestMoment_, sortGroupsNewest_: sortGroupsNewest_, latestFirst_: latestFirst_,
+      SPECIAL_ROOM_BADGES: SPECIAL_ROOM_BADGES,
       /* v26.6 */
       POLL_INTERVAL_MS: POLL_INTERVAL_MS, PUSH_SYNC_DEBOUNCE_MS: PUSH_SYNC_DEBOUNCE_MS,
       bindPushSyncBridge_: bindPushSyncBridge_, onPushSyncMessage_: onPushSyncMessage_,
