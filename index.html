@@ -779,7 +779,7 @@
   .chat-fab { position: fixed; right: 16px; bottom: 22px; z-index: 40; width: 54px; height: 54px; border-radius: 50%; border: 0; background: #2e7bf6; color: #ffffff; font-size: 24px; line-height: 54px; text-align: center; box-shadow: 0 4px 14px rgba(46,123,246,.38); padding: 0; }
   .chat-fab:active { filter: brightness(.92); }
   /* v26.1: 💬 하단 컴팩트 채팅 패널 (화면 아래 약 42% · 배경 차단 없음 → 위쪽 주문 목록 그대로 보이고 조작) */
-  #chatPanel { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: 42vh; max-height: 45vh; background: #ffffff; border: 1.5px solid #cfe0fb; border-radius: 16px; box-shadow: 0 10px 34px rgba(17, 24, 39, .28); z-index: 45; display: flex; flex-direction: column; overflow: hidden; }
+  #chatPanel { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: var(--chat-panel-h, 36vh); max-height: 65vh; min-height: 160px; background: #ffffff; border: 1.5px solid #cfe0fb; border-radius: 16px; box-shadow: 0 10px 34px rgba(17, 24, 39, .28); z-index: 45; display: flex; flex-direction: column; overflow: hidden; }
   #chatPanel.hidden { display: none !important; }
   .chat-panel-head { margin: 0; padding: 8px 10px 6px; flex: none; border-bottom: 1px solid #eceff3; }
   .chat-panel-close { flex: none; border: 0; background: #f1f3f5; color: #6b7280; width: 30px; height: 30px; border-radius: 50%; font-size: 14px; font-weight: 800; }
@@ -789,7 +789,13 @@
   .chat-panel-fabrow { flex: none; margin: 0; padding: 5px 10px; border-bottom: 1px solid #eceff3; gap: 6px; }
   .chat-panel-fabrow .chat-fabtoggle { padding: 4px 8px; font-size: 11px; }
   /* v26.1: 패널이 열려 있는 동안 💬 버튼은 패널 위쪽으로 올라가 다시 누르면 닫기 토글 */
-  .chat-fab.on-chat { bottom: calc(42vh + 18px + env(safe-area-inset-bottom, 0px)); }
+  .chat-fab.on-chat { bottom: calc(var(--chat-panel-h, 36vh) + 18px + env(safe-area-inset-bottom, 0px)); }
+  /* v26.6: 채팅 패널 높이 조절 — 상단 드래그 핸들(160px~65vh) + 헤더 1탭 크기 칩(작게 24vh·보통 36vh·크게 50vh) */
+  .chat-panel-grip { flex: none; height: 18px; display: flex; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; background: #f8fbff; border-bottom: 1px solid #eceff3; }
+  .chat-panel-grip::before { content: ''; width: 42px; height: 5px; border-radius: 3px; background: #c3d3ea; }
+  .chat-size-chips { display: flex; gap: 3px; flex: none; }
+  .chat-size-chip { border: 1px solid #d5dde8; background: #ffffff; color: #4b5563; font-size: 10.5px; font-weight: 800; border-radius: 8px; padding: 3px 6px; white-space: nowrap; }
+  .chat-size-chip.on { border-color: #2e7bf6; background: #e8f1fe; color: #1c56c9; }
   .chat-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; line-height: 18px; border-radius: 9px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 800; padding: 0 5px; }
   .hall-input { width: 100%; margin-top: 8px; }
   /* ───────── v25.4: 방번호 직접 입력 — 드롭다운 + 숫자 입력칸 한 줄 ───────── */
@@ -1318,6 +1324,10 @@
     /* v26.6: Service Worker 푸시 수신 → 즉시 갱신 디바운스 타이머 · 진행 중이면 1회 예약 */
     pushSyncTimer: null,
     pushSyncQueued: false,
+    /* v26.6: 하단 채팅 패널 높이 — 1탭 크기 칩(작게·보통·크게) + 드래그(160px~65vh) · localStorage 유지 */
+    chatPanelSize: 'normal',
+    chatPanelH: null,
+    chatPanelDrag: { active: false, startY: 0, startH: 0, moved: false },
     /* v26: 방상태 팝업 · 일괄 이동 중복 방지 */
     roomState: { open: false, seq: '', roomNo: '' },
     choiceBatchBusy: false
@@ -2299,6 +2309,16 @@
   var CACHE_KEY = 'babylon_bootstrap_cache_v1';
   var CACHE_VER = 1;
   var CHAT_READ_KEY = 'babylon_chat_last_read';
+  /* v26.6: 하단 채팅 패널 높이 조절 — 크기 칩 3단(작게 24vh / 보통 36vh / 크게 50vh) + 드래그 최소 160px·최대 65vh */
+  var CHAT_PANEL_H_KEY = 'babylon_chat_panel_h';
+  var CHAT_PANEL_SIZE_KEY = 'babylon_chat_panel_size';
+  var CHAT_PANEL_MIN_PX = 160;
+  var CHAT_PANEL_MAX_VH = 65;
+  var CHAT_PANEL_SIZES = [
+    { key: 'small', label: '작게', vh: 24 },
+    { key: 'normal', label: '보통', vh: 36 },
+    { key: 'large', label: '크게', vh: 50 }
+  ];
   var PUSH_APP_URL = 'https://kimpro924.github.io/babylon-store/';
   var PUSH_ICON_URL = 'https://kimpro924.github.io/babylon-store/icons/icon-192.png';
 
@@ -2600,10 +2620,13 @@
      위쪽 주문상태(준비중·완성됨 등)·다른 탭 화면을 그대로 보며 조작할 수 있다. */
   function chatPanelHtml() {
     var h = '';
+    /* v26.6: 상단 드래그 핸들 — 위아래 끌어 높이 조절(최소 160px ~ 최대 65vh) */
+    h += '<div class="chat-panel-grip" data-chat-panel-grip="1" role="separator" aria-label="채팅창 높이 끌어서 조절" aria-orientation="horizontal"></div>';
     h += '<div class="chat-head chat-panel-head">';
     h += '<span class="chat-dot' + (S.chat.connected ? ' on' : '') + '" id="chatDot"></span>';
     h += '<span class="chat-status" id="chatStatus">' + esc(chatStatusText()) + '</span>';
     h += '<button type="button" class="chat-pushbtn' + (S.push.subscribed ? ' on' : '') + '" data-push-toggle="1">' + esc(pushBtnLabel()) + '</button>';
+    h += chatPanelSizeChipsHtml(); /* v26.6: 1탭 크기 칩 — 작게 24vh / 보통 36vh / 크게 50vh */
     h += '<button type="button" class="chat-panel-close" data-chat-panel-close="1" aria-label="채팅 닫기">✕</button>';
     h += '</div>';
     /* v26.3: 💬 플로팅 버튼 표시 ON/OFF 스위치 — 패널 안에도 그대로 유지해 언제든 켜고 끌 수 있게 보존 */
@@ -2618,6 +2641,138 @@
     h += '<button type="button" class="chat-send" data-chat-send="1">보내기</button>';
     h += '</div>';
     return h;
+  }
+  /* ════════════════ v26.6: 하단 채팅 패널 높이 조절 ════════════════
+     · 헤더 크기 칩: 작게 24vh / 보통 36vh / 크게 50vh (1탭)
+     · 상단 그립(chat-panel-grip) 터치·마우스 드래그: 최소 160px ~ 최대 65vh
+     · 고른 높이는 localStorage 에 저장해 다음에 열 때도 유지 */
+  function chatPanelSizeOf_(key) {
+    for (var i = 0; i < CHAT_PANEL_SIZES.length; i++) if (CHAT_PANEL_SIZES[i].key === key) return CHAT_PANEL_SIZES[i];
+    return CHAT_PANEL_SIZES[1];
+  }
+  function chatPanelVhPx_(vh) {
+    var h = 0;
+    try { if (typeof window !== 'undefined' && window && window.innerHeight) h = Number(window.innerHeight) || 0; } catch (e) {}
+    if (!h) h = 800;
+    return Math.round(h * Number(vh || 0) / 100);
+  }
+  function chatPanelMaxPx_() {
+    return Math.max(CHAT_PANEL_MIN_PX, chatPanelVhPx_(CHAT_PANEL_MAX_VH));
+  }
+  function clampChatPanelH_(px) {
+    var n = Number(px);
+    if (!isFinite(n)) return null;
+    var maxH = chatPanelMaxPx_();
+    if (n < CHAT_PANEL_MIN_PX) n = CHAT_PANEL_MIN_PX;
+    if (n > maxH) n = maxH;
+    return Math.round(n);
+  }
+  function chatPanelCurPx_() {
+    if (S.chatPanelH != null && isFinite(Number(S.chatPanelH))) return Math.round(clampChatPanelH_(S.chatPanelH));
+    return chatPanelVhPx_(chatPanelSizeOf_(S.chatPanelSize).vh);
+  }
+  function chatPanelHeightCss_() {
+    if (S.chatPanelH != null && isFinite(Number(S.chatPanelH))) return Math.round(clampChatPanelH_(S.chatPanelH)) + 'px';
+    return chatPanelSizeOf_(S.chatPanelSize).vh + 'vh';
+  }
+  function loadChatPanelHeightPref() {
+    var sz = readStore(CHAT_PANEL_SIZE_KEY);
+    S.chatPanelSize = (sz === 'small' || sz === 'normal' || sz === 'large') ? sz : 'normal';
+    S.chatPanelH = null;
+    var raw = readStore(CHAT_PANEL_H_KEY);
+    if (raw && String(raw).indexOf('px') >= 0) {
+      var px = parseFloat(String(raw));
+      if (isFinite(px)) S.chatPanelH = clampChatPanelH_(px);
+    }
+  }
+  function saveChatPanelHeightPref() {
+    writeStore(CHAT_PANEL_SIZE_KEY, S.chatPanelSize);
+    writeStore(CHAT_PANEL_H_KEY, (S.chatPanelH != null && isFinite(Number(S.chatPanelH))) ? (clampChatPanelH_(S.chatPanelH) + 'px') : '');
+  }
+  function applyChatPanelHeightDom() {
+    var h = chatPanelHeightCss_();
+    try {
+      if (typeof document !== 'undefined' && document && document.documentElement && document.documentElement.style && document.documentElement.style.setProperty) {
+        document.documentElement.style.setProperty('--chat-panel-h', h);
+      }
+    } catch (e) {}
+    var el = $('chatPanel');
+    if (el && el.style) {
+      el.style.height = h;
+      el.style.maxHeight = CHAT_PANEL_MAX_VH + 'vh';
+      el.style.minHeight = CHAT_PANEL_MIN_PX + 'px';
+    }
+  }
+  function setChatPanelSize(key) {
+    var sz = chatPanelSizeOf_(key);
+    S.chatPanelSize = sz.key;
+    S.chatPanelH = null;
+    saveChatPanelHeightPref();
+    applyChatPanelHeightDom();
+    S.chat.panelSig = '';
+    if (chatPanelOpenNow()) syncChatPanel(true);
+    toast('채팅창 ' + sz.label + ' (' + sz.vh + 'vh)');
+  }
+  function chatPanelSizeChipsHtml() {
+    var h = '<span class="chat-size-chips">';
+    for (var i = 0; i < CHAT_PANEL_SIZES.length; i++) {
+      var s = CHAT_PANEL_SIZES[i];
+      var on = (S.chatPanelH == null) && (s.key === S.chatPanelSize);
+      h += '<button type="button" class="chat-size-chip' + (on ? ' on' : '') + '" data-chat-size="' + s.key + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + s.label + ' ' + s.vh + 'vh">' + s.label + '</button>';
+    }
+    h += '</span>';
+    return h;
+  }
+  /* 드래그 핸들 — 터치·마우스 공통 */
+  function chatGripPointY_(ev) {
+    if (!ev) return null;
+    try {
+      if (ev.touches && ev.touches.length) return Number(ev.touches[0].clientY) || 0;
+      if (ev.changedTouches && ev.changedTouches.length) return Number(ev.changedTouches[0].clientY) || 0;
+      if (ev.clientY != null) return Number(ev.clientY) || 0;
+    } catch (e) {}
+    return null;
+  }
+  function chatGripDragStart(ev) {
+    var tg = ev && ev.target;
+    var el = (tg && typeof tg.closest === 'function') ? tg.closest('[data-chat-panel-grip]') : null;
+    if (!el) return false;
+    var y = chatGripPointY_(ev);
+    if (y == null) return false;
+    S.chatPanelDrag = { active: true, startY: y, startH: chatPanelCurPx_(), moved: false };
+    return true;
+  }
+  function chatGripDragMove(ev) {
+    var st = S.chatPanelDrag;
+    if (!st || !st.active) return false;
+    var y = chatGripPointY_(ev);
+    if (y == null) return false;
+    if (ev && typeof ev.preventDefault === 'function') { try { ev.preventDefault(); } catch (e) {} }
+    /* 위로 끌면(y 감소) 패널이 커진다 — 최소 160px ~ 최대 65vh 로 클램프 */
+    var next = clampChatPanelH_(st.startH + (st.startY - y));
+    if (S.chatPanelH !== next) st.moved = true;
+    S.chatPanelH = next;
+    applyChatPanelHeightDom();
+    return true;
+  }
+  function chatGripDragEnd(ev) {
+    var st = S.chatPanelDrag;
+    if (!st || !st.active) return false;
+    st.active = false;
+    if (!st.moved || S.chatPanelH == null) { S.chatPanelDrag = { active: false, startY: 0, startH: 0, moved: false }; return false; }
+    var finalH = clampChatPanelH_(S.chatPanelH);
+    var matched = '';
+    for (var i = 0; i < CHAT_PANEL_SIZES.length; i++) {
+      if (Math.abs(chatPanelVhPx_(CHAT_PANEL_SIZES[i].vh) - finalH) <= 2) { matched = CHAT_PANEL_SIZES[i].key; break; }
+    }
+    if (matched) { S.chatPanelSize = matched; S.chatPanelH = null; } else { S.chatPanelH = finalH; }
+    applyChatPanelHeightDom();
+    saveChatPanelHeightPref();
+    S.chat.panelSig = '';
+    if (chatPanelOpenNow()) syncChatPanel(true);
+    toast('채팅창 높이 ' + finalH + 'px');
+    S.chatPanelDrag = { active: false, startY: 0, startH: 0, moved: false };
+    return true;
   }
   function chatPanelSig() {
     return String(S.chat.msgs.length) + '|' + (S.chat.connected ? '1' : '0') + '|' + (S.push.subscribed ? '1' : '0') + '|' + (S.chat.online || 0) + '|' + (S.chatFabVisible ? '1' : '0'); /* v26.3: 패널 안 플로팅 버튼 토글 상태도 반영 */
@@ -2636,6 +2791,7 @@
       return;
     }
     el.className = '';
+    applyChatPanelHeightDom(); /* v26.6: 저장된 높이(칩·드래그) 적용 */
     var sig = chatPanelSig();
     if (!forceRender && el.innerHTML && S.chat.panelSig === sig) return;
     S.chat.panelSig = sig;
@@ -8685,6 +8841,10 @@
     el = t.closest('[data-chat-fab-visible]');
     if (el) { toggleChatFabVisible(); return; }
 
+    /* v26.6: 채팅 패널 1탭 크기 칩 — 작게/보통/크게 */
+    el = t.closest('[data-chat-size]');
+    if (el) { setChatPanelSize(el.getAttribute('data-chat-size') || 'normal'); return; }
+
     el = t.closest('[data-waiter-menu-toggle]');
     if (el) { toggleWaiterMenuManage(); return; }
 
@@ -8945,6 +9105,7 @@
     loadHideClosedPref();
     loadChoiceOnlyPref();
     loadChatFabPrefs();
+    loadChatPanelHeightPref(); /* v26.6: 채팅 패널 높이 저장값 */
     loadCatSoundPref();
     loadFloorPrefs();
     loadRecentMenuPref(); /* v26.2: 기기별 최근 선택한 메뉴 */
@@ -9008,6 +9169,14 @@
     document.addEventListener('mousedown', onFabMouseDown);
     document.addEventListener('mousemove', onFabMouseMove);
     document.addEventListener('mouseup', onFabMouseUp);
+    /* v26.6: 채팅 패널 상단 그립 드래그(터치·마우스) — 높이 조절 */
+    document.addEventListener('touchstart', function (ev) { chatGripDragStart(ev); }, { passive: false });
+    document.addEventListener('touchmove', function (ev) { chatGripDragMove(ev); }, { passive: false });
+    document.addEventListener('touchend', function (ev) { chatGripDragEnd(ev); });
+    document.addEventListener('touchcancel', function (ev) { chatGripDragEnd(ev); });
+    document.addEventListener('mousedown', function (ev) { chatGripDragStart(ev); });
+    document.addEventListener('mousemove', function (ev) { chatGripDragMove(ev); });
+    document.addEventListener('mouseup', function (ev) { chatGripDragEnd(ev); });
     window.addEventListener('resize', onChatFabViewportChange);
     window.addEventListener('orientationchange', onChatFabViewportChange);
     /* v24: 채팅 입력 — Enter 전송(Shift+Enter 줄바꿈 없음 · 단일 전송) + 입력값 보존 */
@@ -9193,6 +9362,11 @@
       markPendingRoomOp: markPendingRoomOp, clearPendingRoomOp: clearPendingRoomOp,
       reconcilePendingRoomOps: reconcilePendingRoomOps, PENDING_ROOM_TTL_MS: PENDING_ROOM_TTL_MS,
       chatPanelOpenNow: chatPanelOpenNow, syncChatPanel: syncChatPanel, closeChatPanel: closeChatPanel, chatPanelHtml: chatPanelHtml,
+      /* v26.6 채팅 패널 높이 */
+      CHAT_PANEL_SIZES: CHAT_PANEL_SIZES, CHAT_PANEL_MIN_PX: CHAT_PANEL_MIN_PX, CHAT_PANEL_MAX_VH: CHAT_PANEL_MAX_VH,
+      loadChatPanelHeightPref: loadChatPanelHeightPref, saveChatPanelHeightPref: saveChatPanelHeightPref, applyChatPanelHeightDom: applyChatPanelHeightDom,
+      setChatPanelSize: setChatPanelSize, chatPanelSizeChipsHtml: chatPanelSizeChipsHtml, chatPanelHeightCss_: chatPanelHeightCss_, chatPanelCurPx_: chatPanelCurPx_,
+      clampChatPanelH_: clampChatPanelH_, chatGripDragStart: chatGripDragStart, chatGripDragMove: chatGripDragMove, chatGripDragEnd: chatGripDragEnd,
       /* v26.2 */
       RECENT_CAT: RECENT_CAT, RECENT_MENU_KEY: RECENT_MENU_KEY, RECENT_MENU_MAX: RECENT_MENU_MAX,
       defaultPickerCat: defaultPickerCat, loadRecentMenuPref: loadRecentMenuPref, saveRecentMenuPref: saveRecentMenuPref,
