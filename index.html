@@ -754,6 +754,14 @@
   .ad-tag.role { background: #eef2ff; color: #3730a3; }
   .ad-tag.role-admin { background: #fff4e5; color: #b45309; }
   .ad-loading { opacity: .55; }
+  /* ───────── v25.6: 💬 플로팅 버튼 꾹 눌러 드래그 이동 · 표시 ON/OFF 토글 ───────── */
+  :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); }
+  .chat-fab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .12s ease, box-shadow .12s ease; }
+  .chat-fab.dragging { transform: scale(1.12); box-shadow: 0 10px 26px rgba(46,123,246,.55); z-index: 60; cursor: grabbing; }
+  .chat-fabrow { display: flex; align-items: center; gap: 6px; margin: 0 2px 9px; }
+  .chat-fabtoggle { flex: none; border: 1.5px solid #d1d5db; background: #f3f4f6; color: #6b7280; border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .chat-fabtoggle.on { border-color: #86efac; background: #e3f7ec; color: #0f8a4b; }
+  .chat-fabhint { font-size: 10.5px; font-weight: 700; color: #9aa1ab; }
 </style>
 </head>
 <body>
@@ -1162,6 +1170,10 @@
     waiterMenuManage: true,
     /* v25.5: 테스트 모드(전체 푸시 일시 정지) 스위치 — 초기 기본 OFF */
     testMutePush: false,
+    /* v25.6: 💬 플로팅 버튼 표시 ON/OFF · 드래그 위치(기기별 localStorage) */
+    chatFabVisible: true,
+    chatFabPos: null,
+    fabDrag: { pending: false, active: false, moved: false, startX: 0, startY: 0, baseLeft: 0, baseTop: 0, curLeft: 0, curTop: 0, timer: null, suppressClickUntil: 0 },
     roomChoicePending: {},
     hallForm: { open: false, busy: false },
     choiceForm: { open: false }
@@ -1926,6 +1938,235 @@
     saveTabPref();
     openFifthChat();
   }
+  /* ════════════════ v25.6: 💬 플로팅 버튼 꾹 눌러 드래그 이동 · 표시 ON/OFF (기기별 localStorage) ════════════════ */
+  var FAB_POS_KEY = 'babylon_chat_fab_pos';
+  var FAB_VISIBLE_KEY = 'babylon_chat_fab_visible';
+  var FAB_SIZE = 54;              /* .chat-fab 54x54 */
+  var FAB_MARGIN = 8;             /* 화면 경계 안쪽 여백(px) */
+  var FAB_DRAG_THRESHOLD = 8;     /* 이만큼(px) 움직이면 드래그 모드 진입 */
+  var FAB_LONGPRESS_MS = 280;     /* 꾹 누르기 진입 시간(ms) */
+  var FAB_CLICK_GUARD_MS = 600;   /* 드래그 직후 click 무시 시간(ms) */
+  function loadChatFabPrefs() {
+    S.chatFabVisible = (readStore(FAB_VISIBLE_KEY) !== 'off');
+    S.chatFabPos = null;
+    var raw = readStore(FAB_POS_KEY);
+    if (raw) {
+      try {
+        var p = JSON.parse(raw);
+        if (p && isFinite(Number(p.left)) && isFinite(Number(p.top))) {
+          S.chatFabPos = clampFabPos(Number(p.left), Number(p.top));
+        }
+      } catch (e) {}
+    }
+  }
+  function saveChatFabVisiblePref() { writeStore(FAB_VISIBLE_KEY, S.chatFabVisible ? 'on' : 'off'); }
+  function saveChatFabPos() {
+    if (!S.chatFabPos) return;
+    writeStore(FAB_POS_KEY, JSON.stringify({ left: Math.round(S.chatFabPos.left), top: Math.round(S.chatFabPos.top) }));
+  }
+  function fabSafeInsets() {
+    var out = { top: 0, bottom: 0, left: 0, right: 0 };
+    try {
+      if (typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.documentElement) {
+        var cs = getComputedStyle(document.documentElement);
+        out.top = parseFloat(cs.getPropertyValue('--safe-top')) || 0;
+        out.bottom = parseFloat(cs.getPropertyValue('--safe-bottom')) || 0;
+        out.left = parseFloat(cs.getPropertyValue('--safe-left')) || 0;
+        out.right = parseFloat(cs.getPropertyValue('--safe-right')) || 0;
+      }
+    } catch (e) {}
+    return out;
+  }
+  /* 화면 경계(상단/하단 safe area + 8px 여백) 안쪽으로 클램프 */
+  function clampFabPos(left, top) {
+    var w = 0, h = 0;
+    try {
+      if (typeof window !== 'undefined' && window) { w = Number(window.innerWidth) || 0; h = Number(window.innerHeight) || 0; }
+    } catch (e) {}
+    var si = fabSafeInsets();
+    var l = Number(left), t = Number(top);
+    if (!isFinite(l)) l = FAB_MARGIN;
+    if (!isFinite(t)) t = FAB_MARGIN;
+    var minL = FAB_MARGIN + si.left;
+    var minT = FAB_MARGIN + si.top;
+    var maxL = (w > 0) ? (w - FAB_SIZE - FAB_MARGIN - si.right) : 1e9;
+    var maxT = (h > 0) ? (h - FAB_SIZE - FAB_MARGIN - si.bottom) : 1e9;
+    if (maxL < minL) maxL = minL;
+    if (maxT < minT) maxT = minT;
+    l = Math.min(Math.max(l, minL), maxL);
+    t = Math.min(Math.max(t, minT), maxT);
+    return { left: Math.round(l), top: Math.round(t) };
+  }
+  function chatFabHtml() {
+    if (!S.chatFabVisible) return '';
+    var style = '';
+    if (S.chatFabPos) {
+      var p = clampFabPos(S.chatFabPos.left, S.chatFabPos.top);
+      style = ' style="left:' + p.left + 'px;top:' + p.top + 'px;right:auto;bottom:auto;"';
+    }
+    return '<button type="button" class="chat-fab" data-chat-fab="1" aria-label="채팅"' + style + '>💬<span class="chat-fab-badge' + (S.chat.unread > 0 ? '' : ' hidden') + '" id="chatFabBadge">' + (S.chat.unread > 0 ? S.chat.unread : '') + '</span></button>';
+  }
+  function fabDomEl() {
+    try { if (typeof document !== 'undefined' && document && typeof document.querySelector === 'function') return document.querySelector('.chat-fab'); } catch (e) {}
+    return null;
+  }
+  function applyChatFabDomPos() {
+    var el = fabDomEl();
+    if (!el || !el.style || !S.chatFabPos) return;
+    var p = clampFabPos(S.chatFabPos.left, S.chatFabPos.top);
+    el.style.left = p.left + 'px'; el.style.top = p.top + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+  }
+  function setFabDraggingClass(on) {
+    var el = fabDomEl();
+    if (el && el.classList) { try { if (on) el.classList.add('dragging'); else el.classList.remove('dragging'); } catch (e) {} }
+  }
+  function vibrateFab_() {
+    try { if (typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function') navigator.vibrate(25); } catch (e) {}
+  }
+  /* v25.6: 채팅 탭 상단 💬 플로팅 버튼 표시 ON/OFF 토글 — 기기별 · 모든 역할 */
+  function toggleChatFabVisible() {
+    S.chatFabVisible = !S.chatFabVisible;
+    saveChatFabVisiblePref();
+    renderMain();
+    toast('💬 플로팅 버튼 ' + (S.chatFabVisible ? '표시 ON' : '표시 OFF'));
+  }
+  function fabPointFromEvent(ev) {
+    if (!ev) return null;
+    try {
+      if (ev.touches && ev.touches.length) return { x: Number(ev.touches[0].clientX) || 0, y: Number(ev.touches[0].clientY) || 0 };
+      if (ev.changedTouches && ev.changedTouches.length) return { x: Number(ev.changedTouches[0].clientX) || 0, y: Number(ev.changedTouches[0].clientY) || 0 };
+      if (ev.clientX != null || ev.clientY != null) return { x: Number(ev.clientX) || 0, y: Number(ev.clientY) || 0 };
+    } catch (e) {}
+    return null;
+  }
+  function fabCurrentPos(el) {
+    if (S.chatFabPos) { var c = clampFabPos(S.chatFabPos.left, S.chatFabPos.top); return { left: c.left, top: c.top }; }
+    try {
+      if (el && typeof el.getBoundingClientRect === 'function') {
+        var r = el.getBoundingClientRect();
+        if (r && (r.width || r.height || r.left || r.top)) return { left: Math.round(Number(r.left) || 0), top: Math.round(Number(r.top) || 0) };
+      }
+    } catch (e) {}
+    /* CSS 기본 위치: right 16px · bottom 22px (54x54) */
+    var w = 0, h = 0;
+    try { if (typeof window !== 'undefined' && window) { w = Number(window.innerWidth) || 0; h = Number(window.innerHeight) || 0; } } catch (e) {}
+    var l = (w > 0) ? (w - 16 - FAB_SIZE) : FAB_MARGIN;
+    var t = (h > 0) ? (h - 22 - FAB_SIZE) : FAB_MARGIN;
+    return { left: Math.max(FAB_MARGIN, l), top: Math.max(FAB_MARGIN, t) };
+  }
+  function fabDragStart(point, el) {
+    if (!point) return;
+    var st = S.fabDrag;
+    var cur = fabCurrentPos(el);
+    st.pending = true; st.active = false; st.moved = false;
+    st.startX = point.x; st.startY = point.y;
+    st.baseLeft = cur.left; st.baseTop = cur.top;
+    st.curLeft = cur.left; st.curTop = cur.top;
+    st.suppressClickUntil = 0;
+    if (st.timer) { try { clearTimeout(st.timer); } catch (e) {} st.timer = null; }
+    st.timer = setTimeout(function () {
+      st.timer = null;
+      if (st.pending && !st.active) fabEnterDragMode();
+    }, FAB_LONGPRESS_MS);
+  }
+  function fabEnterDragMode() {
+    var st = S.fabDrag;
+    if (!st.pending || st.active) return;
+    st.active = true;
+    setFabDraggingClass(true);
+    vibrateFab_();
+  }
+  function fabDragMove(point, ev) {
+    var st = S.fabDrag;
+    if (!point || (!st.pending && !st.active)) return false;
+    var dx = point.x - st.startX, dy = point.y - st.startY;
+    if (!st.active) {
+      if (Math.abs(dx) < FAB_DRAG_THRESHOLD && Math.abs(dy) < FAB_DRAG_THRESHOLD) return false;
+      fabEnterDragMode();
+      if (!st.active) return false;
+    }
+    st.moved = true;
+    var p = clampFabPos(st.baseLeft + dx, st.baseTop + dy);
+    st.curLeft = p.left; st.curTop = p.top;
+    S.chatFabPos = { left: p.left, top: p.top };
+    applyChatFabDomPos();
+    if (ev && typeof ev.preventDefault === 'function') { try { ev.preventDefault(); } catch (e) {} }
+    return true;
+  }
+  function fabDragEnd(point, ev) {
+    var st = S.fabDrag;
+    if (!st.pending && !st.active) return false;
+    if (st.timer) { try { clearTimeout(st.timer); } catch (e) {} st.timer = null; }
+    var wasActive = st.active === true;
+    var didMove = st.moved === true;
+    if (didMove) {
+      if (point) {
+        var dx = point.x - st.startX, dy = point.y - st.startY;
+        var p = clampFabPos(st.baseLeft + dx, st.baseTop + dy);
+        st.curLeft = p.left; st.curTop = p.top;
+      }
+      S.chatFabPos = clampFabPos(st.curLeft, st.curTop);
+      saveChatFabPos();
+    }
+    if (didMove || wasActive) st.suppressClickUntil = Date.now() + FAB_CLICK_GUARD_MS;
+    st.pending = false; st.active = false; st.moved = false;
+    setFabDraggingClass(false);
+    if ((didMove || wasActive) && ev && typeof ev.preventDefault === 'function') { try { ev.preventDefault(); } catch (e) {} }
+    return didMove;
+  }
+  function fabClickSuppressed() {
+    var st = S.fabDrag;
+    if (st.suppressClickUntil && Date.now() <= st.suppressClickUntil) { st.suppressClickUntil = 0; return true; }
+    st.suppressClickUntil = 0;
+    return false;
+  }
+  function onFabTouchStart(ev) {
+    var tg = ev && ev.target;
+    var el = (tg && typeof tg.closest === 'function') ? tg.closest('[data-chat-fab]') : null;
+    if (!el) return;
+    fabDragStart(fabPointFromEvent(ev), el);
+  }
+  function onFabTouchMove(ev) {
+    var st = S.fabDrag;
+    if (!st.pending && !st.active) return;
+    fabDragMove(fabPointFromEvent(ev), ev);
+  }
+  function onFabTouchEnd(ev) {
+    var st = S.fabDrag;
+    if (!st.pending && !st.active) return;
+    var pt = null;
+    try {
+      if (ev && ev.changedTouches && ev.changedTouches.length) pt = { x: Number(ev.changedTouches[0].clientX) || 0, y: Number(ev.changedTouches[0].clientY) || 0 };
+    } catch (e) {}
+    fabDragEnd(pt, ev);
+  }
+  function onFabMouseDown(ev) {
+    if (ev && ev.button != null && Number(ev.button) !== 0) return;
+    var tg = ev && ev.target;
+    var el = (tg && typeof tg.closest === 'function') ? tg.closest('[data-chat-fab]') : null;
+    if (!el) return;
+    fabDragStart(fabPointFromEvent(ev), el);
+  }
+  function onFabMouseMove(ev) {
+    var st = S.fabDrag;
+    if (!st.pending && !st.active) return;
+    fabDragMove(fabPointFromEvent(ev), ev);
+  }
+  function onFabMouseUp(ev) {
+    var st = S.fabDrag;
+    if (!st.pending && !st.active) return;
+    fabDragEnd(fabPointFromEvent(ev), ev);
+  }
+  /* 화면 크기 변경(resize·orientationchange) 시에도 화면 밖으로 나가지 않게 클램프 */
+  function onChatFabViewportChange() {
+    if (!S.chatFabPos) return;
+    var p = clampFabPos(S.chatFabPos.left, S.chatFabPos.top);
+    if (p.left !== S.chatFabPos.left || p.top !== S.chatFabPos.top) {
+      S.chatFabPos = { left: p.left, top: p.top };
+      saveChatFabPos();
+    }
+    applyChatFabDomPos();
+  }
   function sendChatMessage(text) {
     var inp = $('chatInput');
     var base = (text != null) ? text : ((S.chat.input != null && S.chat.input !== '') ? S.chat.input : (inp ? inp.value : ''));
@@ -1954,6 +2195,11 @@
     h += '<span class="chat-dot' + (S.chat.connected ? ' on' : '') + '" id="chatDot"></span>';
     h += '<span class="chat-status" id="chatStatus">' + esc(chatStatusText()) + '</span>';
     h += '<button type="button" class="chat-pushbtn' + (S.push.subscribed ? ' on' : '') + '" data-push-toggle="1">' + esc(pushBtnLabel()) + '</button>';
+    h += '</div>';
+    /* v25.6: 💬 플로팅 버튼 표시 ON/OFF 토글 — 기기별 · 모든 역할이 여기서 다시 켜고 끌 수 있음 */
+    h += '<div class="chat-fabrow">';
+    h += '<button type="button" class="chat-fabtoggle' + (S.chatFabVisible ? ' on' : '') + '" data-chat-fab-visible="1" aria-pressed="' + (S.chatFabVisible ? 'true' : 'false') + '">' + (S.chatFabVisible ? '💬 플로팅 버튼 표시 ON' : '💬 플로팅 버튼 표시 OFF') + '</button>';
+    h += '<span class="chat-fabhint">각층룸 💬 · 꾹 누르면 이동</span>';
     h += '</div>';
     if (isIosSafariNoHome()) h += '<div class="chat-note">홈 화면에 추가 후 켜기</div>';
     h += '<div class="chat-list" id="chatList">' + chatListHtml() + '</div>';
@@ -4565,8 +4811,8 @@
     }
     }
     html += '</div>';
-    /* v25: 오른쪽 아래 💬 플로팅 버튼 — 주문상태→채팅과 같은 하나의 채팅방으로 이동 + 안 읽은 메시지 빨간 배지 */
-    html += '<button type="button" class="chat-fab" data-chat-fab="1" aria-label="채팅">💬<span class="chat-fab-badge' + (S.chat.unread > 0 ? '' : ' hidden') + '" id="chatFabBadge">' + (S.chat.unread > 0 ? S.chat.unread : '') + '</span></button>';
+    /* v25.6: 오른쪽 아래 💬 플로팅 버튼 — 표시 ON/OFF · 드래그 위치(left/top) 반영 + 안 읽은 메시지 빨간 배지 */
+    html += chatFabHtml();
     return html;
   }
 
@@ -6964,7 +7210,16 @@
     if (el) { setRoomChoice(el.getAttribute('data-choice-room') || '', el.getAttribute('data-choice-mode') || ''); return; }
 
     el = t.closest('[data-chat-fab]');
-    if (el) { openChatFromRooms(); return; }
+    if (el) {
+      /* v25.6: 드래그 직후 뒤따르는 click 은 무시 — 채팅창이 의도치 않게 열리지 않게 */
+      if (fabClickSuppressed()) return;
+      openChatFromRooms();
+      return;
+    }
+
+    /* v25.6: 채팅 탭 상단 💬 플로팅 버튼 표시 ON/OFF 토글 */
+    el = t.closest('[data-chat-fab-visible]');
+    if (el) { toggleChatFabVisible(); return; }
 
     el = t.closest('[data-waiter-menu-toggle]');
     if (el) { toggleWaiterMenuManage(); return; }
@@ -7198,6 +7453,7 @@
     loadSoundPref();
     loadHideClosedPref();
     loadChoiceOnlyPref();
+    loadChatFabPrefs();
     loadCatSoundPref();
     loadFloorPrefs();
     loadDraftCart();
@@ -7252,6 +7508,16 @@
     $('dSettle').addEventListener('click', function () { if (S.current) toggleTargetSettle(S.current.key); });
     $('staffInput').addEventListener('change', function () { changeStaff(this.value); });
     document.addEventListener('click', onDocClick);
+    /* v25.6: 💬 플로팅 버튼 드래그(터치·마우스) + 화면 크기 변경 시 클램프 */
+    document.addEventListener('touchstart', onFabTouchStart, { passive: false });
+    document.addEventListener('touchmove', onFabTouchMove, { passive: false });
+    document.addEventListener('touchend', onFabTouchEnd);
+    document.addEventListener('touchcancel', onFabTouchEnd);
+    document.addEventListener('mousedown', onFabMouseDown);
+    document.addEventListener('mousemove', onFabMouseMove);
+    document.addEventListener('mouseup', onFabMouseUp);
+    window.addEventListener('resize', onChatFabViewportChange);
+    window.addEventListener('orientationchange', onChatFabViewportChange);
     /* v24: 채팅 입력 — Enter 전송(Shift+Enter 줄바꿈 없음 · 단일 전송) + 입력값 보존 */
     document.addEventListener('keydown', function (ev) {
       if (!ev || !ev.target || ev.target.id !== 'chatInput') return;
@@ -7397,7 +7663,12 @@
       applyRoomStatusLocal: applyRoomStatusLocal, updateChatFabBadge: updateChatFabBadge, openChatFromRooms: openChatFromRooms,
       adminApplyLocal: adminApplyLocal, adminSetRole: adminSetRole, toggleWaiterMenuManage: toggleWaiterMenuManage,
       /* v25.5 */
-      testMutePushOn: testMutePushOn, renderTestMuteBadge: renderTestMuteBadge, toggleTestMutePush: toggleTestMutePush
+      testMutePushOn: testMutePushOn, renderTestMuteBadge: renderTestMuteBadge, toggleTestMutePush: toggleTestMutePush,
+      /* v25.6 */
+      loadChatFabPrefs: loadChatFabPrefs, saveChatFabVisiblePref: saveChatFabVisiblePref, saveChatFabPos: saveChatFabPos,
+      toggleChatFabVisible: toggleChatFabVisible, chatFabHtml: chatFabHtml, clampFabPos: clampFabPos, fabSafeInsets: fabSafeInsets,
+      fabDragStart: fabDragStart, fabEnterDragMode: fabEnterDragMode, fabDragMove: fabDragMove, fabDragEnd: fabDragEnd,
+      fabClickSuppressed: fabClickSuppressed, onChatFabViewportChange: onChatFabViewportChange, fabPointFromEvent: fabPointFromEvent
     };
   }
 
