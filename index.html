@@ -768,6 +768,13 @@
   .ad-switch.on { border-color: #86efac; background: #e3f7ec; color: #0f8a4b; }
   /* ───────── v25.5: 테스트 모드(전체 푸시 일시 정지) 경고 배지 + 스위치 ───────── */
   .test-mute-badge { margin: 0 14px 8px; padding: 8px 10px; border-radius: 10px; background: #fee2e2; border: 1.5px solid #fca5a5; color: #b91c1c; font-size: 12.5px; font-weight: 800; text-align: center; letter-spacing: -0.01em; }
+  /* v26.1: 테스트 모드 ON 배지 아래 '권한 모드' 바 — 컴팩트 칩 7개 가로 스크롤 */
+  .role-mode-bar { display: flex; align-items: center; gap: 5px; margin: 0 14px 8px; padding: 6px 8px; border-radius: 12px; background: #eef2ff; border: 1.5px solid #c7d2fe; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .role-mode-bar.hidden { display: none !important; }
+  .role-mode-lbl { flex: none; font-size: 11px; font-weight: 900; color: #3730a3; margin-right: 2px; white-space: nowrap; }
+  .role-mode-chip { flex: none; border: 1.5px solid #dbe4ff; background: #ffffff; color: #374151; border-radius: 9px; padding: 6px 9px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .role-mode-chip.on { background: #2e7bf6; border-color: #1b5fd9; color: #ffffff; }
+  .role-mode-chip:active { filter: brightness(.95); }
   .ad-testmute-row { justify-content: space-between; }
   .ad-switch.ad-testmute-switch.on { border-color: #fca5a5; background: #fee2e2; color: #b91c1c; }
   .ad-rolesel { width: 100%; border: 1.5px solid #7fb3fb; background: #f4f8ff; color: #1b3f8f; border-radius: 9px; padding: 8px 6px; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
@@ -829,6 +836,8 @@
   </header>
   <!-- v25.5: 테스트 모드(전체 푸시 일시 정지) ON 일 때만 보이는 경고 배지 -->
   <div id="testMuteBadge" class="test-mute-badge hidden"></div>
+  <!-- ═══════════ v26.1: 테스트 모드 ON 동안만 보이는 '권한 모드' 바 (프론트 미리보기 역할 7개) ═══════════ -->
+  <div id="roleModeBar" class="role-mode-bar hidden"></div>
   <div class="searchwrap" id="searchWrap">
     <span class="search-ico">🔍</span>
     <input id="searchInput" type="search" placeholder="룸 전체 검색" autocomplete="off" enterkeyhint="search">
@@ -1244,6 +1253,8 @@
     waiterMenuManage: true,
     /* v25.5: 테스트 모드(전체 푸시 일시 정지) 스위치 — 초기 기본 OFF */
     testMutePush: false,
+    /* v26.1: 테스트 모드 ON 동안 관리자 기기에서만 쓰는 프론트 미리보기 역할 ('' = 관리자 기본 · S.device.role 실제 권한은 절대 안 바꿈) */
+    testPreviewRole: '',
     /* v25.6: 💬 플로팅 버튼 표시 ON/OFF · 드래그 위치(기기별 localStorage) */
     chatFabVisible: true,
     chatFabPos: null,
@@ -1284,7 +1295,16 @@
     if (ROLE_KEYS.indexOf(s) >= 0) return s;
     return 'waiter';
   }
-  function roleKey() { return normRoleKey(S.device.role); }
+  /* v26.1: 실제 서버 권한(S.device.role)과 화면 미리보기 역할(S.testPreviewRole) 분리.
+     테스트 모드 ON + 실제 관리자 기기일 때만 프론트 권한 판정(effRole)이 미리보기 역할을 따른다. */
+  function realRoleKey() { return normRoleKey(S.device.role); }
+  function isRealAdmin() { return !!(S.device.approved && S.device.role === 'admin'); }
+  function effRole() {
+    var real = realRoleKey();
+    if (testMutePushOn() && real === 'admin' && S.testPreviewRole && ROLE_KEYS.indexOf(S.testPreviewRole) >= 0) return S.testPreviewRole;
+    return real;
+  }
+  function roleKey() { return effRole(); }
   function roleLabelOf(r) { var k = normRoleKey(r); return ROLE_LABELS[k] || k; }
   function waiterMenuOn() { return S.waiterMenuManage !== false; }
   function testMutePushOn() { return S.testMutePush === true; }
@@ -3340,14 +3360,55 @@
   /* v25.5: 테스트 모드 ON 경고 배지 — 켜 둔 걸 잊고 푸시가 안 온다고 착각하지 않게 상단에 표시 */
   function renderTestMuteBadge() {
     var el = $('testMuteBadge');
-    if (!el) return;
-    if (testMutePushOn() && S.device.approved && S.loaded) {
-      el.className = 'test-mute-badge';
-      el.textContent = '🔕 테스트 모드 ON (푸시 정지중)';
-    } else {
-      el.className = 'test-mute-badge hidden';
-      el.textContent = '';
+    if (el) {
+      if (testMutePushOn() && S.device.approved && S.loaded) {
+        el.className = 'test-mute-badge';
+        el.textContent = '🔕 테스트 모드 ON (푸시 정지중)';
+      } else {
+        el.className = 'test-mute-badge hidden';
+        el.textContent = '';
+      }
     }
+    renderRoleModeBar(); /* v26.1: 배지 바로 아래 권한 모드 바 동기화 */
+  }
+  /* v26.1: 권한 모드 바 — 관리자 + 테스트 모드 ON 일 때만 표시. OFF 면 바를 숨기고 관리자로 즉시 복귀 */
+  var ROLE_MODE_OPTIONS = [
+    { key: 'admin', label: '관리자' },
+    { key: 'waiter', label: '웨이터' },
+    { key: 'info', label: '인포' },
+    { key: 'rounding', label: '라운딩' },
+    { key: 'store_staff', label: '매점직원' },
+    { key: 'store_owner', label: '매점사장' },
+    { key: 'accounting', label: '경리' }
+  ];
+  function testPreviewRoleOn() { return testMutePushOn() && isRealAdmin(); }
+  function renderRoleModeBar() {
+    var el = $('roleModeBar');
+    if (!el) return;
+    if (!(testPreviewRoleOn() && S.loaded)) {
+      S.testPreviewRole = ''; /* 테스트 모드 OFF → 관리자로 즉시 복귀 */
+      if (el.className !== 'role-mode-bar hidden') el.className = 'role-mode-bar hidden';
+      if (el.innerHTML) el.innerHTML = '';
+      return;
+    }
+    var active = (S.testPreviewRole && ROLE_KEYS.indexOf(S.testPreviewRole) >= 0) ? S.testPreviewRole : 'admin';
+    var h = '<span class="role-mode-lbl">권한 모드</span>';
+    for (var i = 0; i < ROLE_MODE_OPTIONS.length; i++) {
+      var o = ROLE_MODE_OPTIONS[i];
+      h += '<button type="button" class="role-mode-chip' + (active === o.key ? ' on' : '') + '" data-role-mode="' + o.key + '" aria-pressed="' + (active === o.key ? 'true' : 'false') + '">' + esc(o.label) + '</button>';
+    }
+    el.className = 'role-mode-bar';
+    el.innerHTML = h;
+  }
+  function setTestPreviewRole(role) {
+    if (!testPreviewRoleOn()) { toast('권한 모드는 관리자 + 테스트 모드 ON 일 때만 쓸 수 있어요'); return; }
+    role = String(role == null ? '' : role).trim();
+    if (role === 'admin' || role === '') S.testPreviewRole = '';
+    else if (ROLE_KEYS.indexOf(role) >= 0) S.testPreviewRole = role;
+    else return;
+    if (!canSeeTab(S.tab)) { S.tab = 'rooms'; saveTabPref(); }
+    renderMain(); /* 권한 모드 바 + 탭·버튼 권한 즉시 갱신 */
+    toast('권한 모드: ' + roleLabelOf(effRole()) + ' (테스트용 · 실제 권한은 그대로)');
   }
 
   /* ════════════════ v7: 기기 승인 게이트 ════════════════ */
@@ -4550,25 +4611,31 @@
     if (!okT) return;
     S.adminBusy = true;
     var prev = S.testMutePush;
+    var prevPreview = S.testPreviewRole; /* v26.1: OFF 실패 시 되돌릴 권한 모드 */
     S.testMutePush = next; /* 낙관적 즉시 반영 */
     /* v25.7: OFF 전환 — 지금 주문·방을 기준선에 넣어 옛 테스트 건이 꺼진 직후 한꺼번에 울리지 않게 */
     if (!next) { try { snapshotAllAlertsSeen(); } catch (eMuteBase) {} }
     renderAdminModal();
-    renderTestMuteBadge();
+    renderTestMuteBadge(); /* v26.1: OFF 면 권한 모드 바 숨김 + 관리자 복귀 (renderTestMuteBadge→renderRoleModeBar) */
+    renderMain(); /* v26.1: 바뀐 미리보기 역할을 화면 권한·탭에 즉시 반영 */
     api('setTestMutePush', { enabled: next }, function (res) {
       S.adminBusy = false;
       if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { closeAdminModal(); startGate(res.status); return; }
       if (!res || !res.ok) {
         S.testMutePush = prev;
+        S.testPreviewRole = prevPreview;
         renderAdminModal();
         renderTestMuteBadge();
+        renderMain();
         toast((res && res.error) ? res.error : '스위치 변경에 실패했어요');
         return;
       }
       S.testMutePush = (res.testMutePush === true) || (res.enabled === true);
+      if (!testMutePushOn()) S.testPreviewRole = ''; /* v26.1: OFF 확정 → 관리자 복귀 */
       if (!testMutePushOn() && S.soundOn) unlockAudio(); /* v25.7: OFF 복귀 시 알림음 오디오 잠금 해제 */
       renderAdminModal();
       renderTestMuteBadge();
+      renderMain();
       toast('테스트 모드(푸시 정지) ' + (testMutePushOn() ? 'ON' : 'OFF'));
     });
   }
@@ -7806,7 +7873,7 @@
   function onCloseProgressTap() {
     if (!canPerm('closeProgress')) { toast('정산 마감은 경리실·관리자만 할 수 있어요'); return; }
     /* v25: 경리실(accounting)은 관리자 비번 없이 확인 팝업 1회만으로 실행 */
-    if (roleKey() === 'accounting') {
+    if (realRoleKey() === 'accounting') { /* v26.1: PIN 생략 여부는 실제 권한 기준 (미리보기 모드 제외) */
       var yes = false;
       try { yes = window.confirm('정산 마감\n' + CLOSE_PROGRESS_MSG); } catch (e) { yes = false; }
       if (!yes) return;
@@ -8219,6 +8286,10 @@
 
     el = t.closest('[data-test-mute-toggle]');
     if (el) { toggleTestMutePush(); return; }
+
+    /* v26.1: 권한 모드 칩 (관리자 + 테스트 모드 ON 일 때만) */
+    el = t.closest('[data-role-mode]');
+    if (el) { setTestPreviewRole(el.getAttribute('data-role-mode') || ''); return; }
 
     el = t.closest('[data-floor-view]');
     if (el) { toggleFloorView(el.getAttribute('data-floor-view') || ''); return; }
@@ -8654,6 +8725,8 @@
       buildPushSubPayload: buildPushSubPayload, postPushSubscription: postPushSubscription, refreshPushState: refreshPushState, notifyChatPush_: notifyChatPush_, chatPushSubscriptions: chatPushSubscriptions,
       /* v25 */
       normRoleKey: normRoleKey, roleKey: roleKey, roleLabelOf: roleLabelOf, waiterMenuOn: waiterMenuOn, canPerm: canPerm, canSetStatus: canSetStatus, canSeeTab: canSeeTab,
+      realRoleKey: realRoleKey, isRealAdmin: isRealAdmin, effRole: effRole, hasPerm: function (p) { return canPerm(p); },
+      ROLE_MODE_OPTIONS: ROLE_MODE_OPTIONS, testPreviewRoleOn: testPreviewRoleOn, renderRoleModeBar: renderRoleModeBar, setTestPreviewRole: setTestPreviewRole,
       hallSigOf: hallSigOf, hallInfoFor: hallInfoFor, applyHallChoiceLocal: applyHallChoiceLocal, setRoomChoice: setRoomChoice,
       openHallModal: openHallModal, closeHallModal: closeHallModal, submitHallModal: submitHallModal,
       hallRoomInProgress: hallRoomInProgress, onHallRoomChange: onHallRoomChange, submitHallReserve: submitHallReserve,
