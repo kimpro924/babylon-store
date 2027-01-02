@@ -6733,6 +6733,12 @@
     }
     /* ③ 성공 토스트·화면 즉시 반영 */
     toast('주문 완료 · ' + okQty + '개 ' + won(okAmt));
+    /* v26.1: 방에서 진입한 주문 화면이면 주문하기 즉시 각층룸 화면으로 자동 복귀 (주문상태로 보내지 않는다) */
+    if (S.current && S.current.type === 'room') {
+      S.tab = 'rooms';
+      saveTabPref();
+      closeDetail(); /* 상세 닫기 + 각층룸 렌더 */
+    }
     afterLocalChange();
     if (S.picker.open) renderPickerGrid();
 
