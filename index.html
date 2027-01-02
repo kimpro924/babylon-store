@@ -352,6 +352,21 @@
   .li-qty { min-width: 16px; text-align: center; font-size: 13.5px; font-weight: 800; color: #1b5fd9; }
   .li-cancel { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #f3c4c4; background: #ffffff; color: #b42318; font-size: 15px; font-weight: 800; line-height: 1; padding: 0; flex: none; }
   .li-cancel:active { background: #fdf2f2; }
+  /* v26.5: 기존 주문 읽기 전용 수량 + 취소요청 버튼/배지 + 승인(취소 수락·거절) */
+  .li-qty.ro { min-width: 0; color: #6b7280; font-size: 12px; font-weight: 800; }
+  .li-cancelreq { flex: none; border: 1px solid #f3c4c4; background: #ffffff; color: #b42318; font-size: 10.5px; font-weight: 800; border-radius: 9px; padding: 4px 7px; white-space: nowrap; }
+  .li-cancelreq:active { background: #fdf2f2; }
+  .li.cancelreq { background: #fff5f5; }
+  .cancelreq-badge { display: inline-block; margin-left: 3px; font-size: 9.5px; font-weight: 800; color: #b42318; background: #fee4e2; border-radius: 6px; padding: 0 4px; vertical-align: 1px; white-space: nowrap; }
+  .cancelreq-wait { flex: none; font-size: 10px; font-weight: 800; color: #b42318; white-space: nowrap; }
+  .d-col .li-qty.ro { font-size: 10.5px; }
+  .d-col .li-cancelreq { padding: 3px 5px; font-size: 9.5px; }
+  .d-col .crq-btn { padding: 3px 5px; font-size: 9.5px; }
+  .crq-acts { display: flex; gap: 3px; flex: none; }
+  .crq-btn { flex: none; border-radius: 9px; padding: 4px 7px; font-size: 10.5px; font-weight: 800; white-space: nowrap; border: 1px solid #d1d5db; background: #ffffff; color: #374151; }
+  .crq-btn.accept { border-color: #f3c4c4; background: #dc2626; color: #ffffff; }
+  .crq-btn.reject:active { background: #f3f4f6; }
+  .crq-btn.accept:active { background: #b91c1c; }
   .col-empty { padding: 14px 6px; text-align: center; color: #b6bcc6; font-size: 12px; line-height: 1.6; }
   .col-empty .ce-ico { font-size: 18px; display: block; margin-bottom: 2px; }
   .d-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 10px; border-top: 1px solid #eceff3;
@@ -526,6 +541,17 @@
   .f5-sec.done .f5-h { color: #0f8a4b; }
   .f5-card { display: flex; align-items: center; gap: 10px; border: 1.5px solid #f0c98a; background: #fffaf0; border-radius: 15px; padding: 12px 12px; margin-bottom: 8px; }
   .f5-card.done { border-color: #9adbb8; background: #f2fbf6; }
+  /* v26.5: 주문상태 취소요청(승인 대기) 섹션 */
+  .f5-sec.cancelreq .f5-h { color: #b42318; }
+  .f5-card.cancelreq { border-color: #f3c4c4; background: #fff5f5; }
+  .f5-card.cancelreq .f5-btns { flex-direction: row; align-items: center; gap: 6px; }
+  .f5-card.cancelreq .f5-btn { min-width: 58px; padding: 12px 8px; font-size: 13.5px; white-space: nowrap; }
+  .f5-btn.crq-accept { background: #dc2626; }
+  .f5-btn.crq-accept:active { background: #b91c1c; }
+  .f5-btn.crq-reject { background: #ffffff; color: #374151; border: 1.5px solid #d1d5db; }
+  .f5-btn.crq-reject:active { background: #f3f4f6; }
+  .f5-crq-badge { display: inline-block; font-size: 11px; font-weight: 800; color: #b42318; background: #fee4e2; border-radius: 8px; padding: 2px 7px; margin-top: 5px; }
+  .f5-crq-wait { font-size: 12px; font-weight: 800; color: #b42318; white-space: nowrap; }
   .f5-main { flex: 1; min-width: 0; }
   .f5-target { font-size: 15px; font-weight: 800; color: #1b5fd9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .f5-target.person { color: #7c3aed; }
@@ -1283,6 +1309,9 @@
     /* v26.1: 주문상태 낙관적 변경 — 12초 폴링의 이전 피드가 방금 누른 상태를 덮어쓰지 않게 (row → {status, ts, id}) */
     pendingOrderStatus: {},
     statusSeq: 0,
+    /* v26.5: 취소 수락 낙관적 제거 잠금 — 이전 폴링 피드가 승인한 주문을 되살리지 않게 (row → {ts, id}, TTL 15초) */
+    pendingCancelOps: {},
+    cancelOpSeq: 0,
     /* v26: 방상태 팝업 · 일괄 이동 중복 방지 */
     roomState: { open: false, seq: '', roomNo: '' },
     choiceBatchBusy: false
@@ -1291,6 +1320,8 @@
   /* ════════════════ v25: 7개 역할 권한 · 웨이터 메뉴 관리 스위치 ════════════════ */
   var ROLE_KEYS = ['admin', 'accounting', 'info', 'rounding', 'waiter', 'store_owner', 'store_staff'];
   var ROLE_LABELS = { admin: '👑 관리자', accounting: '💼 경리실', info: '💁 인포', rounding: '🚶 라운딩', waiter: '🤵 웨이터', store_owner: '🏪 매점사장님', store_staff: '🍳 매점직원' };
+  /* v26.5: 기존 주문 취소요청 승인제 — K열 상태 '취소요청' */
+  var CANCEL_REQ_STATUS = '취소요청';
   var TAB_ROLES = {
     rooms: ['admin', 'accounting', 'info', 'rounding', 'waiter', 'store_owner', 'store_staff'],
     persons: ['admin', 'waiter', 'store_owner', 'store_staff'],
@@ -1337,6 +1368,11 @@
     if (r === 'waiter') return st === '수령완료';
     if (r === 'store_owner' || r === 'store_staff') return st === '완성' || st === '준비중';
     return false;
+  }
+  /* v26.5: 최종 취소 수락·거절은 매점직원 · 매점사장님 · 관리자만 (effRole 기준 — 테스트 모드 권한 칩으로 미리보기) */
+  function canApproveCancel() {
+    var r = effRole();
+    return r === 'store_staff' || r === 'store_owner' || r === 'admin';
   }
   function canSeeTab(tab) { var list = TAB_ROLES[tab]; return !list || list.indexOf(roleKey()) >= 0; }
 
@@ -3661,7 +3697,7 @@
     return workingOrders().filter(function (o) {
       /* v23.2: 주문별 구분(orderGroupOf) — 최신 메뉴(S.meta) 우선, 메뉴에 없으면 서버가 실어 보낸 o.group */
       if (normGroup(orderGroupOf(o)) !== '매점') return false;
-      return o.status === '준비중' || o.status === '완성' || o.status === '수령완료';
+      return o.status === '준비중' || o.status === '완성' || o.status === '수령완료' || o.status === CANCEL_REQ_STATUS;
     });
   }
   /* v21: 한 주문이 속한 주문상태 분류 — 매점 주문만. 방 → 매점통합+룸주문 / 개인·외상 → 매점통합+개인주문 / 술추·셋트 → 없음 */
@@ -3736,23 +3772,74 @@
     h += '</div>';
     return h;
   }
+  /* v26.5: 주문상태 각 섹션 최신순 정렬 — 가장 최근 주문이 맨 위(상단). 낙관적 임시 주문(전송 중)은 항상 최상단,
+     그다음 주문시각(HH:mm) 내림차순, 같거나 시각이 없으면 행 번호 내림차순. */
+  function hhmmMinutes_(t) {
+    var m = String(t == null ? '' : t).trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return -1;
+    var hh = Number(m[1]), mm = Number(m[2]);
+    if (hh > 23 || mm > 59) return -1;
+    return hh * 60 + mm;
+  }
+  function fifthOrderNewestFirst(a, b) {
+    var ao = !!(a && a.optimistic), bo = !!(b && b.optimistic);
+    if (ao !== bo) return ao ? -1 : 1;
+    if (ao && bo) {
+      var at = Number(String((a && a.tempId) || '').replace('tmp-', '')) || 0;
+      var bt = Number(String((b && b.tempId) || '').replace('tmp-', '')) || 0;
+      if (at !== bt) return bt - at;
+    }
+    var am = hhmmMinutes_(a && a.orderTime), bm = hhmmMinutes_(b && b.orderTime);
+    if (am !== bm) return bm - am;
+    return (Number(b && b.row) || 0) - (Number(a && a.row) || 0);
+  }
+  function fifthCancelReqCardHtml(o) {
+    var isRoom = isRoomTarget(o.target, o.kind);
+    var h = '<div class="f5-card cancelreq" data-f5-row="' + o.row + '" data-f5-crq="' + o.row + '">';
+    h += '<div class="f5-main">';
+    h += '<div class="f5-item">' + fifthItemLine(o) + '</div>';
+    h += '<div class="f5-who' + (isRoom ? '' : ' person') + '">' + (isRoom ? roomWhoHtml(o) : esc(orderWhoLine(o))) + '</div>';
+    h += '<div class="f5-stamp">' + esc(fifthStampLine(o, false)) + '</div>';
+    if (o.memo) h += '<div class="f5-sub">' + esc(o.memo) + '</div>';
+    h += '<div class="f5-crq-badge">취소요청됨' + (o.prevStatus ? ' · 이전 ' + esc(o.prevStatus) : '') + '</div>';
+    h += '</div>';
+    h += '<div class="f5-btns">';
+    if (canApproveCancel()) {
+      h += '<button type="button" class="f5-btn crq-reject" data-cancel-reject="' + o.row + '" data-cancel-target="' + enc(o.target) + '" data-cancel-item="' + enc(o.item) + '">거절</button>';
+      h += '<button type="button" class="f5-btn crq-accept" data-cancel-approve="' + o.row + '" data-cancel-target="' + enc(o.target) + '" data-cancel-item="' + enc(o.item) + '">취소 수락</button>';
+    } else {
+      h += '<span class="f5-crq-wait">승인 대기</span>';
+    }
+    h += '</div></div>';
+    return h;
+  }
   function fifthHtml() {
     /* v26.3: 주문상태는 항상 주문 목록(매점통합·룸주문·개인주문) — 채팅은 하단 chatPanel 로 함께 표시 */
     /* v13: 매점주문 / 가게주문 / 셋트주문 ON/OFF — 꺼진 분류는 준비중·완성됨·수령완료 목록에서 숨김 */
     var list = fifthOrders().filter(orderCatOn);
-    var prep = [], done = [], served = [];
+    var prep = [], done = [], served = [], cancelReq = [];
     for (var i = 0; i < list.length; i++) {
       var o = list[i];
       if (o.status === '준비중') prep.push(o);
       else if (o.status === '완성') done.push(o);
+      else if (o.status === CANCEL_REQ_STATUS) cancelReq.push(o);
       else served.push(o);
     }
-    prep.sort(function (a, b) { return (Number(a.row) || 0) - (Number(b.row) || 0); });
-    done.sort(function (a, b) { return (Number(a.row) || 0) - (Number(b.row) || 0); });
-    served.sort(function (a, b) { return (Number(b.row) || 0) - (Number(a.row) || 0); });
+    /* v26.5: 각 섹션 모두 가장 최근 주문이 맨 위(최신순) — 낙관적 임시 주문은 항상 최상단 */
+    prep.sort(fifthOrderNewestFirst);
+    done.sort(fifthOrderNewestFirst);
+    served.sort(fifthOrderNewestFirst);
+    cancelReq.sort(fifthOrderNewestFirst);
 
-    var h = '<div class="f5-sum">준비중 ' + prep.length + ' · 완성됨 ' + done.length + ' · 수령완료 ' + served.length + ' · 12초마다 자동 확인</div>';
+    var h = '<div class="f5-sum">준비중 ' + prep.length + ' · 완성됨 ' + done.length + ' · 수령완료 ' + served.length + (cancelReq.length ? ' · 취소요청 ' + cancelReq.length : '') + ' · 12초마다 자동 확인</div>';
     h += fifthSoundBarHtml();
+    /* v26.5: 취소요청(승인 대기) 섹션 — 매점직원·매점사장님·관리자만 취소 수락/거절 버튼 */
+    if (cancelReq.length) {
+      h += '<section class="f5-sec cancelreq">';
+      h += '<div class="f5-h">🚫 취소요청 <span class="f5-n">' + cancelReq.length + '</span></div>';
+      for (var cr = 0; cr < cancelReq.length; cr++) h += fifthCancelReqCardHtml(cancelReq[cr]);
+      h += '</section>';
+    }
     h += '<section class="f5-sec prep">';
     h += '<div class="f5-h">⏳ 준비중 <span class="f5-n">' + prep.length + '</span></div>';
     if (!prep.length) h += '<div class="empty">준비할 주문이 없어요.</div>';
@@ -3804,6 +3891,25 @@
       o.status = pd.status; /* 아직 이전 상태(stale) → 낙관적 상태 유지 */
     }
     return list;
+  }
+  /* v26.5: 취소 수락 낙관적 제거 잠금 — 12초 폴링의 이전(stale) 피드가 방금 수락한 주문을 되살리지 않게 (TTL 15초).
+     pending 이 살아 있는 동안 피드에 남아 있는 그 행은 숨기고, TTL 이 지나면 해제하고 서버 값을 따른다. */
+  var PENDING_CANCEL_TTL_MS = 15000;
+  function reconcilePendingCancelOps(list) {
+    if (!S.pendingCancelOps || !list || !list.length) return list;
+    var keys = Object.keys(S.pendingCancelOps);
+    if (!keys.length) return list;
+    var now = Date.now();
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i];
+      var rk = (o && o.row) ? String(o.row) : '';
+      var pd = rk ? S.pendingCancelOps[rk] : null;
+      if (!pd) { out.push(o); continue; }
+      if (now - (Number(pd.ts) || 0) > PENDING_CANCEL_TTL_MS) { delete S.pendingCancelOps[rk]; out.push(o); continue; } /* TTL 만료 → 서버 값 수용 */
+      /* 아직 승인 전(이전 피드)에 남아 있는 줄은 숨긴다 */
+    }
+    return out;
   }
   function setOrderStatus(row, status) {
     row = Number(row);
@@ -3907,6 +4013,7 @@
     var seenKeys = {};
     var newPrep = [];
     var doneList = [];
+    var newCancelReq = [];
     for (var i = 0; i < feed.length; i++) {
       var o = feed[i];
       if (!o || !o.row) continue;
@@ -3920,9 +4027,11 @@
         var inBase = catSeenHas_(o); // v19: 알림 ON 시점의 기준선 주문은 새 주문으로 울리지 않는다
         if (prev === undefined) {
           if (st === '준비중' && !inBase) newPrep.push(o);
+          else if (st === CANCEL_REQ_STATUS && !inBase) newCancelReq.push(o);
         } else if (prev !== st) {
           if (st === '완성' && !inBase) doneList.push(o);
           else if (st === '준비중' && !inBase) newPrep.push(o);
+          else if (st === CANCEL_REQ_STATUS && !inBase) newCancelReq.push(o);
         }
       }
       S.statusByRow[row] = st;
@@ -3963,6 +4072,11 @@
         dingDong('done');
         renderAlertBanner();
       }
+    }
+    /* v26.5: 취소요청이 들어오면 알림음·토스트 (요청한 기기는 이미 statusByRow 를 갱신해 중복 울림 없음 · TEST_MUTE_PUSH ON 이면 위에서 이미 무음 처리) */
+    if (newCancelReq.length) {
+      dingDong('new');
+      toast('취소요청 ' + newCancelReq.length + '건이 들어왔어요');
     }
   }
   /* ════════════════ v21: 완성됨(수령대기) 5분마다 수령완료 재촉 알림 ════════════════
@@ -4187,7 +4301,8 @@
       }
       if (res.menuSig) S.menuSig = String(res.menuSig);
     }
-    var feed = res.orders || [];
+    /* v26.5: 취소 수락 낙관적 제거 — 이전 폴링 피드에 남은 승인 대기 줄 숨김 */
+    var feed = reconcilePendingCancelOps(res.orders || []);
     var byRow = {};
     var i, j;
     for (i = 0; i < feed.length; i++) {
@@ -6970,19 +7085,28 @@
   function itemRowHtml(o) {
     var cat = catOf(o.item);
     var vdIt = isObiVoidOrder(o);
-    var optIt = !!o.optimistic; /* v26.1: 낙관적 임시 주문 행 — 전송 중 표시, 수량·취소 버튼은 서버 행부터 */
-    var rowHtml = '<div class="li' + (vdIt ? ' void' : '') + (optIt ? ' optimistic' : '') + '">' +
+    var optIt = !!o.optimistic; /* v26.1: 낙관적 임시 주문 행 — 전송 중 표시 */
+    var isCrq = (o.status === CANCEL_REQ_STATUS); /* v26.5: 취소요청 상태 */
+    var rowHtml = '<div class="li' + (vdIt ? ' void' : '') + (optIt ? ' optimistic' : '') + (isCrq ? ' cancelreq' : '') + '">' +
       '<div class="li-info">' +
-        '<div class="li-name"><span class="catdot ' + catClass(cat) + '">' + esc(cat.charAt(0)) + '</span>' + esc(o.item) + (vdIt ? '<span class="obi-chip">오비</span>' : '') + (optIt ? '<span class="opt-chip">전송 중</span>' : '') + '</div>' +
+        '<div class="li-name"><span class="catdot ' + catClass(cat) + '">' + esc(cat.charAt(0)) + '</span>' + esc(o.item) + (vdIt ? '<span class="obi-chip">오비</span>' : '') + (isCrq ? '<span class="cancelreq-badge">취소요청됨</span>' : '') + (optIt ? '<span class="opt-chip">전송 중</span>' : '') + '</div>' +
         '<div class="li-price">' + (vdIt ? '0원' : won(o.amount)) + '</div>' +
       '</div>';
     if (!optIt) {
-      rowHtml += '<div class="li-step">' +
-        '<button type="button" class="step" data-step="-1" data-item="' + enc(o.item) + '" data-row="' + (o.row || '') + '">−</button>' +
-        '<span class="li-qty">' + o.qty + '</span>' +
-        '<button type="button" class="step" data-step="1" data-item="' + enc(o.item) + '" data-row="' + (o.row || '') + '">+</button>' +
-      '</div>' +
-      '<button type="button" class="li-cancel" data-item-cancel="1" data-cancel-item="' + enc(o.item) + '" data-cancel-row="' + (o.row || '') + '" data-cancel-target="' + enc(o.target) + '" aria-label="주문 취소">×</button>';
+      /* v26.5: 기존 주문은 −/+ 수량 변경 금지(읽기 전용 표시) · × 대신 취소요청 버튼 */
+      rowHtml += '<span class="li-qty ro" aria-label="수량 ' + o.qty + '">×' + o.qty + '</span>';
+      if (isCrq) {
+        if (canApproveCancel() && o.row) {
+          rowHtml += '<div class="crq-acts">' +
+            '<button type="button" class="crq-btn reject" data-cancel-reject="' + o.row + '" data-cancel-target="' + enc(o.target) + '" data-cancel-item="' + enc(o.item) + '">거절</button>' +
+            '<button type="button" class="crq-btn accept" data-cancel-approve="' + o.row + '" data-cancel-target="' + enc(o.target) + '" data-cancel-item="' + enc(o.item) + '">취소 수락</button>' +
+          '</div>';
+        } else {
+          rowHtml += '<span class="cancelreq-wait">승인 대기</span>';
+        }
+      } else if (canPerm('cancelOrder') && o.row) {
+        rowHtml += '<button type="button" class="li-cancelreq" data-cancel-request="' + o.row + '" data-cancel-target="' + enc(o.target) + '" data-cancel-item="' + enc(o.item) + '">취소요청</button>';
+      }
     }
     return rowHtml + '</div>';
   }
@@ -7892,102 +8016,145 @@
     btn.className = 'done-btn' + (dt.qty > 0 ? ' on' : '');
   }
 
-  /* ════════════════ 수량 변경 (낙관적 반영 + 서버 동기화) ════════════════ */
-  function applyDelta(o, delta) {
-    var prev = o.qty;
-    o.qty = Math.max(0, o.qty + delta);
-    if (o.qty === prev) return;
-    o.amount = o.qty * (Number(o.price) || 0);
-
-    if (!o.row && o.qty === 0) {
-      // 아직 서버에 없는 임시 줄이 0이 됨 → 로컬에서 제거하고,
-      // 진행 중인 저장(addOrderItem)이 있으면 0으로 마무리해 줄을 지운다.
-      S.orders = S.orders.filter(function (x) { return x !== o; });
-      var qk0 = 'i:' + o.target + '||' + o.item;
-      var s0 = S.sync[qk0];
-      if (s0) {
-        s0.want = 0;
-        if (!s0.running) drainSync(qk0);
-      }
-      afterLocalChange();
-      return;
-    }
-    var qk = o.row ? ('r' + o.row) : ('i:' + o.target + '||' + o.item);
-    scheduleSync(qk, o.qty, o.row || null, o.target, o.item);
-    afterLocalChange();
-  }
-
-  function bumpDetailRow(item, row, delta) {
-    if (!S.current) return;
-    var key = S.current.key;
-    var o = null;
-    var i;
+  /* ════════════════ v26.5: 기존 주문 취소요청 승인제 ════════════════
+     · 기존 주문 수량 변경(−/+) 핸들러는 제거됐다 — 추가 주문은 새로 담아 '주문하기'로만.
+     · requestCancelOrder: 확인 팝업 1회 → 0.01초 낙관적 '취소요청' + pending TTL 15초 → 실패 시에만 롤백
+     · approveCancelOrder(취소 수락): 낙관적 즉시 목록·합계 제외(pendingCancelOps TTL 15초) → 실패 시에만 롤백
+     · rejectCancelOrder(거절): 낙관적 즉시 이전 상태(준비중/완성/수령완료) 복귀 + pending → 실패 시에만 롤백 */
+  function findOrderForCancel(row, target, item) {
+    var o = null, i;
+    row = Number(row) || 0;
     if (row) {
       for (i = 0; i < S.orders.length; i++) if (S.orders[i].row === row) { o = S.orders[i]; break; }
     }
-    var list = ordersOf(key);
-    if (!o) { for (i = 0; i < list.length; i++) if (!list[i].row && list[i].item === item) { o = list[i]; break; } }
-    if (!o) { for (i = 0; i < list.length; i++) if (list[i].item === item) { o = list[i]; break; } }
-    if (!o) return;
-    applyDelta(o, delta);
+    if (!o) {
+      for (i = 0; i < S.orders.length; i++) {
+        if (S.orders[i].target === target && S.orders[i].item === item && !S.orders[i].row) { o = S.orders[i]; break; }
+      }
+    }
+    return o;
   }
-
-  function scheduleSync(qk, want, rowHint, target, item) {
-    var s = S.sync[qk];
-    if (!s) s = S.sync[qk] = { running: false, want: null, rowHint: rowHint, target: target, item: item };
-    s.want = want;
-    s.rowHint = rowHint;
-    s.target = target;
-    s.item = item;
-    if (!s.running) drainSync(qk);
-  }
-
-  function drainSync(qk) {
-    var s = S.sync[qk];
-    if (!s) return;
-    if (s.want === null || s.want === undefined) { s.running = false; return; }
-    s.running = true;
-    var want = s.want;
-    s.want = null;
-    var rowHint = s.rowHint;
-    var target = s.target;
-    var item = s.item;
-
-    var done = function (res) {
+  function requestCancelOrder(row, target, item) {
+    var o = findOrderForCancel(row, target, item);
+    if (!o) { toast('취소요청할 주문을 찾지 못했어요'); return; }
+    if (o.optimistic || !o.row) { toast('아직 저장 중인 주문이에요. 잠시 후 다시 시도해 주세요'); return; }
+    if (!canPerm('cancelOrder')) { toast('취소요청은 웨이터·매점사장님·매점직원·경리실·관리자만 할 수 있어요'); return; }
+    if (o.status === CANCEL_REQ_STATUS) { toast('이미 취소요청된 주문이에요'); return; } /* 중복 요청 방지 */
+    var line = orderWhoLine(o) + ' · ' + o.item + ' × ' + o.qty + ' · ' + won(o.amount);
+    var yes = false;
+    try { yes = window.confirm('취소요청 하시겠어요?\n' + line); } catch (e) { yes = false; }
+    if (!yes) return;
+    var prev = o.status || '';
+    var rowKey = String(o.row);
+    if (!S.pendingOrderStatus) S.pendingOrderStatus = {};
+    S.statusSeq = (Number(S.statusSeq) || 0) + 1;
+    var myId = S.statusSeq;
+    S.pendingOrderStatus[rowKey] = { status: CANCEL_REQ_STATUS, ts: Date.now(), id: myId };
+    o.prevStatus = prev;
+    o.status = CANCEL_REQ_STATUS;
+    S.statusByRow[rowKey] = CANCEL_REQ_STATUS;
+    afterLocalChange();
+    api('requestCancelOrder', { row: o.row, target: o.target, item: o.item }, function (res) {
+      var pdCur = S.pendingOrderStatus ? S.pendingOrderStatus[rowKey] : null;
+      var stillMine = !!(pdCur && pdCur.id === myId);
       if (!res || !res.ok) {
-        s.running = false;
-        toast((res && res.error) ? res.error : '저장에 실패했어요');
-        reloadAll();
+        if (stillMine) {
+          delete S.pendingOrderStatus[rowKey];
+          o.status = prev;
+          o.prevStatus = '';
+          S.statusByRow[rowKey] = prev;
+        }
+        toast((res && res.error) ? res.error : '취소요청 저장에 실패했어요');
+        afterLocalChange();
         return;
       }
-      applyServer(res, qk);
-      s.running = false;
-      if (s.want !== null && s.want !== undefined) drainSync(qk);
+      if (stillMine) delete S.pendingOrderStatus[rowKey];
+      if (res.row) upsertOrder(res.row);
+      if (res.totals) S.sheetTotals = res.totals;
+      var cur2 = null;
+      for (var ci = 0; ci < S.orders.length; ci++) if (S.orders[ci].row === o.row) { cur2 = S.orders[ci]; break; }
+      S.statusByRow[rowKey] = cur2 ? String(cur2.status || CANCEL_REQ_STATUS) : CANCEL_REQ_STATUS;
       afterLocalChange();
-    };
-
-    if (rowHint) {
-      api('updateOrderQty', { row: rowHint, qty: want }, done);
+      toast(res.already ? '이미 취소요청된 주문이에요' : '취소요청을 보냈어요');
+    });
+  }
+  function approveCancelOrder(row, target, item, pin) {
+    if (!canApproveCancel()) { toast('취소 수락·거절은 매점직원·매점사장님·관리자만 할 수 있어요'); return; }
+    var o = findOrderForCancel(row, target, item);
+    if (!o || !o.row) { toast('주문을 찾지 못했어요'); return; }
+    if (o.status !== CANCEL_REQ_STATUS) { toast('취소요청 상태인 주문이 아니에요'); return; }
+    if (isSettled(o) && (pin === undefined || pin === null || pin === '')) {
+      openPinModal('정산완료 주문 취소', orderWhoLine(o) + ' · ' + o.item + ' × ' + o.qty + '\n정산완료된 주문이에요. 취소하려면 관리자 비밀번호가 필요해요.', function (p) {
+        approveCancelOrder(row, target, item, p);
+      });
       return;
     }
-    // 아직 행 번호가 없는 품목: 그 사이 행이 생겼으면 그 줄을 수정
-    var cur = null;
-    for (var i = 0; i < S.orders.length; i++) {
-      if (S.orders[i].target === target && S.orders[i].item === item && S.orders[i].row) { cur = S.orders[i]; break; }
-    }
-    if (cur) {
-      api('updateOrderQty', { row: cur.row, qty: want }, done);
-    } else if (want > 0) {
-      var stf = '';
-      for (var k = 0; k < S.orders.length; k++) {
-        if (S.orders[k].target === target && S.orders[k].item === item) { stf = S.orders[k].staff || ''; break; }
+    var rowKey = String(o.row);
+    var prevCopy = null;
+    try { prevCopy = JSON.parse(JSON.stringify(o)); } catch (e) { prevCopy = o; }
+    if (!S.pendingCancelOps) S.pendingCancelOps = {};
+    S.cancelOpSeq = (Number(S.cancelOpSeq) || 0) + 1;
+    var myId = S.cancelOpSeq;
+    S.pendingCancelOps[rowKey] = { ts: Date.now(), id: myId };
+    if (S.pendingOrderStatus) delete S.pendingOrderStatus[rowKey];
+    S.orders = S.orders.filter(function (x) { return !(x && x.row === o.row); });
+    delete S.statusByRow[rowKey];
+    afterLocalChange();
+    var payload = { row: o.row, target: o.target, item: o.item };
+    if (pin) payload.pin = pin;
+    api('approveCancelOrder', payload, function (res) {
+      var pdCur = S.pendingCancelOps ? S.pendingCancelOps[rowKey] : null;
+      var stillMine = !!(pdCur && pdCur.id === myId);
+      if (!res || !res.ok) {
+        if (stillMine) {
+          delete S.pendingCancelOps[rowKey];
+          if (prevCopy) upsertOrder(prevCopy);
+          S.statusByRow[rowKey] = CANCEL_REQ_STATUS;
+        }
+        toast((res && res.error) ? res.error : '취소 수락에 실패했어요');
+        afterLocalChange();
+        return;
       }
-      api('addOrderItem', { target: target, item: item, qty: want, staff: stf }, done);
-    } else {
-      s.running = false;
-      applyServer({ ok: true, removed: true, rowNumber: null, row: null }, qk);
+      if (stillMine) delete S.pendingCancelOps[rowKey];
+      applyServer(res);
       afterLocalChange();
-    }
+      toast('주문을 취소했어요');
+    });
+  }
+  function rejectCancelOrder(row, target, item) {
+    if (!canApproveCancel()) { toast('취소 수락·거절은 매점직원·매점사장님·관리자만 할 수 있어요'); return; }
+    var o = findOrderForCancel(row, target, item);
+    if (!o || !o.row) { toast('주문을 찾지 못했어요'); return; }
+    if (o.status !== CANCEL_REQ_STATUS) { toast('취소요청 상태인 주문이 아니에요'); return; }
+    var prev = String(o.prevStatus || '').trim();
+    if (prev !== '준비중' && prev !== '완성' && prev !== '수령완료') prev = '준비중';
+    var rowKey = String(o.row);
+    if (!S.pendingOrderStatus) S.pendingOrderStatus = {};
+    S.statusSeq = (Number(S.statusSeq) || 0) + 1;
+    var myId = S.statusSeq;
+    S.pendingOrderStatus[rowKey] = { status: prev, ts: Date.now(), id: myId };
+    o.status = prev;
+    S.statusByRow[rowKey] = prev;
+    afterLocalChange();
+    api('rejectCancelOrder', { row: o.row, target: o.target, item: o.item }, function (res) {
+      var pdCur = S.pendingOrderStatus ? S.pendingOrderStatus[rowKey] : null;
+      var stillMine = !!(pdCur && pdCur.id === myId);
+      if (!res || !res.ok) {
+        if (stillMine) {
+          delete S.pendingOrderStatus[rowKey];
+          o.status = CANCEL_REQ_STATUS;
+          S.statusByRow[rowKey] = CANCEL_REQ_STATUS;
+        }
+        toast((res && res.error) ? res.error : '거절에 실패했어요');
+        afterLocalChange();
+        return;
+      }
+      if (stillMine) delete S.pendingOrderStatus[rowKey];
+      if (res.row) upsertOrder(res.row);
+      if (res.totals) S.sheetTotals = res.totals;
+      afterLocalChange();
+      toast('취소요청을 거절했어요');
+    });
   }
 
   function applyServer(res, qk) {
@@ -8188,7 +8355,10 @@
       if (!yes) return;
     }
     if (!o.row) {
-      applyDelta(o, -o.qty);
+      /* v26.5: 아직 서버 행이 없는 임시 주문은 로컬에서만 제거 (수량 변경 핸들러 제거) */
+      S.orders = S.orders.filter(function (x) { return x !== o; });
+      if (S.pendingOrders && o.tempId) delete S.pendingOrders[o.tempId];
+      afterLocalChange();
       toast('주문을 취소했어요');
       return;
     }
@@ -8261,7 +8431,7 @@
     S.menu = res.menu || [];
     if (res.menuCats) S.menuCats = res.menuCats;
     if (res.menuSig) S.menuSig = String(res.menuSig); /* v23.2: 다음 12초 폴링부터 메뉴 지문 비교 */
-    S.orders = res.orders || [];
+    S.orders = reconcilePendingCancelOps(res.orders || []);
     for (var oi = 0; oi < S.orders.length; oi++) canonicalizeOrder(S.orders[oi]);
     reconcilePendingOrderStatus(S.orders); /* v26.1: 새로고침에도 낙관적 주문상태 유지 */
     /* v26.1: 아직 서버 응답을 기다리는 낙관적 임시 주문 행은 새로고침 · 폴링에도 유지 */
@@ -8508,10 +8678,22 @@
       return;
     }
 
-    el = t.closest('[data-item-cancel]');
+    /* v26.5: 기존 주문 취소요청 · 승인(취소 수락) · 거절 */
+    el = t.closest('[data-cancel-request]');
     if (el) {
-      var ir = el.getAttribute('data-cancel-row');
-      cancelOrder(ir ? Number(ir) : null, dec(el.getAttribute('data-cancel-target') || ''), dec(el.getAttribute('data-cancel-item') || ''));
+      requestCancelOrder(Number(el.getAttribute('data-cancel-request') || 0), dec(el.getAttribute('data-cancel-target') || ''), dec(el.getAttribute('data-cancel-item') || ''));
+      return;
+    }
+
+    el = t.closest('[data-cancel-approve]');
+    if (el) {
+      approveCancelOrder(Number(el.getAttribute('data-cancel-approve') || 0), dec(el.getAttribute('data-cancel-target') || ''), dec(el.getAttribute('data-cancel-item') || ''));
+      return;
+    }
+
+    el = t.closest('[data-cancel-reject]');
+    if (el) {
+      rejectCancelOrder(Number(el.getAttribute('data-cancel-reject') || 0), dec(el.getAttribute('data-cancel-target') || ''), dec(el.getAttribute('data-cancel-item') || ''));
       return;
     }
 
@@ -8563,13 +8745,9 @@
     el = t.closest('[data-step]');
     if (el) {
       var delta = Number(el.getAttribute('data-step'));
+      /* v26.5: [data-pk](픽커·장바구니)만 수량 변경 — 기존 주문 행의 −/+ 핸들러는 제거 */
       if (el.hasAttribute('data-pk')) {
-        /* v18: 피커의 +/− 는 장바구니에만 담는다 (서버 호출 없음) */
         if (S.current) draftAdd(S.current.key, dec(el.getAttribute('data-pk')), delta);
-      } else {
-        var item = dec(el.getAttribute('data-item'));
-        var rowAttr = el.getAttribute('data-row');
-        bumpDetailRow(item, rowAttr ? Number(rowAttr) : null, delta);
       }
       return;
     }
@@ -8872,7 +9050,7 @@
       roomsHtml: roomsHtml, personsHtml: personsHtml, recentCardHtml: recentCardHtml, recentOrderList: recentOrderList, recentOrderListBy: recentOrderListBy, recentCounts: recentCounts, targetLabel: targetLabel, canonicalizeOrder: canonicalizeOrder, mergePeople: mergePeople, openDetail: openDetail, closeDetail: closeDetail,
       roomWhoHtml: roomWhoHtml, roomTeamOf: roomTeamOf,
       staffViewHtml: staffViewHtml, personViewHtml: personViewHtml, toggleSumAccordion: toggleSumAccordion, toggleCarrierSettle: toggleCarrierSettle, teamNameInfo: teamNameInfo, personCarrierOf: personCarrierOf, sumDetailRowHtml: sumDetailRowHtml,
-      openPicker: openPicker, closePicker: closePicker, openMenuForm: openMenuForm, closeMenuForm: closeMenuForm, saveMenuItem: saveMenuItem, renderMenuCats: renderMenuCats, cancelOrder: cancelOrder, bumpDetailRow: bumpDetailRow,
+      openPicker: openPicker, closePicker: closePicker, openMenuForm: openMenuForm, closeMenuForm: closeMenuForm, saveMenuItem: saveMenuItem, renderMenuCats: renderMenuCats, cancelOrder: cancelOrder,
       draftAdd: draftAdd, draftRemove: draftRemove, draftList: draftList, draftTotals: draftTotals, draftQtyOf: draftQtyOf, draftClear: draftClear, loadDraftCart: loadDraftCart, saveDraftCart: saveDraftCart, submitDraftOrder: submitDraftOrder,
       changeMenuCategory: changeMenuCategory, moveCategoryOrder: moveCategoryOrder,
       openManage: openManage, closeManage: closeManage, saveMenuEdit: saveMenuEdit, removeMenuItem: removeMenuItem, renderManage: renderManage, manageMenuList: manageMenuList,
@@ -8965,7 +9143,12 @@
       RECENT_CAT: RECENT_CAT, RECENT_MENU_KEY: RECENT_MENU_KEY, RECENT_MENU_MAX: RECENT_MENU_MAX,
       defaultPickerCat: defaultPickerCat, loadRecentMenuPref: loadRecentMenuPref, saveRecentMenuPref: saveRecentMenuPref,
       recordRecentMenu: recordRecentMenu, recentMenuNamesOf: recentMenuNamesOf, orderRecentMenuNames: orderRecentMenuNames,
-      snapshotPickerRecent: snapshotPickerRecent
+      snapshotPickerRecent: snapshotPickerRecent,
+      /* v26.5 */
+      CANCEL_REQ_STATUS: CANCEL_REQ_STATUS, canApproveCancel: canApproveCancel,
+      requestCancelOrder: requestCancelOrder, approveCancelOrder: approveCancelOrder, rejectCancelOrder: rejectCancelOrder,
+      reconcilePendingCancelOps: reconcilePendingCancelOps, PENDING_CANCEL_TTL_MS: PENDING_CANCEL_TTL_MS,
+      fifthOrderNewestFirst: fifthOrderNewestFirst, fifthCancelReqCardHtml: fifthCancelReqCardHtml
     };
   }
 
