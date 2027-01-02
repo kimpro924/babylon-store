@@ -746,6 +746,10 @@
   .ad-waiter-row { justify-content: space-between; }
   .ad-switch { border: 1.5px solid #d1d5db; background: #f3f4f6; color: #6b7280; border-radius: 11px; padding: 8px 12px; font-size: 12.5px; font-weight: 800; min-width: 58px; }
   .ad-switch.on { border-color: #86efac; background: #e3f7ec; color: #0f8a4b; }
+  /* ───────── v25.5: 테스트 모드(전체 푸시 일시 정지) 경고 배지 + 스위치 ───────── */
+  .test-mute-badge { margin: 0 14px 8px; padding: 8px 10px; border-radius: 10px; background: #fee2e2; border: 1.5px solid #fca5a5; color: #b91c1c; font-size: 12.5px; font-weight: 800; text-align: center; letter-spacing: -0.01em; }
+  .ad-testmute-row { justify-content: space-between; }
+  .ad-switch.ad-testmute-switch.on { border-color: #fca5a5; background: #fee2e2; color: #b91c1c; }
   .ad-rolesel { width: 100%; border: 1.5px solid #7fb3fb; background: #f4f8ff; color: #1b3f8f; border-radius: 9px; padding: 8px 6px; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
   .ad-tag.role { background: #eef2ff; color: #3730a3; }
   .ad-tag.role-admin { background: #fff4e5; color: #b45309; }
@@ -769,6 +773,8 @@
       <button type="button" class="icon-btn" id="btnRefresh" aria-label="새로고침">⟳</button>
     </div>
   </header>
+  <!-- v25.5: 테스트 모드(전체 푸시 일시 정지) ON 일 때만 보이는 경고 배지 -->
+  <div id="testMuteBadge" class="test-mute-badge hidden"></div>
   <div class="searchwrap" id="searchWrap">
     <span class="search-ico">🔍</span>
     <input id="searchInput" type="search" placeholder="룸 전체 검색" autocomplete="off" enterkeyhint="search">
@@ -1154,6 +1160,8 @@
     hall: { rooms: [], choice: [], damcho: [] },
     hallSig: '',
     waiterMenuManage: true,
+    /* v25.5: 테스트 모드(전체 푸시 일시 정지) 스위치 — 초기 기본 OFF */
+    testMutePush: false,
     roomChoicePending: {},
     hallForm: { open: false, busy: false },
     choiceForm: { open: false }
@@ -1178,6 +1186,7 @@
   function roleKey() { return normRoleKey(S.device.role); }
   function roleLabelOf(r) { var k = normRoleKey(r); return ROLE_LABELS[k] || k; }
   function waiterMenuOn() { return S.waiterMenuManage !== false; }
+  function testMutePushOn() { return S.testMutePush === true; }
   function canPerm(perm) {
     var r = roleKey();
     if (r === 'admin') return true;
@@ -1659,7 +1668,7 @@
   /* ── v24: 0.1초 즉시 로딩 — localStorage 마지막 bootstrap 스냅샷 (비밀번호·토큰·pushConfig 제외) ── */
   function cacheDataSig() {
     try {
-      return JSON.stringify([S.today, S.rooms, S.allRooms, S.people, S.personalList, S.menu, S.menuCats, S.menuSig, S.orders, S.cancels, S.sheetTotals, S.hall, S.waiterMenuManage]);
+      return JSON.stringify([S.today, S.rooms, S.allRooms, S.people, S.personalList, S.menu, S.menuCats, S.menuSig, S.orders, S.cancels, S.sheetTotals, S.hall, S.waiterMenuManage, S.testMutePush]);
     } catch (e) { return ''; }
   }
   function saveBootstrapCache() {
@@ -1672,7 +1681,7 @@
         deviceName: S.device.name || '', deviceRole: S.device.role || 'user',
         today: S.today, rooms: S.rooms, allRooms: S.allRooms, people: S.people, personalList: S.personalList,
         menu: S.menu, menuCats: S.menuCats, menuSig: S.menuSig, orders: S.orders, cancels: S.cancels, sheetTotals: S.sheetTotals,
-        hall: S.hall, waiterMenuManage: S.waiterMenuManage
+        hall: S.hall, waiterMenuManage: S.waiterMenuManage, testMutePush: S.testMutePush
       };
       writeStore(CACHE_KEY, JSON.stringify(snap));
       S.cacheSig = sig;
@@ -1726,6 +1735,7 @@
     S.hall = c.hall || { rooms: [], choice: [], damcho: [] };
     S.hallSig = hallSigOf(S.hall);
     if (c.waiterMenuManage != null) S.waiterMenuManage = c.waiterMenuManage !== false;
+    if (c.testMutePush != null) S.testMutePush = c.testMutePush === true;
     buildMeta();
     processStatusChanges(S.orders);
     S.cacheSig = cacheDataSig();
@@ -2464,6 +2474,19 @@
       if (isAdmin) b.textContent = '승인관리 (대기 ' + (S.pendingDevices || 0) + ')';
     }
     renderSoundBtn();
+    renderTestMuteBadge();
+  }
+  /* v25.5: 테스트 모드 ON 경고 배지 — 켜 둔 걸 잊고 푸시가 안 온다고 착각하지 않게 상단에 표시 */
+  function renderTestMuteBadge() {
+    var el = $('testMuteBadge');
+    if (!el) return;
+    if (testMutePushOn() && S.device.approved && S.loaded) {
+      el.className = 'test-mute-badge';
+      el.textContent = '🔕 테스트 모드 ON (푸시 정지중)';
+    } else {
+      el.className = 'test-mute-badge hidden';
+      el.textContent = '';
+    }
   }
 
   /* ════════════════ v7: 기기 승인 게이트 ════════════════ */
@@ -3129,6 +3152,11 @@
       var wmmF = res.waiterMenuManage !== false;
       if (wmmF !== S.waiterMenuManage) { S.waiterMenuManage = wmmF; changed = true; }
     }
+    /* v25.5: 12초 폴링에 테스트 모드(전체 푸시 일시 정지) 스위치 자동 반영 */
+    if (res.testMutePush != null) {
+      var tmpF = res.testMutePush === true;
+      if (tmpF !== S.testMutePush) { S.testMutePush = tmpF; changed = true; }
+    }
     /* v23.2: 12초 폴링만으로 시트의 새 메뉴(소주·맥주 등)와 구분 변경을 즉시 반영.
        반드시 processStatusChanges 보다 먼저 buildMeta() 를 실행해야 방금 추가된
        회사상품(술추)·셋트 주문이 매점 새 주문 알림·주문상태로 오탐되지 않는다. */
@@ -3286,7 +3314,9 @@
         return;
       }
       S.devices = res.devices || [];
+      if (res.testMutePush != null) S.testMutePush = res.testMutePush === true;
       updatePendingFromDevices();
+      renderTestMuteBadge();
       $('adList').className = '';
       renderAdminModal();
     });
@@ -3350,6 +3380,9 @@
     /* v25: 웨이터 메뉴 관리 허용 ON/OFF 스위치 (초기 기본 ON · 관리자 전용) */
     h += '<div class="ad-row ad-waiter-row"><div class="ad-info"><div class="ad-name">웨이터 메뉴 관리 허용</div><div class="ad-meta">ON 이면 웨이터도 메뉴·단가·＋ 추가·관리 가능 · OFF 면 매점사장님·관리자만</div></div>';
     h += '<button type="button" class="ad-switch' + (waiterMenuOn() ? ' on' : '') + '" data-waiter-menu-toggle="1">' + (waiterMenuOn() ? 'ON' : 'OFF') + '</button></div>';
+    /* v25.5: 테스트 모드 (전체 푸시 일시 정지) ON/OFF 스위치 (초기 기본 OFF · 관리자 전용) */
+    h += '<div class="ad-row ad-waiter-row ad-testmute-row"><div class="ad-info"><div class="ad-name">🔕 테스트 모드 (전체 푸시 일시 정지)</div><div class="ad-meta">ON 이면 새 방 입실·방 예약·새 주문·완성·오비/아웃 푸시 알림이 전부 멈춰요 · 앱의 주문·채팅·데이터 연동은 그대로 동작 · 테스트 끝나면 꼭 OFF 로 되돌리세요</div></div>';
+    h += '<button type="button" class="ad-switch ad-testmute-switch' + (testMutePushOn() ? ' on' : '') + '" data-test-mute-toggle="1">' + (testMutePushOn() ? 'ON' : 'OFF') + '</button></div>';
     if (!devs.length) { $('adList').innerHTML = h + '<div class="empty">등록된 기기가 없어요.</div>'; return; }
     var order = { '대기': 0, '승인': 1, '차단': 2 };
     devs = devs.slice().sort(function (a, b) {
@@ -3584,6 +3617,34 @@
     });
   }
   function waiterMenuManageText() { return waiterMenuOn() ? 'ON' : 'OFF'; }
+  /* v25.5: 테스트 모드(전체 푸시 일시 정지) 스위치 — 즉시 로컬 반영 → setTestMutePush → 실패 시 롤백 */
+  function toggleTestMutePush() {
+    if (S.adminBusy) return;
+    var next = !testMutePushOn();
+    var okT = false;
+    try { okT = window.confirm('테스트 모드(전체 푸시 알림 일시 정지)를 ' + (next ? 'ON' : 'OFF') + '(으)로 바꿀까요?' + (next ? '\nON 이면 모든 기기의 푸시 알림이 멈춰요.' : '')); } catch (e) { okT = false; }
+    if (!okT) return;
+    S.adminBusy = true;
+    var prev = S.testMutePush;
+    S.testMutePush = next; /* 낙관적 즉시 반영 */
+    renderAdminModal();
+    renderTestMuteBadge();
+    api('setTestMutePush', { enabled: next }, function (res) {
+      S.adminBusy = false;
+      if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { closeAdminModal(); startGate(res.status); return; }
+      if (!res || !res.ok) {
+        S.testMutePush = prev;
+        renderAdminModal();
+        renderTestMuteBadge();
+        toast((res && res.error) ? res.error : '스위치 변경에 실패했어요');
+        return;
+      }
+      S.testMutePush = (res.testMutePush === true) || (res.enabled === true);
+      renderAdminModal();
+      renderTestMuteBadge();
+      toast('테스트 모드(푸시 정지) ' + (testMutePushOn() ? 'ON' : 'OFF'));
+    });
+  }
 
   /* v12(14): 기기 이름 강제변경 — 새 이름 입력 팝업 */
   function openNameModal(deviceId, oldName, onOk) {
@@ -6765,6 +6826,7 @@
     S.hall = res.hall || { rooms: [], choice: [], damcho: [] };
     S.hallSig = hallSigOf(S.hall);
     if (res.waiterMenuManage != null) S.waiterMenuManage = res.waiterMenuManage !== false;
+    if (res.testMutePush != null) S.testMutePush = res.testMutePush === true;
     S.lastLoad = Date.now();
     buildMeta();
     processStatusChanges(S.orders);
@@ -6906,6 +6968,9 @@
 
     el = t.closest('[data-waiter-menu-toggle]');
     if (el) { toggleWaiterMenuManage(); return; }
+
+    el = t.closest('[data-test-mute-toggle]');
+    if (el) { toggleTestMutePush(); return; }
 
     el = t.closest('[data-floor-view]');
     if (el) { toggleFloorView(el.getAttribute('data-floor-view') || ''); return; }
@@ -7330,7 +7395,9 @@
       loadChoiceOnlyPref: loadChoiceOnlyPref, saveChoiceOnlyPref: saveChoiceOnlyPref, toggleChoiceOnly: toggleChoiceOnly,
       choiceOpenNums: choiceOpenNums, choiceOpenCounts: choiceOpenCounts, cardHallInfo: cardHallInfo,
       applyRoomStatusLocal: applyRoomStatusLocal, updateChatFabBadge: updateChatFabBadge, openChatFromRooms: openChatFromRooms,
-      adminApplyLocal: adminApplyLocal, adminSetRole: adminSetRole, toggleWaiterMenuManage: toggleWaiterMenuManage
+      adminApplyLocal: adminApplyLocal, adminSetRole: adminSetRole, toggleWaiterMenuManage: toggleWaiterMenuManage,
+      /* v25.5 */
+      testMutePushOn: testMutePushOn, renderTestMuteBadge: renderTestMuteBadge, toggleTestMutePush: toggleTestMutePush
     };
   }
 
