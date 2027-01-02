@@ -309,16 +309,27 @@
   .settle-chip { border: 1px solid #d1d5db; background: #ffffff; color: #6b7280; border-radius: 10px; padding: 8px 9px; font-size: 12px; font-weight: 800; flex: none; }
   .settle-chip.done { background: #e3f7ec; border-color: #9adbb8; color: #0f8a4b; }
   .settle-chip:disabled { opacity: .55; }
-  /* v19: 방/개인 상세 — 매점·술추·셋트 3칸 가로 → 세로 스택(셋트 → 술추 → 매점, 각 섹션 화면 가로 100%) */
-  .d-cols { flex: 1; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid #eceff3; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .d-col { display: flex; flex-direction: column; flex: none; width: 100%; min-width: 0; min-height: 0; }
-  .d-col + .d-col { border-left: 0; border-top: 1px solid #eceff3; }
+  /* v26.1: 방/개인 상세 — 매점주문 | 가게주문 | 셋트주문 가로 3구역(모바일 폭에서도 컴팩트하게) */
+  .d-cols { flex: 1; display: flex; flex-direction: row; align-items: stretch; min-height: 0; border-top: 1px solid #eceff3; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .d-col { display: flex; flex-direction: column; flex: 1 1 0; width: auto; min-width: 0; min-height: 0; }
+  .d-col + .d-col { border-left: 1px solid #eceff3; border-top: 0; }
   .d-col.hidden { display: none !important; }
-  .d-col-head { display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; font-size: 13px; font-weight: 800; flex: none; }
+  .d-col-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 3px; padding: 7px 5px; font-size: 11.5px; font-weight: 800; flex: none; }
   .d-col-head.blue { background: #e8f2fe; color: #1b5fd9; }
   .d-col-head.dark { background: #f3f4f6; color: #111827; }
-  .d-col-head span:last-child { font-weight: 700; font-size: 12px; color: #6b7280; }
-  .d-col-list { flex: none; overflow: visible; padding: 2px 8px 8px; }
+  .d-col-head span:last-child { font-weight: 700; font-size: 10.5px; color: #6b7280; }
+  .d-col-list { flex: none; overflow: visible; padding: 2px 4px 8px; }
+  /* v26.1: 가로 3구역 컴팩트 — 좁은 칸에서도 품목명·금액·버튼이 한눈에 들어오게 줄바꿈·축소 */
+  .d-col .li { flex-wrap: wrap; padding: 5px 2px; gap: 2px 3px; }
+  .d-col .li-info { flex: 1 1 100%; gap: 3px; }
+  .d-col .li-name { font-size: 11.5px; }
+  .d-col .li-price { font-size: 10.5px; }
+  .d-col .li-step { margin-left: auto; }
+  .d-col .step { width: 22px; height: 22px; font-size: 13px; }
+  .d-col .li-qty { min-width: 13px; font-size: 12px; }
+  .d-col .li-cancel { width: 22px; height: 22px; font-size: 13px; }
+  .d-col .col-empty { padding: 10px 2px; font-size: 10.5px; }
+  .opt-chip { display: inline-block; margin-left: 3px; font-size: 9.5px; font-weight: 800; color: #1b5fd9; background: #e8f2fe; border-radius: 6px; padding: 0 4px; vertical-align: 1px; }
   /* v19: 품목 행은 한 줄 — [배지] 품목명(flex:1, nowrap/ellipsis) · 금액(nowrap) · [− N + ×] (글자가 세로로 쪼개지지 않게) */
   .li { display: flex; align-items: center; flex-wrap: nowrap; gap: 4px; padding: 7px 4px; border-bottom: 1px solid #f3f4f6; }
   .li-info { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
@@ -736,6 +747,15 @@
   .rc-acts .rc-act.choice-end { background: #6b7280; }
   .chat-fab { position: fixed; right: 16px; bottom: 22px; z-index: 40; width: 54px; height: 54px; border-radius: 50%; border: 0; background: #2e7bf6; color: #ffffff; font-size: 24px; line-height: 54px; text-align: center; box-shadow: 0 4px 14px rgba(46,123,246,.38); padding: 0; }
   .chat-fab:active { filter: brightness(.92); }
+  /* v26.1: 💬 하단 컴팩트 채팅 패널 (화면 아래 약 42% · 배경 차단 없음 → 위쪽 주문 목록 그대로 보이고 조작) */
+  #chatPanel { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); height: 42vh; max-height: 45vh; background: #ffffff; border: 1.5px solid #cfe0fb; border-radius: 16px; box-shadow: 0 10px 34px rgba(17, 24, 39, .28); z-index: 45; display: flex; flex-direction: column; overflow: hidden; }
+  #chatPanel.hidden { display: none !important; }
+  .chat-panel-head { margin: 0; padding: 8px 10px 6px; flex: none; border-bottom: 1px solid #eceff3; }
+  .chat-panel-close { flex: none; border: 0; background: #f1f3f5; color: #6b7280; width: 30px; height: 30px; border-radius: 50%; font-size: 14px; font-weight: 800; }
+  .chat-panel-list { flex: 1 1 auto; overflow-y: auto; margin: 0; padding: 8px 10px; -webkit-overflow-scrolling: touch; }
+  .chat-panel-input { flex: none; padding: 6px 10px 10px; border-top: 1px solid #eceff3; }
+  /* v26.1: 패널이 열려 있는 동안 💬 버튼은 패널 위쪽으로 올라가 다시 누르면 닫기 토글 */
+  .chat-fab.on-chat { bottom: calc(42vh + 18px + env(safe-area-inset-bottom, 0px)); }
   .chat-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; line-height: 18px; border-radius: 9px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 800; padding: 0 5px; }
   .hall-input { width: 100%; margin-top: 8px; }
   /* ───────── v25.4: 방번호 직접 입력 — 드롭다운 + 숫자 입력칸 한 줄 ───────── */
@@ -767,6 +787,7 @@
   .rc-short { font-size: 11px; font-weight: 900; color: #ffffff; background: #d92d20; border-radius: 6px; padding: 1px 5px; }
   .co-pill.short { color: #b42318; background: #fee4e2; border: 1.5px solid #d92d20; }
   .rc-acts .rc-act.roomstate { background: #374151; }
+  .rc-acts .rc-act.order { background: #2e7bf6; }
   #roomStatusModal { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(17, 24, 39, .5); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
   .rs-opts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px; }
   .rs-opt { border: 1.5px solid #d1d5db; background: #f9fafb; color: #374151; border-radius: 12px; padding: 13px 2px; font-size: 14px; font-weight: 900; }
@@ -779,6 +800,10 @@
   .hf-chip { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 3px; border: 1.5px solid #e5e7eb; background: #ffffff; color: #6b7280; border-radius: 10px; padding: 7px 2px; font-size: 12.5px; font-weight: 800; }
   .hf-chip input { margin: 0; width: 14px; height: 14px; }
   .hall-floor-note { margin-top: 5px; font-size: 11px; font-weight: 700; color: #6b7280; }
+  /* v26.1: 입실 등록 '초이스 바로 올리기' 체크박스 (기본 ON) */
+  .hall-choice-auto { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 10px; border: 1.5px solid #86c9a5; background: #f6fcf8; border-radius: 10px; font-size: 12.5px; font-weight: 800; color: #0f6b3a; }
+  .hall-choice-auto input { margin: 0; width: 15px; height: 15px; flex: none; }
+  .hall-choice-auto em { font-style: normal; font-weight: 700; color: #6b7280; font-size: 10.5px; margin-left: auto; text-align: right; }
   .hall-batch-row { display: flex; gap: 6px; margin: 0 2px 8px; }
   .hall-batch { flex: 1 1 0; min-width: 0; border: 1.5px solid #86c9a5; background: #f0fdf4; color: #0f6b3a; border-radius: 11px; padding: 8px 4px; font-size: 12.5px; font-weight: 900; white-space: nowrap; }
   .hall-batch.lack { border-color: #fca5a5; background: #fef2f2; color: #b42318; }
@@ -841,34 +866,34 @@
   </div>
   <div id="draftArea" class="draft-area hidden">
     <div class="draft-head" id="draftHead">🛒 새로 담은 주문</div>
-    <div class="d-cols draft-cols">
-      <section class="d-col" id="secDraftSet">
-        <div class="d-col-head set"><span>셋트</span><span id="dDraftSetSum">0원</span></div>
-        <div class="d-col-list" id="colDraftSet"></div>
+    <div class="d-cols draft-cols d-cols-3">
+      <section class="d-col" id="secDraftShop">
+        <div class="d-col-head blue"><span>매점주문</span><span id="dDraftShopSum">0원</span></div>
+        <div class="d-col-list" id="colDraftShop"></div>
       </section>
       <section class="d-col" id="secDraftCompany">
-        <div class="d-col-head dark"><span>술추</span><span id="dDraftCompanySum">0원</span></div>
+        <div class="d-col-head dark"><span>가게주문</span><span id="dDraftCompanySum">0원</span></div>
         <div class="d-col-list" id="colDraftCompany"></div>
       </section>
-      <section class="d-col" id="secDraftShop">
-        <div class="d-col-head blue"><span>매점</span><span id="dDraftShopSum">0원</span></div>
-        <div class="d-col-list" id="colDraftShop"></div>
+      <section class="d-col" id="secDraftSet">
+        <div class="d-col-head set"><span>셋트주문</span><span id="dDraftSetSum">0원</span></div>
+        <div class="d-col-list" id="colDraftSet"></div>
       </section>
     </div>
   </div>
   <div class="saved-head hidden" id="savedHead">기존 주문</div>
-  <div class="d-cols">
-    <section class="d-col" id="secSet">
-      <div class="d-col-head set"><span>셋트</span><span id="dSetSum">0원</span></div>
-      <div class="d-col-list" id="colSet"></div>
+  <div class="d-cols d-cols-3">
+    <section class="d-col" id="secShop">
+      <div class="d-col-head blue"><span>매점주문</span><span id="dShopSum">0원</span></div>
+      <div class="d-col-list" id="colShop"></div>
     </section>
     <section class="d-col" id="secCompany">
-      <div class="d-col-head dark"><span>술추</span><span id="dCompanySum">0원</span></div>
+      <div class="d-col-head dark"><span>가게주문</span><span id="dCompanySum">0원</span></div>
       <div class="d-col-list" id="colCompany"></div>
     </section>
-    <section class="d-col" id="secShop">
-      <div class="d-col-head blue"><span>매점</span><span id="dShopSum">0원</span></div>
-      <div class="d-col-list" id="colShop"></div>
+    <section class="d-col" id="secSet">
+      <div class="d-col-head set"><span>셋트주문</span><span id="dSetSum">0원</span></div>
+      <div class="d-col-list" id="colSet"></div>
     </section>
   </div>
   <footer class="d-foot">
@@ -1059,6 +1084,7 @@
       <label class="hf-chip"><input type="checkbox" id="hmFloorResv" class="hm-floor" value="resv">예약</label>
     </div>
     <div class="hall-floor-note" id="hmFloorNote">전체 층 · 43방</div>
+    <label class="hall-choice-auto" for="hmChoice"><input type="checkbox" id="hmChoice" checked><span>초이스 바로 올리기</span><em>입실 등록과 함께 초이스순번에 자동 등록</em></label>
     <div class="hall-roomrow">
       <select id="hmRoom" class="m-input hall-input" autocomplete="off"></select>
       <input id="hmRoomDirect" class="m-input hall-input hall-room-direct" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="직접 입력" aria-label="방번호 직접 입력" autocomplete="off" enterkeyhint="next">
@@ -1111,6 +1137,8 @@
   </div>
 </div>
 
+<!-- ═══════════ v26.1: 💬 하단 컴팩트 채팅 패널 (배경 차단 없음 · 위쪽 주문 목록 그대로 조작) ═══════════ -->
+<div id="chatPanel" class="hidden"></div>
 <div id="toast"></div>
 <div id="loading">불러오는 중…</div>
 
@@ -1209,7 +1237,7 @@
     swrPending: false,
     cacheSig: '',
     push: { cfg: null, supported: false, permission: 'default', subscribed: false, busy: false, endpoint: '' },
-    chat: { ws: null, connected: false, connecting: false, retry: 0, retryTimer: null, msgs: [], unread: 0, lastRead: 0, online: 0, name: '', input: '', subsCache: null, subsAt: 0 },
+    chat: { ws: null, connected: false, connecting: false, retry: 0, retryTimer: null, msgs: [], unread: 0, lastRead: 0, online: 0, name: '', input: '', subsCache: null, subsAt: 0, panelOpen: false, panelSig: '', returnTab: '', returnSub: '' },
     /* v25: 입실 등록·초이스/담초(hall) · 7개 역할 권한 · 웨이터 메뉴 관리 스위치 */
     hall: { rooms: [], choice: [], damcho: [] },
     hallSig: '',
@@ -1221,8 +1249,20 @@
     chatFabPos: null,
     fabDrag: { pending: false, active: false, moved: false, startX: 0, startY: 0, baseLeft: 0, baseTop: 0, curLeft: 0, curTop: 0, timer: null, suppressClickUntil: 0 },
     roomChoicePending: {},
+    /* v26.1: 담초·초이스·초닫 낙관적 잠금 — 폴링 피드가 방금 누른 결과를 되돌리지 않게 (roomKey → {mode, ts, id, idx}) */
+    pendingHallChoice: {},
+    hallChoiceSeq: 0,
+    /* v26.1: 입실 등록·방예약·방상태 낙관적 잠금 — 구버전 폴링 피드가 되돌리지 않게 (TTL 15초) */
+    pendingRoomOps: [],
+    roomOpSeq: 0,
     hallForm: { open: false, busy: false, floorFilter: { '5': true, '4': true, '3': true, '2': true, resv: false } },
     choiceForm: { open: false },
+    /* v26.1: 낙관적 주문하기 — 임시 주문 행 번호 · 미응답 임시 행 표 */
+    tempSeq: 0,
+    pendingOrders: {},
+    /* v26.1: 주문상태 낙관적 변경 — 12초 폴링의 이전 피드가 방금 누른 상태를 덮어쓰지 않게 (row → {status, ts, id}) */
+    pendingOrderStatus: {},
+    statusSeq: 0,
     /* v26: 방상태 팝업 · 일괄 이동 중복 방지 */
     roomState: { open: false, seq: '', roomNo: '' },
     choiceBatchBusy: false
@@ -1349,7 +1389,182 @@
     }
     return n;
   }
-  /* v25: 초이스/담초 로컬 낙관적 갱신 — 서버 응답 전에 배지·버튼 즉시 반영 */
+  /* v26.1: 담초·초이스·초닫 낙관적 잠금 — 12초 폴링의 구버전 hall 피드가 방금 누른 상태를 되돌리지 않게 (TTL 15초) */
+  var PENDING_HALL_TTL_MS = 15000;
+  function hallChoiceKey(roomNo) {
+    var raw = String(roomNo == null ? '' : roomNo).trim();
+    var n = Number(raw);
+    return (raw !== '' && isFinite(n) && n > 0) ? String(n) : raw;
+  }
+  function markPendingHallChoice(roomNo, mode, id) {
+    if (!S.pendingHallChoice) S.pendingHallChoice = {};
+    var key = hallChoiceKey(roomNo);
+    if (!key) return 0;
+    var myId = (id != null) ? id : ((Number(S.hallChoiceSeq) || 0) + 1);
+    if (id == null) S.hallChoiceSeq = myId;
+    var h = S.hall || {};
+    var idx = -1, i;
+    if (mode === 'choice') {
+      for (i = 0; i < (h.choice || []).length; i++) if (h.choice[i] && h.choice[i].roomNo && String(h.choice[i].roomNo) === key) { idx = i; break; }
+    } else if (mode === 'damcho') {
+      for (i = 0; i < (h.damcho || []).length; i++) if (h.damcho[i] && h.damcho[i].roomNo && String(h.damcho[i].roomNo) === key) { idx = i; break; }
+    }
+    S.pendingHallChoice[key] = { mode: mode, ts: Date.now(), id: myId, idx: idx };
+    return myId;
+  }
+  function clearPendingHallChoice(roomNo, id) {
+    if (!S.pendingHallChoice) return;
+    var key = hallChoiceKey(roomNo);
+    var p = S.pendingHallChoice[key];
+    if (!p) return;
+    if (id != null && p.id !== id) return; /* 더 새로운 변경이 있으면 그대로 둔다 */
+    delete S.pendingHallChoice[key];
+  }
+  /* 서버 피드 hall 에 살아 있는 pending 을 덮어씌운다 — 서버가 이미 목표 상태면 pending 해제 */
+  function reconcilePendingHallChoice(hall) {
+    if (!hall || !S.pendingHallChoice) return hall;
+    var keys = Object.keys(S.pendingHallChoice);
+    if (!keys.length) return hall;
+    var now = Date.now();
+    var ch = hall.choice || (hall.choice = []);
+    var dm = hall.damcho || (hall.damcho = []);
+    var i, p, key;
+    for (var k = 0; k < keys.length; k++) {
+      key = keys[k];
+      p = S.pendingHallChoice[key];
+      if (!p) continue;
+      if (now - (Number(p.ts) || 0) > PENDING_HALL_TTL_MS) { delete S.pendingHallChoice[key]; continue; } /* TTL 만료 → 서버 값 수용 */
+      var inCh = -1, inDm = -1;
+      for (i = 0; i < ch.length; i++) if (ch[i] && ch[i].roomNo && String(ch[i].roomNo) === key) { inCh = i; break; }
+      for (i = 0; i < dm.length; i++) if (dm[i] && dm[i].roomNo && String(dm[i].roomNo) === key) { inDm = i; break; }
+      if (p.mode === 'remove') {
+        if (inCh < 0 && inDm < 0) { delete S.pendingHallChoice[key]; continue; } /* 서버 반영 완료 */
+        if (inCh >= 0) ch[inCh].roomNo = null;
+        if (inDm >= 0) dm[inDm].roomNo = null;
+      } else if (p.mode === 'choice') {
+        if (inCh >= 0 && inDm < 0) { delete S.pendingHallChoice[key]; continue; }
+        if (inDm >= 0) dm[inDm].roomNo = null;
+        if (inCh < 0) {
+          var wantC = (p.idx != null && p.idx >= 0) ? p.idx : -1;
+          var placedC = false;
+          if (wantC >= 0 && wantC < ch.length && !(ch[wantC] && ch[wantC].roomNo)) { ch[wantC].roomNo = key; placedC = true; }
+          if (!placedC) for (i = 0; i < ch.length; i++) if (ch[i] && !ch[i].roomNo) { ch[i].roomNo = key; placedC = true; break; }
+          if (!placedC && wantC >= 0 && wantC < ch.length) ch[wantC].roomNo = key;
+        }
+      } else if (p.mode === 'damcho') {
+        if (inDm >= 0 && inCh < 0) { delete S.pendingHallChoice[key]; continue; }
+        if (inCh >= 0) ch[inCh].roomNo = null;
+        if (inDm < 0) {
+          var wantD = (p.idx != null && p.idx >= 0) ? p.idx : -1;
+          var placedD = false;
+          if (wantD >= 0 && wantD < dm.length && !(dm[wantD] && dm[wantD].roomNo)) { dm[wantD].roomNo = key; placedD = true; }
+          if (!placedD) for (i = 0; i < dm.length; i++) if (dm[i] && !dm[i].roomNo) { dm[i].roomNo = key; placedD = true; break; }
+          if (!placedD && wantD >= 0 && wantD < dm.length) dm[wantD].roomNo = key;
+        }
+      }
+    }
+    return hall;
+  }
+  /* v26.1: 입실 등록·방예약·방상태 낙관적 잠금 — 12초 폴링의 구버전 rooms/allRooms/hall 피드가 방금 누른 결과를 되돌리지 않게 (TTL 15초) */
+  var PENDING_ROOM_TTL_MS = 15000;
+  function markPendingRoomOp(op) {
+    if (!S.pendingRoomOps) S.pendingRoomOps = [];
+    S.roomOpSeq = (Number(S.roomOpSeq) || 0) + 1;
+    var rec = op || {};
+    rec.id = S.roomOpSeq;
+    rec.ts = Date.now();
+    S.pendingRoomOps.push(rec);
+    return rec.id;
+  }
+  function clearPendingRoomOp(id) {
+    if (!S.pendingRoomOps || id == null) return;
+    var kept = [];
+    for (var i = 0; i < S.pendingRoomOps.length; i++) if (S.pendingRoomOps[i] && S.pendingRoomOps[i].id !== id) kept.push(S.pendingRoomOps[i]);
+    S.pendingRoomOps = kept;
+  }
+  /* 서버 피드(hall/rooms/allRooms)에 살아 있는 pendingRoomOps 를 덮어씌운다 — 서버가 이미 반영했으면 즉시 해제 */
+  function reconcilePendingRoomOps(hall, rooms, allRooms) {
+    if (!S.pendingRoomOps || !S.pendingRoomOps.length) return;
+    var now = Date.now();
+    var keep = [];
+    for (var oi = 0; oi < S.pendingRoomOps.length; oi++) {
+      var op = S.pendingRoomOps[oi];
+      if (!op) continue;
+      if (now - (Number(op.ts) || 0) > PENDING_ROOM_TTL_MS) continue; /* TTL 만료 → 서버 값 수용 */
+      var i, hr = null, reached = false;
+      if (op.kind === 'reserve') {
+        if (hall && hall.rooms) {
+          for (i = 0; i < hall.rooms.length; i++) if (String(hall.rooms[i].roomNo) === String(op.roomNo)) { hr = hall.rooms[i]; break; }
+          if (hr && String(hr.host || '') === String(op.host || '') && (op.guests == null || Number(hr.guests) === Number(op.guests))) reached = true;
+          if (hr && !reached) {
+            hr.host = op.host;
+            if (op.guests != null) hr.guests = Number(op.guests);
+          }
+        }
+        if (!reached) keep.push(op);
+      } else if (op.kind === 'register') {
+        if (hall && hall.rooms) {
+          for (i = 0; i < hall.rooms.length; i++) if (String(hall.rooms[i].roomNo) === String(op.roomNo)) { hr = hall.rooms[i]; break; }
+          if (hr && String(hr.host || '') === String(op.host || '') && Number(hr.guests) === Number(op.guests) && String(hr.bangsoon || '').trim() !== '') reached = true;
+          if (hr && !reached) { hr.bangsoon = String(op.seq || ''); hr.guests = Number(op.guests) || 0; hr.host = op.host; hr.team = ''; }
+        }
+        if (!reached) {
+          var rk = (op.seq ? op.seq + ' · ' : '') + String(op.roomNo) + (op.host ? ' · ' + op.host : '');
+          var hasAll = false, hasRm = false;
+          for (i = 0; i < (allRooms || []).length; i++) if (String(allRooms[i].room) === String(op.roomNo) && String(allRooms[i].seq) === String(op.seq)) { hasAll = true; break; }
+          if (!hasAll && allRooms) allRooms.push({ seq: String(op.seq || ''), room: String(op.roomNo), name: op.host, team: '', out: false, obi: false, key: rk, time: op.time || '', round: 1 });
+          for (i = 0; i < (rooms || []).length; i++) if (String(rooms[i].roomNo) === String(op.roomNo) && String(rooms[i].seq) === String(op.seq)) { hasRm = true; break; }
+          if (!hasRm && rooms) rooms.push({ key: rk, seq: String(op.seq || ''), roomNo: String(op.roomNo), seat: op.host, team: '', dup: 1, round: 1, time: op.time || '', obi: false, out: false });
+          keep.push(op);
+        }
+      } else if (op.kind === 'status') {
+        var seqTxt = String(op.seq == null ? '' : op.seq).trim();
+        var roomTxt = String(op.room == null ? '' : op.room).trim();
+        var anyHit = false;
+        if (allRooms) {
+          for (i = 0; i < allRooms.length; i++) {
+            var a = allRooms[i];
+            if (!a || String(a.room) !== roomTxt) continue;
+            if (seqTxt !== '' && String(a.seq) !== seqTxt) continue;
+            anyHit = true;
+            var wantOut = op.status === 'out', wantObi = op.status === 'obi';
+            if (a.out === wantOut && a.obi === wantObi) { reached = true; break; }
+            a.out = wantOut; a.obi = wantObi;
+          }
+        }
+        if (!reached) {
+          /* 진행 중 목록(rooms): 아웃이면 빼고, 오비·재진행이면 넣는다 */
+          if (rooms) {
+            if (op.status === 'out') {
+              var keptR = [];
+              for (i = 0; i < rooms.length; i++) {
+                var r = rooms[i];
+                if (String(r.roomNo) === roomTxt && (seqTxt === '' || String(r.seq) === seqTxt)) continue;
+                keptR.push(r);
+              }
+              rooms.length = 0;
+              for (i = 0; i < keptR.length; i++) rooms.push(keptR[i]);
+            } else {
+              var hasRoom2 = false;
+              for (i = 0; i < rooms.length; i++) if (String(rooms[i].roomNo) === roomTxt && (seqTxt === '' || String(rooms[i].seq) === seqTxt)) { rooms[i].out = false; rooms[i].obi = (op.status === 'obi'); hasRoom2 = true; break; }
+              if (!hasRoom2 && allRooms) {
+                for (i = 0; i < allRooms.length; i++) {
+                  var a2 = allRooms[i];
+                  if (!a2 || String(a2.room) !== roomTxt) continue;
+                  if (seqTxt !== '' && String(a2.seq) !== seqTxt) continue;
+                  rooms.push({ key: a2.key, seq: a2.seq, roomNo: a2.room, seat: a2.name, team: a2.team, dup: a2.round || 1, round: a2.round || 1, time: a2.time || '', obi: (op.status === 'obi'), out: false });
+                  break;
+                }
+              }
+            }
+          }
+          keep.push(op);
+        }
+      }
+    }
+    S.pendingRoomOps = keep;
+  }
+  /* v25: 초이스/담초 로컬 낙관적 갱신 — 서버 응답 전에 배지·버튼 즉시 반영 (v26.1: 넣은 칸 index 반환) */
   function applyHallChoiceLocal(roomNo, mode) {
     var raw = String(roomNo == null ? '' : roomNo).trim();
     var n = Number(raw);
@@ -1357,21 +1572,22 @@
     var h = S.hall || (S.hall = { rooms: [], choice: [], damcho: [] });
     if (!h.choice) h.choice = [];
     if (!h.damcho) h.damcho = [];
-    var i;
+    var i, placed = -1;
     for (i = 0; i < h.choice.length; i++) if (h.choice[i].roomNo && String(h.choice[i].roomNo) === key) h.choice[i].roomNo = null;
     for (i = 0; i < h.damcho.length; i++) if (h.damcho[i].roomNo && String(h.damcho[i].roomNo) === key) h.damcho[i].roomNo = null;
     if (mode === 'choice') {
       var lastAm = -1, firstEmpty = -1;
       for (i = 0; i < h.choice.length; i++) { if (h.choice[i].roomNo) lastAm = i; else if (firstEmpty < 0) firstEmpty = i; }
       var idx = (lastAm < 0) ? 0 : ((lastAm + 1 < h.choice.length) ? lastAm + 1 : firstEmpty);
-      if (idx >= 0 && idx < h.choice.length) h.choice[idx].roomNo = key;
+      if (idx >= 0 && idx < h.choice.length) { h.choice[idx].roomNo = key; placed = idx; }
     } else if (mode === 'damcho') {
       var lastD = -1, firstD = -1;
       for (i = 0; i < h.damcho.length; i++) { if (h.damcho[i].roomNo) lastD = i; else if (firstD < 0) firstD = i; }
       var idxD = (lastD < 0) ? 0 : ((lastD + 1 < h.damcho.length) ? lastD + 1 : firstD);
-      if (idxD >= 0 && idxD < h.damcho.length) h.damcho[idxD].roomNo = key;
+      if (idxD >= 0 && idxD < h.damcho.length) { h.damcho[idxD].roomNo = key; placed = idxD; }
     }
     S.hallSig = hallSigOf(h);
+    return { mode: mode, idx: placed };
   }
   function setRoomChoice(roomNo, mode) {
     roomNo = String(roomNo == null ? '' : roomNo).trim();
@@ -1382,17 +1598,23 @@
     S.roomChoicePending[busyKey] = true;
     var prevHall = null;
     try { prevHall = JSON.parse(JSON.stringify(S.hall)); } catch (e0) { prevHall = null; }
-    applyHallChoiceLocal(roomNo, mode); /* 낙관적 즉시 반영 */
+    var applied = applyHallChoiceLocal(roomNo, mode); /* 낙관적 즉시 반영 */
+    /* v26.1: 누르자마자 토스트·화면 즉시 반영 + 폴링 피드 보호(pendingHallChoice) — 서버 응답을 기다리지 않는다 */
+    var pendId = markPendingHallChoice(roomNo, mode);
+    var lbNow = (mode === 'choice') ? ('초이스 ' + ((applied && applied.idx >= 0) ? (applied.idx + 1) : '') + '번') : (mode === 'damcho' ? '담초' : '초닫');
+    toast(roomNoTitle(roomNo) + ' ' + lbNow);
     renderMain();
     api('setRoomChoice', { roomNo: Number(roomNo), mode: mode }, function (res) {
       delete S.roomChoicePending[busyKey];
       if (!res || !res.ok) {
+        clearPendingHallChoice(roomNo, pendId);
         if (prevHall) { S.hall = prevHall; S.hallSig = hallSigOf(S.hall); }
         renderMain();
         toast((res && res.error) ? res.error : '초이스 저장에 실패했어요');
         return;
       }
-      if (res.hall) { S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
+      clearPendingHallChoice(roomNo, pendId);
+      if (res.hall) { reconcilePendingHallChoice(res.hall); S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
       renderMain();
       var lb = (mode === 'choice') ? ('초이스 ' + (res.rank || '') + '번') : (mode === 'damcho' ? '담초' : '초닫');
       toast(roomNoTitle(roomNo) + ' ' + lb);
@@ -1441,6 +1663,28 @@
   /* v26: 입실 등록 팝업 층 체크 필터 — 체크된 층 방만 드롭다운에 노출, 전부 해제면 전체 노출 */
   var HALL_FLOOR_KEYS = ['5', '4', '3', '2'];
   function hallFloorFilterAll() { return { '5': true, '4': true, '3': true, '2': true, resv: false }; }
+  /* v26.1: 층 체크 필터를 기기 localStorage 에 저장 — 팝업을 닫았다 다시 열거나 앱을 다시 시작해도 유지 */
+  var HALL_FLOOR_PREF_KEY = 'babylon_hall_floor_filter';
+  function loadHallFloorPref() {
+    var out = hallFloorFilterAll();
+    try {
+      var raw = readStore(HALL_FLOOR_PREF_KEY);
+      if (raw) {
+        var jj = JSON.parse(raw);
+        if (jj && typeof jj === 'object') {
+          for (var fi = 0; fi < HALL_FLOOR_KEYS.length; fi++) {
+            var fk = HALL_FLOOR_KEYS[fi];
+            if (typeof jj[fk] === 'boolean') out[fk] = jj[fk];
+          }
+          if (typeof jj.resv === 'boolean') out.resv = jj.resv;
+        }
+      }
+    } catch (e) {}
+    return out;
+  }
+  function saveHallFloorPref() {
+    try { writeStore(HALL_FLOOR_PREF_KEY, JSON.stringify((S.hallForm && S.hallForm.floorFilter) || hallFloorFilterAll())); } catch (e) {}
+  }
   function hallFloorFilterOn(f) {
     var ff = (S.hallForm && S.hallForm.floorFilter) || null;
     if (!ff) return true;
@@ -1519,6 +1763,7 @@
     var rvEl = $('hmFloorResv');
     ff.resv = !!(rvEl && rvEl.checked);
     S.hallForm.floorFilter = ff;
+    saveHallFloorPref(); /* v26.1: 체크 상태 즉시 저장 */
     var sel = $('hmRoom');
     var cur = (sel && sel.value != null) ? String(sel.value).trim() : '';
     var kept = renderHallRoomOptions(cur);
@@ -1530,8 +1775,9 @@
     if (!canPerm('registerRoom')) { toast('입실 등록은 인포·관리자만 할 수 있어요'); return; }
     S.hallForm.open = true;
     S.hallForm.busy = false;
-    S.hallForm.floorFilter = hallFloorFilterAll(); /* 열 때마다 전체 층 체크로 초기화 */
+    S.hallForm.floorFilter = loadHallFloorPref(); /* v26.1: 마지막으로 체크해 둔 층 필터 복원 (기본 전체 층) */
     syncHallFloorFilterDom();
+    var chkEl = $('hmChoice'); if (chkEl) chkEl.checked = true; /* v26.1: 초이스 바로 올리기 기본 ON */
     renderHallRoomOptions('');
     var dirEl = $('hmRoomDirect'); if (dirEl) dirEl.value = '';
     var hEl = $('hmHost'); if (hEl) hEl.value = '';
@@ -1561,6 +1807,45 @@
       return true;
     }
     return false;
+  }
+  /* v26.1: 현재 입실한 방인지 — 방진행에 진행 중(아웃·오비 아님)이거나 바빌론 정식 입실(방순·인원·구좌명).
+     아웃·오비로 끝난 방, 예약만 잡힌 방(방순 빈칸), 빈 방은 false */
+  function hallRoomOccupied(roomNo) {
+    var raw = String(roomNo == null ? '' : roomNo).trim();
+    if (!raw) return false;
+    var key = isFinite(Number(raw)) ? String(Number(raw)) : raw;
+    var i, a, arr = S.allRooms || [];
+    var anyMatch = false, anyActive = false;
+    for (i = 0; i < arr.length; i++) {
+      a = arr[i];
+      if (!a) continue;
+      if (String(a.room == null ? '' : a.room).trim() !== key) continue;
+      anyMatch = true;
+      if (a.out === true || a.obi === true) continue;
+      anyActive = true;
+    }
+    if (anyActive) return true;
+    arr = S.rooms || [];
+    for (i = 0; i < arr.length; i++) {
+      a = arr[i];
+      if (!a) continue;
+      if (String(a.roomNo == null ? '' : a.roomNo).trim() !== key) continue;
+      anyMatch = true;
+      if (a.out === true || a.obi === true) continue;
+      anyActive = true;
+    }
+    if (anyActive) return true;
+    if (anyMatch) return false; /* 방진행에 아웃·오비로만 남은 방 */
+    var info = hallInfoFor(raw);
+    if (!info) return false;
+    return String(info.bangsoon == null ? '' : info.bangsoon).trim() !== '' && (Number(info.guests) || 0) > 0 && !!String(info.host || '').trim();
+  }
+  /* v26.1: + 순번 등록 드롭다운에 넣을 '현재 입실한 방' 목록만 */
+  function choiceOccupiedRooms() {
+    var rooms = (S.hall && S.hall.rooms) || [];
+    var out = [];
+    for (var i = 0; i < rooms.length; i++) if (hallRoomOccupied(rooms[i].roomNo)) out.push(rooms[i]);
+    return out;
   }
   /* v25.4: 방번호(드롭다운·직접 입력)에 맞춰 기존 구좌명(E열)·인원(D열)을 자동으로 채운다 — 예약 방은 구좌명만, 손님 도착 후 인원만 넣으면 됨 */
   function applyHallRoomFill() {
@@ -1661,18 +1946,30 @@
     var gn = Number(guests);
     if (!guests || !isFinite(gn) || gn < 1 || gn > 99) { showErr('인원을 숫자로 적어 주세요'); return; }
     var gnR = Math.round(gn);
+    /* v26.1: 초이스 바로 올리기 — 기본 ON. 체크돼 있으면 입실 등록과 함께 초이스순번에 자동 등록 */
+    var chkEl = $('hmChoice');
+    var autoChoice = chkEl ? (chkEl.checked !== false) : true;
     S.hallForm.busy = true;
     /* v26: 낙관적 즉시 반영 — 팝업을 바로 닫고 화면·성공 토스트를 먼저 갱신, 실패 시에만 롤백 + 오류 토스트 */
     var snap = null;
     try { snap = JSON.parse(JSON.stringify({ hall: S.hall, rooms: S.rooms, allRooms: S.allRooms })); } catch (eSnap) { snap = null; }
     var seqGuess = nextRoomSeqGuess();
     applyRegisterRoomLocal(roomNo, host, gnR, seqGuess);
+    /* v26.1: 낙관적 잠금 — 폴링 피드가 방금 등록한 방·초이스를 되돌리지 않게 */
+    var regPendId = markPendingRoomOp({ kind: 'register', roomNo: String(Number(roomNo)), seq: seqGuess, host: host, guests: gnR, time: clientNowHHMM() });
+    var autoChoicePendId = 0;
+    if (autoChoice) {
+      applyHallChoiceLocal(roomNo, 'choice'); /* v26.1: 낙관적으로도 바로 초이스 섹션에 표시 */
+      autoChoicePendId = markPendingHallChoice(roomNo, 'choice');
+    }
     closeHallModal();
     afterLocalChange();
     toast(roomNoTitle(roomNo) + ' · ' + gnR + '명 · ' + host + ' · 순번 ' + seqGuess + ' 등록');
     api('registerRoom', { roomNo: Number(roomNo), host: host, guests: gnR }, function (res) {
       S.hallForm.busy = false;
+      clearPendingRoomOp(regPendId);
       if (!res || !res.ok) {
+        clearPendingHallChoice(roomNo, autoChoicePendId);
         if (snap) {
           S.hall = snap.hall; S.hallSig = hallSigOf(S.hall);
           S.rooms = snap.rooms; S.roomsSig = roomSigOf(S.rooms);
@@ -1685,13 +1982,31 @@
       if (res.hall) { S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
       if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
       if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
-      afterLocalChange();
       var realSeq = (res.seq != null && String(res.seq) !== '') ? String(res.seq) : seqGuess;
+      /* v26.1: 내가 방금 입실 등록한 방은 새 방 알림 기준선에 넣어 다음 폴링에서 '새 방 입장' 알림이 울리지 않게 */
+      try { S.roomSeen[String(realSeq) + '|' + String(roomNo)] = true; } catch (eSeen) {}
       if (realSeq !== seqGuess || (res.warnings && res.warnings.length)) {
         var msg = roomNoTitle(res.roomNo != null ? res.roomNo : roomNo) + ' · ' + gnR + '명 · ' + host + ' · 순번 ' + realSeq + ' 등록';
         if (res.warnings && res.warnings.length) msg += ' (' + res.warnings.join(', ') + ')';
         toast(msg);
       }
+      if (!autoChoice) { afterLocalChange(); return; }
+      /* v26.1: 초이스순번(AM27:AM45) 자동 등록 — setRoomChoice mode 'choice' · AO열은 서버에서 절대 건드리지 않음 */
+      var hallAfterReg = null;
+      try { hallAfterReg = JSON.parse(JSON.stringify(S.hall)); } catch (eRegHall) { hallAfterReg = null; }
+      afterLocalChange();
+      api('setRoomChoice', { roomNo: Number(roomNo), mode: 'choice', autoChoice: true }, function (res2) {
+        clearPendingHallChoice(roomNo, autoChoicePendId);
+        if (res2 && res2.ok) {
+          if (res2.hall) { reconcilePendingHallChoice(res2.hall); S.hall = res2.hall; S.hallSig = hallSigOf(S.hall); }
+          afterLocalChange();
+          return;
+        }
+        /* 자동 초이스 실패 — 입실 등록은 그대로 두고 초이스 표시만 되돌린다 */
+        if (hallAfterReg) { S.hall = hallAfterReg; S.hallSig = hallSigOf(S.hall); }
+        afterLocalChange();
+        toast('입실 등록은 됐지만 초이스 자동 등록 실패: ' + ((res2 && res2.error) ? res2.error : '다시 시도해 주세요'));
+      });
     });
   }
   /* v25.2: 방예약 — 바빌론 E열(구좌명) 기록 · v26: 인원을 적었으면 D열(인원)도 같이 저장, 안 적었으면 D열은 빈칸 그대로 */
@@ -1718,6 +2033,8 @@
     var snap = null;
     try { snap = JSON.parse(JSON.stringify({ hall: S.hall })); } catch (eSnap) { snap = null; }
     applyReserveRoomLocal(roomNo, host, hasGuests ? gnR : null);
+    /* v26.1: 낙관적 잠금 — 폴링 피드가 방금 예약한 구좌명·인원을 되돌리지 않게 */
+    var resvPendId = markPendingRoomOp({ kind: 'reserve', roomNo: String(Number(roomNo)), host: host, guests: hasGuests ? gnR : null });
     closeHallModal();
     afterLocalChange();
     var okMsg = roomNoTitle(roomNo) + ' · ' + host + (hasGuests ? ' · ' + gnR + '명' : '') + ' 예약';
@@ -1726,6 +2043,7 @@
     if (hasGuests) args.guests = gnR;
     api('reserveRoom', args, function (res) {
       S.hallForm.busy = false;
+      clearPendingRoomOp(resvPendId);
       if (!res || !res.ok) {
         if (snap) { S.hall = snap.hall; S.hallSig = hallSigOf(S.hall); }
         afterLocalChange();
@@ -1752,7 +2070,7 @@
     var roomNo = roomInputValueOf('cmRoom', 'cmRoomDirect');
     var inf = $('cmInfo');
     if (!inf) return;
-    if (!roomNo) { inf.textContent = '방번호를 선택해 주세요.'; return; }
+    if (!roomNo) { inf.textContent = choiceOccupiedRooms().length ? '방번호를 선택해 주세요.' : '입실한 방이 없어요 — 방번호를 직접 입력해 주세요.'; return; }
     if (!ROOM_DIRECT_RE.test(roomNo)) { inf.textContent = '방번호를 숫자로 입력해 주세요.'; return; }
     if (!hallRoomExists(roomNo)) { inf.textContent = roomNoTitle(roomNo) + ' · 없는 방번호예요'; return; }
     var info = hallInfoFor(roomNo);
@@ -1769,13 +2087,15 @@
     if (!canPerm('choice')) { toast('순번 등록은 라운딩·관리자만 할 수 있어요'); return; }
     S.choiceForm.open = true;
     var sel = $('cmRoom');
-    var rooms = (S.hall && S.hall.rooms) || [];
+    /* v26.1: 현재 입실한 방만 노출 (빈 방 · 예약만 된 방 · 아웃·오비 제외) — 직접 입력칸은 그대로 유지 */
+    var rooms = choiceOccupiedRooms();
     var opts = '<option value="">방번호 선택</option>';
     for (var i = 0; i < rooms.length; i++) {
       var hr = rooms[i];
       var note = choiceStateNote(hallInfoFor(hr.roomNo));
       opts += '<option value="' + esc(hr.roomNo) + '">' + esc(roomNoTitle(hr.roomNo) + note) + '</option>';
     }
+    if (!rooms.length) opts += '<option value="" disabled>입실한 방이 없어요 — 방번호 직접 입력</option>';
     if (sel) sel.innerHTML = opts;
     if (sel) sel.value = '';
     var dirEl = $('cmRoomDirect'); if (dirEl) dirEl.value = '';
@@ -1981,7 +2301,8 @@
     return base + '/chat/ws?room=main&name=' + enc(S.chat.name || '직원') + '&token=' + enc(cfg.chatToken);
   }
   function chatIsOpen() {
-    return S.tab === 'fifth' && S.fifthSub === '채팅' && !(typeof document !== 'undefined' && document.hidden);
+    /* v26.1: 주문상태→채팅 서브탭 또는 하단 💬 채팅 패널이 열려 있을 때 */
+    return (S.tab === 'fifth' && S.fifthSub === '채팅' || !!S.chat.panelOpen) && !(typeof document !== 'undefined' && document.hidden);
   }
   function ensureChatConnected() {
     if (!S.push.cfg || !S.push.cfg.chatToken) return;
@@ -2123,12 +2444,19 @@
       list.innerHTML = chatListHtml();
       var st = $('chatStatus'); if (st) st.textContent = chatStatusText();
       var dot = $('chatDot'); if (dot) dot.className = 'chat-dot' + (S.chat.connected ? ' on' : '');
+      if (S.chat.panelOpen && typeof chatPanelSig === 'function') S.chat.panelSig = chatPanelSig(); /* v26.1: 패널 목록만 갱신됨 표시 */
       scrollChatToBottom();
       return true;
     } catch (e) { return false; }
   }
   function scrollChatToBottom() {
     try {
+      /* v26.1: 하단 채팅 패널이 열려 있으면 패널 목록 안쪽을 맨 아래로 */
+      if (S.chat && S.chat.panelOpen) {
+        var pl = $('chatList');
+        if (pl && typeof pl.scrollHeight === 'number') pl.scrollTop = pl.scrollHeight;
+        return;
+      }
       if (typeof window === 'undefined' || !window.scrollTo) return;
       var h = (typeof document !== 'undefined' && document.body && document.body.scrollHeight) ? document.body.scrollHeight : 0;
       if (h > 0) window.scrollTo(0, h);
@@ -2140,6 +2468,12 @@
     return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
   }
   function openFifthChat() {
+    if (!(S.tab === 'fifth' && S.fifthSub === '채팅')) {
+      /* v26.1: 💬 닫기 토글 시 돌아갈 화면 기억 */
+      S.chat.returnTab = 'fifth';
+      S.chat.returnSub = (S.tab === 'fifth' && S.fifthSub && S.fifthSub !== '채팅') ? S.fifthSub : (S.chat.returnSub && S.chat.returnSub !== '채팅' ? S.chat.returnSub : '매점통합');
+    }
+    S.chat.panelOpen = false; /* v26.1: 주문상태→채팅 서브탭을 열면 하단 패널은 숨김 */
     S.fifthSub = '채팅';
     saveFifthSub();
     markChatRead();
@@ -2147,11 +2481,74 @@
     renderMain();
     scrollChatToBottom();
   }
-  /* v25: 각층룸 💬 플로팅 버튼 → 주문상태→채팅과 같은 하나의 채팅방 */
+  /* v26.1: 💬 하단 컴팩트 채팅 패널 — 화면 아래 약 42%만 차지하고 배경을 막지 않아
+     위쪽 주문상태(준비중·완성됨 등)·다른 탭 화면을 그대로 보며 조작할 수 있다. */
+  function chatPanelHtml() {
+    var h = '';
+    h += '<div class="chat-head chat-panel-head">';
+    h += '<span class="chat-dot' + (S.chat.connected ? ' on' : '') + '" id="chatDot"></span>';
+    h += '<span class="chat-status" id="chatStatus">' + esc(chatStatusText()) + '</span>';
+    h += '<button type="button" class="chat-pushbtn' + (S.push.subscribed ? ' on' : '') + '" data-push-toggle="1">' + esc(pushBtnLabel()) + '</button>';
+    h += '<button type="button" class="chat-panel-close" data-chat-panel-close="1" aria-label="채팅 닫기">✕</button>';
+    h += '</div>';
+    h += '<div class="chat-list chat-panel-list" id="chatList">' + chatListHtml() + '</div>';
+    h += '<div class="chat-inputrow chat-panel-input">';
+    h += '<input id="chatInput" class="chat-input" type="text" placeholder="메시지 입력" autocomplete="off" enterkeyhint="send" value="' + esc(S.chat.input || '') + '">';
+    h += '<button type="button" class="chat-send" data-chat-send="1">보내기</button>';
+    h += '</div>';
+    return h;
+  }
+  function chatPanelSig() {
+    return String(S.chat.msgs.length) + '|' + (S.chat.connected ? '1' : '0') + '|' + (S.push.subscribed ? '1' : '0') + '|' + (S.chat.online || 0);
+  }
+  function chatPanelOpenNow() {
+    return !!S.chat.panelOpen && !(S.tab === 'fifth' && S.fifthSub === '채팅');
+  }
+  function syncChatPanel(forceRender) {
+    var el = $('chatPanel');
+    if (!el) return;
+    if (!chatPanelOpenNow()) {
+      if (el.className !== 'hidden') el.className = 'hidden';
+      if (el.innerHTML) el.innerHTML = '';
+      S.chat.panelSig = '';
+      return;
+    }
+    el.className = '';
+    var sig = chatPanelSig();
+    if (!forceRender && el.innerHTML && S.chat.panelSig === sig) return;
+    S.chat.panelSig = sig;
+    el.innerHTML = chatPanelHtml();
+    scrollChatToBottom();
+  }
+  function closeChatPanel() {
+    S.chat.panelOpen = false;
+    syncChatPanel(true);
+    renderMain();
+  }
+  /* v25: 💬 플로팅 버튼 → 채팅 열기 · v26.1: 이미 열려 있으면 다시 누를 때 닫기(토글) */
   function openChatFromRooms() {
-    S.tab = 'fifth';
-    saveTabPref();
-    openFifthChat();
+    if (chatPanelOpenNow()) { closeChatPanel(); return; } /* 패널 열려 있음 → 숨기기 */
+    if (S.tab === 'fifth' && S.fifthSub === '채팅') {
+      /* 주문상태→채팅 서브탭으로 열려 있으면 이전 화면으로 닫기 */
+      var backTab = S.chat.returnTab || 'rooms';
+      if (TAB_IDS.indexOf(backTab) < 0 || !canSeeTab(backTab)) backTab = 'rooms';
+      var backSub = S.chat.returnSub || '매점통합';
+      if (FIFTH_SUBS.indexOf(backSub) < 0 || backSub === '채팅') backSub = '매점통합';
+      S.tab = backTab;
+      S.fifthSub = backSub;
+      saveTabPref();
+      saveFifthSub();
+      renderMain();
+      return;
+    }
+    /* 패널은 현재 화면 위에 뜬다 — 탭을 바꾸지 않아 위쪽 주문 목록·다른 탭을 그대로 보고 조작 가능 */
+    S.chat.returnTab = (S.tab && TAB_IDS.indexOf(S.tab) >= 0) ? S.tab : 'rooms';
+    S.chat.returnSub = (S.fifthSub && S.fifthSub !== '채팅') ? S.fifthSub : '매점통합';
+    S.chat.panelOpen = true;
+    markChatRead();
+    ensureChatConnected();
+    renderMain();
+    syncChatPanel(true);
   }
   /* ════════════════ v25.6: 💬 플로팅 버튼 꾹 눌러 드래그 이동 · 표시 ON/OFF (기기별 localStorage) ════════════════ */
   var FAB_POS_KEY = 'babylon_chat_fab_pos';
@@ -2219,7 +2616,8 @@
       var p = clampFabPos(S.chatFabPos.left, S.chatFabPos.top);
       style = ' style="left:' + p.left + 'px;top:' + p.top + 'px;right:auto;bottom:auto;"';
     }
-    return '<button type="button" class="chat-fab" data-chat-fab="1" aria-label="채팅"' + style + '>💬<span class="chat-fab-badge' + (S.chat.unread > 0 ? '' : ' hidden') + '" id="chatFabBadge">' + (S.chat.unread > 0 ? S.chat.unread : '') + '</span></button>';
+    var onChat = chatIsOpen(); /* v26.1: 채팅이 열려 있으면 닫기 토글 버튼 (하단 패널 위로) */
+    return '<button type="button" class="chat-fab' + (onChat ? ' on-chat' : '') + '" data-chat-fab="1" aria-label="' + (onChat ? '채팅 닫기' : '채팅') + '"' + style + '>💬<span class="chat-fab-badge' + (S.chat.unread > 0 ? '' : ' hidden') + '" id="chatFabBadge">' + (S.chat.unread > 0 ? S.chat.unread : '') + '</span></button>';
   }
   function fabDomEl() {
     try { if (typeof document !== 'undefined' && document && typeof document.querySelector === 'function') return document.querySelector('.chat-fab'); } catch (e) {}
@@ -3286,6 +3684,26 @@
     }
     return h;
   }
+  /* v26.1: 주문상태 낙관적 변경 보호 — 12초 폴링의 이전 시점(stale) 피드가 방금 누른 상태를 덮어쓰는 플리커 방지.
+     pendingOrderStatus[row] 가 살아 있고(기본 TTL 15초) 피드 값이 아직 목표 상태가 아니면 목표 상태를 유지하고,
+     피드가 목표 상태에 도달하면 즉시 해제한다. TTL 이 지나면 해제하고 서버 상태를 따른다. */
+  var PENDING_STATUS_TTL_MS = 15000;
+  function reconcilePendingOrderStatus(list) {
+    if (!S.pendingOrderStatus || !list || !list.length) return list;
+    var now = Date.now();
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i];
+      if (!o || !o.row) continue;
+      var rk = String(o.row);
+      var pd = S.pendingOrderStatus[rk];
+      if (!pd) continue;
+      if (now - (Number(pd.ts) || 0) > PENDING_STATUS_TTL_MS) { delete S.pendingOrderStatus[rk]; continue; } /* TTL 만료 → 서버 값 수용 */
+      var st = String(o.status || '');
+      if (st === pd.status) { delete S.pendingOrderStatus[rk]; continue; } /* 서버가 목표 상태에 도달 → 해제 */
+      o.status = pd.status; /* 아직 이전 상태(stale) → 낙관적 상태 유지 */
+    }
+    return list;
+  }
   function setOrderStatus(row, status) {
     row = Number(row);
     if (!row) return;
@@ -3293,22 +3711,39 @@
     for (var i = 0; i < S.orders.length; i++) if (S.orders[i].row === row) { o = S.orders[i]; break; }
     if (!o) { toast('주문을 찾지 못했어요'); return; }
     var prev = o.status || '';
+    if (!S.pendingOrderStatus) S.pendingOrderStatus = {};
+    S.statusSeq = (Number(S.statusSeq) || 0) + 1;
+    var myId = S.statusSeq;
+    /* v26.1: 낙관적 상태를 pending 으로 기록 — 이 사이 도착한 이전 폴링 피드가 되돌리지 못하게 */
+    S.pendingOrderStatus[String(row)] = { status: status, ts: Date.now(), id: myId };
     o.status = status;
     S.statusByRow[String(row)] = status;
     afterLocalChange();
     api('setOrderStatus', { row: row, status: status }, function (res) {
+      var pdCur = S.pendingOrderStatus ? S.pendingOrderStatus[String(row)] : null;
+      var stillMine = !!(pdCur && pdCur.id === myId);
       if (!res || !res.ok) {
-        o.status = prev;
-        S.statusByRow[String(row)] = prev;
+        if (stillMine) {
+          delete S.pendingOrderStatus[String(row)];
+          o.status = prev;
+          S.statusByRow[String(row)] = prev;
+        }
         toast((res && res.error) ? res.error : '상태 저장에 실패했어요');
         afterLocalChange();
         return;
       }
+      if (stillMine) delete S.pendingOrderStatus[String(row)];
       if (res.row) upsertOrder(res.row);
       if (res.totals) S.sheetTotals = res.totals;
       S.statusByRow[String(row)] = res.row ? (res.row.status || status) : status;
       /* v23: 재준비(준비중)로 되돌리면 수령대기 리마인드 기록·배너 정리 */
       if (status === '준비중') clearWaitRemindForRow_(row, o);
+      /* 그 사이 더 새로운 낙관적 변경이 들어왔으면 그 상태를 유지 */
+      var pdLate = S.pendingOrderStatus ? S.pendingOrderStatus[String(row)] : null;
+      if (pdLate && !stillMine) {
+        for (var k = 0; k < S.orders.length; k++) if (S.orders[k].row === row) { S.orders[k].status = pdLate.status; break; }
+        S.statusByRow[String(row)] = pdLate.status;
+      }
       afterLocalChange();
     });
   }
@@ -3610,8 +4045,12 @@
     if (res.today) S.today = res.today;
     if (res.sheetTotals) S.sheetTotals = res.sheetTotals;
     var changed = false;
+    /* v26.1: 입실·예약·방상태 낙관적 변경을 구버전 12초 폴링 피드가 되돌리지 않게 pending 을 덮어씌운다 */
+    reconcilePendingRoomOps(res.hall, res.rooms, res.allRooms);
     /* v25: 12초 폴링에 hall(초이스·담초·인원·언니) · 웨이터 메뉴 관리 스위치 자동 반영 */
     if (res.hall) {
+      /* v26.1: 방금 누른 담초·초이스·초닫을 구버전 12초 폴링 피드가 되돌리지 않게 pending 을 덮어씌운다 */
+      reconcilePendingHallChoice(res.hall);
       var hsigF = hallSigOf(res.hall);
       if (hsigF !== S.hallSig) { S.hall = res.hall; S.hallSig = hsigF; changed = true; }
     }
@@ -3656,6 +4095,7 @@
       canonicalizeOrder(f);
       byRow[f.row] = f;
     }
+    reconcilePendingOrderStatus(feed); /* v26.1: 방금 누른 완성/수령완료/준비중을 이전 폴링 피드가 덮어쓰지 않게 */
     for (j = 0; j < S.orders.length; j++) {
       var cur = S.orders[j];
       if (!cur.row) continue;
@@ -4375,6 +4815,15 @@
         curIds[id] = true;
         if (S.roomSeen[id]) continue;
         S.roomSeen[id] = true;
+        /* v26.1: 방금 직접 입실 등록한 방(pending)은 새 방 알림을 울리지 않는다 */
+        if (S.pendingRoomOps && S.pendingRoomOps.length) {
+          var isOwnPending = false;
+          for (var po = 0; po < S.pendingRoomOps.length; po++) {
+            var opR = S.pendingRoomOps[po];
+            if (opR && opR.kind === 'register' && String(opR.roomNo) === String(r.roomNo) && String(opR.seq) === String(r.seq)) { isOwnPending = true; break; }
+          }
+          if (isOwnPending) continue;
+        }
         if (floorSeenHas_(ledgerFloorOf(r.roomNo), id)) continue; // v19: 알림 ON 시점의 기존 방은 울리지 않는다
         fresh.push(r);
       }
@@ -4767,15 +5216,17 @@
     }
     if (!S.loaded) { el.innerHTML = '<div class="empty">불러오는 중…</div>'; return; }
 
-    if (S.tab === 'rooms') el.innerHTML = roomsHtml();
-    else if (S.tab === 'persons') el.innerHTML = personsHtml();
+    if (S.tab === 'rooms') el.innerHTML = roomsHtml(); /* roomsHtml 끝에 💬 플로팅 버튼 포함 */
+    else if (S.tab === 'persons') el.innerHTML = personsHtml() + chatFabHtml();
     else if (S.tab === 'fifth') {
       if (S.fifthSub === '채팅') markChatRead(); /* v24: 채팅 화면을 보고 있으면 읽음 처리 */
-      el.innerHTML = fifthHtml();
+      /* v26.1: 주문상태 화면에도 💬 플로팅 버튼 — 채팅 패널 열기/닫기 토글 */
+      el.innerHTML = fifthHtml() + chatFabHtml();
       if (S.fifthSub === '채팅') scrollChatToBottom();
     }
-    else if (S.tab === 'log') el.innerHTML = logHtml();
-    else el.innerHTML = summaryHtml();
+    else if (S.tab === 'log') el.innerHTML = logHtml() + chatFabHtml();
+    else el.innerHTML = summaryHtml() + chatFabHtml();
+    syncChatPanel(false); /* v26.1: 하단 채팅 패널 표시 상태 동기화 */
   }
 
   function roomSeqNum(seq) {
@@ -4846,18 +5297,25 @@
     S.choiceBatchBusy = true;
     var prevHall = null;
     try { prevHall = JSON.parse(JSON.stringify(S.hall)); } catch (e0) { prevHall = null; }
-    for (var i = 0; i < targets.length; i++) applyHallChoiceLocal(targets[i], mode);
+    /* v26.1: 일괄 이동도 pendingHallChoice 로 잠가 12초 폴링 피드가 되돌리지 않게 */
+    var batchPendId = (Number(S.hallChoiceSeq) || 0) + 1;
+    S.hallChoiceSeq = batchPendId;
+    for (var i = 0; i < targets.length; i++) {
+      applyHallChoiceLocal(targets[i], mode);
+      markPendingHallChoice(targets[i], mode, batchPendId);
+    }
     renderMain();
     var idx = 0, failed = [], lastHall = null;
     function doneAll() {
       S.choiceBatchBusy = false;
+      for (var cp = 0; cp < targets.length; cp++) clearPendingHallChoice(targets[cp], batchPendId);
       if (failed.length) {
         if (prevHall) { S.hall = prevHall; S.hallSig = hallSigOf(S.hall); }
         renderMain();
         toast('일괄 이동 실패 — 원래대로 되돌렸어요');
         return;
       }
-      if (lastHall) { S.hall = lastHall; S.hallSig = hallSigOf(S.hall); }
+      if (lastHall) { reconcilePendingHallChoice(lastHall); S.hall = lastHall; S.hallSig = hallSigOf(S.hall); }
       renderMain();
       toast(toDamcho ? ('인원 충족 ' + targets.length + '방 담초로 이동') : ('인원 부족 ' + targets.length + '방 초이스로 이동'));
     }
@@ -4993,6 +5451,10 @@
       if (g2.items.length > maxShow) html += '<div class="rc-more">+' + (g2.items.length - maxShow) + '건</div>';
       html += '</div>';
       html += '<div class="rc-total">' + won(g2.amount) + '</div>';
+    }
+    /* v26.1: 방 카드 주문하기 버튼 — 방상태 버튼 바로 위, 누르면 이 방 주문 화면(매점주문·가게주문·셋트주문)으로 바로 진입 */
+    if (canPerm('order') && c.roomNo && c.key && String(c.key).indexOf('hall-') !== 0) {
+      html += '<div class="rc-acts rc-order-acts"><button type="button" class="rc-act order" data-room-order="' + enc(c.key) + '">주문하기</button></div>';
     }
     // v12: 진행중 방 → 아웃/오비 버튼 · 이미 아웃/오비인 방 → 재진행 버튼 (방진행 체크박스 조작)
     // v25: 아웃/오비/재진행은 웨이터·관리자만 (canPerm('roomStatus'))
@@ -5320,10 +5782,18 @@
     var snapRooms = null, snapAll = null, snapHall = null;
     try { snapRooms = JSON.parse(JSON.stringify(S.rooms)); snapAll = JSON.parse(JSON.stringify(S.allRooms)); snapHall = JSON.parse(JSON.stringify(S.hall)); } catch (e0) { snapRooms = null; }
     applyRoomStatusLocal(seq, room, status); /* 낙관적 즉시 반영 */
+    /* v26.1: 낙관적 잠금 — 폴링 피드가 방금 누른 아웃/오비/재진행을 되돌리지 않게 */
+    var stPendId = markPendingRoomOp({ kind: 'status', seq: seq || '', room: String(room), status: status });
+    var stChoicePendId = 0;
+    if (status === 'out' || status === 'obi') stChoicePendId = markPendingHallChoice(room, 'remove'); /* 초이스·담초 즉시 제거 보호 */
     renderMain();
+    /* v26.1: 누르자마자 즉시 토스트 (서버 응답을 기다리지 않는다) */
+    toast((seq ? seq + ' · ' : '') + room + (status === 'out' ? ' 아웃 처리' : (status === 'obi' ? ' 오비 처리 완료 (셋트·술추 취소선 표시)' : ' 재진행')));
     api('setRoomStatus', { seq: seq || '', room: room, status: status }, function (res) {
       delete S.sync[busyKey];
+      clearPendingRoomOp(stPendId);
       if (!res || !res.ok) {
+        if (stChoicePendId) clearPendingHallChoice(room, stChoicePendId);
         if (snapRooms) { S.rooms = snapRooms; S.roomsSig = roomSigOf(S.rooms); }
         if (snapAll) { S.allRooms = snapAll; S.allRoomsSig = roomSigOf(S.allRooms); }
         if (snapHall) { S.hall = snapHall; S.hallSig = hallSigOf(S.hall); } /* v26: 초이스·담초 제거 롤백 */
@@ -5331,8 +5801,9 @@
         toast((res && res.error) ? res.error : '방 상태 저장에 실패했어요');
         return;
       }
+      if (stChoicePendId) clearPendingHallChoice(room, stChoicePendId);
       /* v26: 서버가 아웃·오비 때 초이스·담초에서 지운 결과(hall)를 즉시 반영 */
-      if (res.hall) { S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
+      if (res.hall) { reconcilePendingHallChoice(res.hall); S.hall = res.hall; S.hallSig = hallSigOf(S.hall); }
       if (res.rooms) { S.rooms = res.rooms; S.roomsSig = roomSigOf(S.rooms); }
       if (res.allRooms) { S.allRooms = res.allRooms; S.allRoomsSig = roomSigOf(S.allRooms); }
       /* v23.1: 서버가 주문 목록을 돌려주면 즉시 반영 (오비 무효 품목은 프런트에서 취소선·합계 제외로 계산) */
@@ -6158,21 +6629,60 @@
       '<button type="button" class="li-cancel" data-draft-del="1" data-draft-item="' + enc(x.item) + '" aria-label="장바구니에서 빼기">×</button>' +
     '</div>';
   }
-  /* 주문하기 — 장바구니의 모든 품목을 서버(addOrderItem)로 순차 전송. 실패한 품목은 장바구니에 남긴다. */
+  /* v26.1: 주문하기 — 누르자마자 장바구니 비움 + 성공 토스트 + 낙관적 임시 주문 행 즉시 반영,
+     서버 addOrderItem 은 백그라운드 전송. 실패한 품목만 장바구니에 복구하고 오류 토스트. */
   function submitDraftOrder() {
-    if (S.submitting || !S.current) return;
+    if (S.submitting || !S.current) return; /* 전송 중 중복 클릭 잠금 */
     var key = S.current.key;
     var list = draftList(key);
     if (!list.length) return;
     S.submitting = true;
-    renderDetailData();
     var staff = String((S.current && S.current.staff) || '').trim();
     var settle = defaultSettle(key);
-    var failed = [];
+    var kind = computeKind(key);
+    var orderer = String((S.device && S.device.name) || '').trim();
+    var nowHHMM = clientNowHHMM();
     var okQty = 0, okAmt = 0;
+    var i;
+    for (i = 0; i < list.length; i++) { okQty += list[i].qty; okAmt += list[i].amount; }
+    /* ① 장바구니 즉시 비움 (실패 품목 복구용 목록은 list 에 남아 있음) */
+    draftClear(key);
+    /* ② 낙관적 임시 주문 행 — 서버 응답 전에도 주문 화면·주문상태·합계에 바로 반영 */
+    if (!S.pendingOrders) S.pendingOrders = {};
+    var temps = [];
+    for (i = 0; i < list.length; i++) {
+      var it0 = list[i];
+      S.tempSeq = (Number(S.tempSeq) || 0) + 1;
+      var tmp = {
+        row: null, tempId: 'tmp-' + S.tempSeq, optimistic: true,
+        date: S.today, target: key, kind: kind, item: it0.item, qty: it0.qty,
+        price: it0.price, amount: it0.amount, settle: settle, staff: staff, memo: '',
+        status: '준비중', group: it0.group, orderTime: nowHHMM, doneTime: '',
+        orderedByDevice: S.deviceId, orderer: orderer
+      };
+      S.pendingOrders[tmp.tempId] = tmp;
+      S.orders.push(tmp);
+      temps.push(tmp);
+    }
+    /* ③ 성공 토스트·화면 즉시 반영 */
+    toast('주문 완료 · ' + okQty + '개 ' + won(okAmt));
+    afterLocalChange();
+    if (S.picker.open) renderPickerGrid();
 
+    var failed = [];
+    function removeTemp(tid) {
+      S.orders = S.orders.filter(function (o) { return !(o && o.optimistic && o.tempId === tid); });
+      if (S.pendingOrders) delete S.pendingOrders[tid];
+    }
     function finish() {
       S.submitting = false;
+      /* 실패 품목은 장바구니에 복구 */
+      if (failed.length) {
+        for (var f = 0; f < failed.length; f++) {
+          var fd = draftEnsure(key);
+          fd[failed[f].item] = (Number(fd[failed[f].item]) || 0) + failed[f].qty;
+        }
+      }
       saveDraftCart();
       if (S.current && S.current.key === key) renderDetailData();
       if (S.picker.open) renderPickerGrid();
@@ -6181,30 +6691,22 @@
         var names = [];
         for (var fi = 0; fi < failed.length; fi++) names.push(failed[fi].item + ' (' + failed[fi].error + ')');
         toast('주문 실패 ' + failed.length + '건: ' + names.join(', ') + ' · 장바구니에 남겨 뒀어요');
-      } else if (okQty > 0) {
-        toast('주문 완료 · ' + okQty + '개 ' + won(okAmt));
+      } else {
         reloadAll();
       }
     }
-
     function step(idx) {
       if (idx >= list.length) { finish(); return; }
       var it = list[idx];
+      var tmpIt = temps[idx];
       var arg = { target: key, item: it.item, qty: it.qty, staff: staff, settle: settle };
       api('addOrderItem', arg, function (res) {
         if (res && res.ok) {
-          var d = draftOf(key);
-          if (d) {
-            var cur = Number(d[it.item]) || 0;
-            var left = cur - it.qty;
-            if (left > 0) d[it.item] = left;
-            else delete d[it.item];
-            if (!Object.keys(d).length) delete S.draftCart[draftKeyOf(key)];
-          }
+          removeTemp(tmpIt.tempId);
           applyServer(res);
-          okQty += it.qty; okAmt += it.amount;
         } else {
-          failed.push({ item: it.item, error: (res && res.error) ? res.error : '저장에 실패했어요' });
+          removeTemp(tmpIt.tempId);
+          failed.push({ item: it.item, qty: it.qty, error: (res && res.error) ? res.error : '저장에 실패했어요' });
         }
         step(idx + 1);
       });
@@ -6342,18 +6844,21 @@
   function itemRowHtml(o) {
     var cat = catOf(o.item);
     var vdIt = isObiVoidOrder(o);
-    return '<div class="li' + (vdIt ? ' void' : '') + '">' +
+    var optIt = !!o.optimistic; /* v26.1: 낙관적 임시 주문 행 — 전송 중 표시, 수량·취소 버튼은 서버 행부터 */
+    var rowHtml = '<div class="li' + (vdIt ? ' void' : '') + (optIt ? ' optimistic' : '') + '">' +
       '<div class="li-info">' +
-        '<div class="li-name"><span class="catdot ' + catClass(cat) + '">' + esc(cat.charAt(0)) + '</span>' + esc(o.item) + (vdIt ? '<span class="obi-chip">오비</span>' : '') + '</div>' +
+        '<div class="li-name"><span class="catdot ' + catClass(cat) + '">' + esc(cat.charAt(0)) + '</span>' + esc(o.item) + (vdIt ? '<span class="obi-chip">오비</span>' : '') + (optIt ? '<span class="opt-chip">전송 중</span>' : '') + '</div>' +
         '<div class="li-price">' + (vdIt ? '0원' : won(o.amount)) + '</div>' +
-      '</div>' +
-      '<div class="li-step">' +
+      '</div>';
+    if (!optIt) {
+      rowHtml += '<div class="li-step">' +
         '<button type="button" class="step" data-step="-1" data-item="' + enc(o.item) + '" data-row="' + (o.row || '') + '">−</button>' +
         '<span class="li-qty">' + o.qty + '</span>' +
         '<button type="button" class="step" data-step="1" data-item="' + enc(o.item) + '" data-row="' + (o.row || '') + '">+</button>' +
       '</div>' +
-      '<button type="button" class="li-cancel" data-item-cancel="1" data-cancel-item="' + enc(o.item) + '" data-cancel-row="' + (o.row || '') + '" data-cancel-target="' + enc(o.target) + '" aria-label="주문 취소">×</button>' +
-    '</div>';
+      '<button type="button" class="li-cancel" data-item-cancel="1" data-cancel-item="' + enc(o.item) + '" data-cancel-row="' + (o.row || '') + '" data-cancel-target="' + enc(o.target) + '" aria-label="주문 취소">×</button>';
+    }
+    return rowHtml + '</div>';
   }
 
   function renderDetailData() {
@@ -7510,10 +8015,23 @@
     if (res.menuSig) S.menuSig = String(res.menuSig); /* v23.2: 다음 12초 폴링부터 메뉴 지문 비교 */
     S.orders = res.orders || [];
     for (var oi = 0; oi < S.orders.length; oi++) canonicalizeOrder(S.orders[oi]);
+    reconcilePendingOrderStatus(S.orders); /* v26.1: 새로고침에도 낙관적 주문상태 유지 */
+    /* v26.1: 아직 서버 응답을 기다리는 낙관적 임시 주문 행은 새로고침 · 폴링에도 유지 */
+    if (S.pendingOrders) {
+      Object.keys(S.pendingOrders).forEach(function (tid) {
+        var po = S.pendingOrders[tid];
+        if (!po || !po.optimistic) return;
+        for (var pk = 0; pk < S.orders.length; pk++) if (S.orders[pk] && S.orders[pk].optimistic && S.orders[pk].tempId === tid) return;
+        S.orders.push(po);
+      });
+    }
     S.cancels = res.cancels || [];
     S.sheetTotals = res.sheetTotals || null;
-    S.hall = res.hall || { rooms: [], choice: [], damcho: [] };
+    S.hall = reconcilePendingHallChoice(res.hall || { rooms: [], choice: [], damcho: [] }); /* v26.1: 새로고침에도 낙관적 담초·초이스 유지 */
+    reconcilePendingRoomOps(S.hall, S.rooms, S.allRooms); /* v26.1: 새로고침에도 낙관적 입실·예약·방상태 유지 */
     S.hallSig = hallSigOf(S.hall);
+    S.roomsSig = roomSigOf(S.rooms);
+    S.allRoomsSig = roomSigOf(S.allRooms);
     if (res.waiterMenuManage != null) S.waiterMenuManage = res.waiterMenuManage !== false;
     /* v25.7: ON→OFF 전환은 이번 부트스트랩 피드를 조용히 처리한 뒤 적용 (꺼진 직후 옛 테스트 건 미발송) */
     var bootMutePendingOff = false;
@@ -7689,6 +8207,10 @@
     }
 
     /* v25.6: 채팅 탭 상단 💬 플로팅 버튼 표시 ON/OFF 토글 */
+    /* v26.1: 하단 채팅 패널 ✕ 닫기 */
+    el = t.closest('[data-chat-panel-close]');
+    if (el) { closeChatPanel(); return; }
+
     el = t.closest('[data-chat-fab-visible]');
     if (el) { toggleChatFabVisible(); return; }
 
@@ -7826,6 +8348,10 @@
 
     el = t.closest('[data-sum-toggle]');
     if (el) { toggleSumAccordion(dec(el.getAttribute('data-sum-toggle') || '')); return; }
+
+    /* v26.1: 방 카드 주문하기 버튼 → 그 방 주문 화면으로 바로 */
+    el = t.closest('[data-room-order]');
+    if (el) { openDetail(dec(el.getAttribute('data-room-order')), 'room'); return; }
 
     el = t.closest('[data-room]');
     if (el) { openDetail(dec(el.getAttribute('data-room')), 'room'); return; }
@@ -8158,7 +8684,16 @@
       hallFloorNoteText: hallFloorNoteText, renderHallRoomOptions: renderHallRoomOptions, onHallFloorToggle: onHallFloorToggle,
       hallReserveFilterOn: hallReserveFilterOn, hallRoomReserved: hallRoomReserved, syncHallFloorFilterDom: syncHallFloorFilterDom,
       nextRoomSeqGuess: nextRoomSeqGuess, applyRegisterRoomLocal: applyRegisterRoomLocal, applyReserveRoomLocal: applyReserveRoomLocal,
-      removeRoomFromHallLocal: removeRoomFromHallLocal
+      removeRoomFromHallLocal: removeRoomFromHallLocal,
+      /* v26.1 */
+      loadHallFloorPref: loadHallFloorPref, saveHallFloorPref: saveHallFloorPref, HALL_FLOOR_PREF_KEY: HALL_FLOOR_PREF_KEY,
+      hallRoomOccupied: hallRoomOccupied, choiceOccupiedRooms: choiceOccupiedRooms,
+      reconcilePendingOrderStatus: reconcilePendingOrderStatus, PENDING_STATUS_TTL_MS: PENDING_STATUS_TTL_MS,
+      markPendingHallChoice: markPendingHallChoice, clearPendingHallChoice: clearPendingHallChoice,
+      reconcilePendingHallChoice: reconcilePendingHallChoice, PENDING_HALL_TTL_MS: PENDING_HALL_TTL_MS,
+      markPendingRoomOp: markPendingRoomOp, clearPendingRoomOp: clearPendingRoomOp,
+      reconcilePendingRoomOps: reconcilePendingRoomOps, PENDING_ROOM_TTL_MS: PENDING_ROOM_TTL_MS,
+      chatPanelOpenNow: chatPanelOpenNow, syncChatPanel: syncChatPanel, closeChatPanel: closeChatPanel, chatPanelHtml: chatPanelHtml
     };
   }
 
