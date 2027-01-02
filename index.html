@@ -1492,6 +1492,9 @@
         }
       }
     }
+    /* v26.4: 서버 피드에 pending 을 덮어쓴 뒤에도 중간 빈칸 없이 위로 정렬 */
+    hall.choice = compactHallChoiceLocal_(ch, true);
+    hall.damcho = compactHallChoiceLocal_(dm, false);
     return hall;
   }
   /* v26.1: 입실 등록·방예약·방상태 낙관적 잠금 — 12초 폴링의 구버전 rooms/allRooms/hall 피드가 방금 누른 결과를 되돌리지 않게 (TTL 15초) */
@@ -1593,7 +1596,25 @@
     }
     S.pendingRoomOps = keep;
   }
-  /* v25: 초이스/담초 로컬 낙관적 갱신 — 서버 응답 전에 배지·버튼 즉시 반영 (v26.1: 넣은 칸 index 반환) */
+  /* v26.4: 서버 compactHallCol_ 과 같은 규칙으로 초이스·담초 로컬 배열을 위로 압축 — 중간 빈칸(null) 제거, 순서 유지, rank·row 재번호 */
+  function compactHallChoiceLocal_(arr, isChoice) {
+    if (!arr || !arr.length) return arr || [];
+    var kept = [], i;
+    for (i = 0; i < arr.length; i++) if (arr[i] && arr[i].roomNo != null && String(arr[i].roomNo).trim() !== '') kept.push(arr[i]);
+    var out = [];
+    for (i = 0; i < arr.length; i++) {
+      if (i < kept.length) {
+        var e = kept[i];
+        if (isChoice) { e.rank = i + 1; e.row = 27 + i; }
+        else { e.row = 27 + i; }
+        out.push(e);
+      } else {
+        out.push(isChoice ? { rank: i + 1, row: 27 + i, roomNo: null } : { row: 27 + i, roomNo: null });
+      }
+    }
+    return out;
+  }
+  /* v25: 초이스/담초 로컬 낙관적 갱신 — 서버 응답 전에 배지·버튼 즉시 반영 (v26.1: 넣은 칸 index 반환 · v26.4: 위로 압축) */
   function applyHallChoiceLocal(roomNo, mode) {
     var raw = String(roomNo == null ? '' : roomNo).trim();
     var n = Number(raw);
@@ -1615,6 +1636,12 @@
       var idxD = (lastD < 0) ? 0 : ((lastD + 1 < h.damcho.length) ? lastD + 1 : firstD);
       if (idxD >= 0 && idxD < h.damcho.length) { h.damcho[idxD].roomNo = key; placed = idxD; }
     }
+    /* v26.4: 낙관적 즉시 반영에서도 중간 빈칸 없이 위로 정렬 — 방금 넣은 칸 index 재계산 */
+    h.choice = compactHallChoiceLocal_(h.choice, true);
+    h.damcho = compactHallChoiceLocal_(h.damcho, false);
+    placed = -1;
+    var arrPlaced = (mode === 'choice') ? h.choice : (mode === 'damcho' ? h.damcho : null);
+    for (i = 0; arrPlaced && i < arrPlaced.length; i++) if (arrPlaced[i] && arrPlaced[i].roomNo && String(arrPlaced[i].roomNo) === key) { placed = i; break; }
     S.hallSig = hallSigOf(h);
     return { mode: mode, idx: placed };
   }
@@ -5811,7 +5838,12 @@
     var i, any = false;
     for (i = 0; i < ch.length; i++) if (ch[i] && ch[i].roomNo && String(ch[i].roomNo) === key) { ch[i].roomNo = null; any = true; }
     for (i = 0; i < dm.length; i++) if (dm[i] && dm[i].roomNo && String(dm[i].roomNo) === key) { dm[i].roomNo = null; any = true; }
-    if (any) S.hallSig = hallSigOf(S.hall);
+    if (any) {
+      /* v26.4: 아웃·오비 즉시 제거에서도 중간 빈칸 없이 위로 정렬 */
+      h.choice = compactHallChoiceLocal_(ch, true);
+      h.damcho = compactHallChoiceLocal_(dm, false);
+      S.hallSig = hallSigOf(S.hall);
+    }
     return any;
   }
   /* v25: 방 상태 로컬 낙관적 갱신 — 아웃/오비/재진행 즉시 반영 (배지·색·오비 취소선·합계) */
