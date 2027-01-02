@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="바빌론 매점">
-<title>바빌론 매점</title>
+<meta name="apple-mobile-web-app-title" content="바빌론">
+<title>바빌론</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: #ffffff; color: #111827;
@@ -29,7 +29,6 @@
   .brand-mark { width: 30px; height: 30px; border-radius: 10px; background: linear-gradient(135deg, #6d5efc, #2e7bf6);
     display: flex; align-items: center; justify-content: center; font-size: 16px; }
   .brand-name { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
-  .brand-sub { font-size: 11px; color: #9aa1ab; font-weight: 600; margin-left: 2px; }
   .icon-btn { border: 0; background: transparent; font-size: 20px; width: 42px; height: 42px; border-radius: 12px; color: #374151; line-height: 1; }
   .icon-btn:active { background: #f1f3f5; }
   #btnRefresh.busy { animation: spin 0.8s linear infinite; }
@@ -142,7 +141,16 @@
   .log-list { display: flex; flex-direction: column; gap: 8px; }
   .log-row { display: flex; align-items: center; gap: 8px; border: 1.5px solid #e9ebef; border-radius: 13px; padding: 9px 10px; background: #ffffff; }
   .log-main { flex: 1; min-width: 0; }
-  .log-l1 { display: flex; justify-content: space-between; gap: 8px; }
+  .log-l1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .log-l1-main { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .log-l1-main .log-item { min-width: 0; }
+  /* v26.8: 주문로그 상태 배지 — 준비중 / 수령대기중(완성) / 취소요청중(취소요청) / 수령완료 */
+  .log-status { display: inline-block; flex: none; font-size: 11px; font-weight: 900; border-radius: 7px; padding: 2px 7px; white-space: nowrap; letter-spacing: -0.01em; border: 1px solid transparent; }
+  .log-status.st-prep { color: #b45309; background: #fef3c7; border-color: #fcd34d; }
+  .log-status.st-done { color: #1d4ed8; background: #dbeafe; border-color: #93c5fd; }
+  .log-status.st-cancelreq { color: #b42318; background: #fee4e2; border-color: #fca5a5; }
+  .log-status.st-served { color: #0f8a4b; background: #e3f7ec; border-color: #9adbb8; }
+  .log-status.st-etc { color: #6b7280; background: #f3f4f6; border-color: #d1d5db; }
   .log-target { font-weight: 800; font-size: 13.5px; color: #1b5fd9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .log-target.person { color: #7c3aed; }
   .log-amt { font-weight: 800; font-size: 13.5px; flex: none; }
@@ -875,8 +883,7 @@
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark">🧾</span>
-      <span class="brand-name">바빌론 매점</span>
-      <span class="brand-sub">술추 · 개인주문</span>
+      <span class="brand-name">바빌론</span>
       <span id="syncHint" class="sync-hint hidden">동기화 중…</span>
     </div>
     <div class="top-actions">
@@ -1089,7 +1096,7 @@
     <div class="gate-brand">
       <span class="gate-mark">🧾</span>
       <div>
-        <div class="gate-name">바빌론 매점</div>
+        <div class="gate-name">바빌론</div>
         <div class="gate-sub">주문상태 · 술추 · 개인주문</div>
       </div>
     </div>
@@ -1279,6 +1286,7 @@
     pendingDevices: 0,
     devices: [],
     adminBusy: false,
+    adminOpen: false, /* v26.8: 승인관리 모달 열림 상태(뒤로가기 닫기 판정) */
     hideClosed: true,
     choiceOnly: false,
     /* v26.7: 초이스만 보기 하위 설정 — 정렬(floor 기본 ↔ rank 순번대로) · 담초만 보기 ON/OFF */
@@ -1355,12 +1363,14 @@
   /* v26.6: 폴링 8초(12000→8000ms, 무료 Apps Script 한도 안전선) · 푸시 수신 즉시 갱신 디바운스 500ms */
   var POLL_INTERVAL_MS = 8000;
   var PUSH_SYNC_DEBOUNCE_MS = 500;
+  /* v26.8: 역할별 보이는 탭 엄격 정리 — 라운딩·인포=각층룸 / 웨이터·매점직원=각층룸·개인주문·주문상태 /
+     매점사장=각층룸·개인주문·주문상태·주문로그 / 경리실=정산 / 관리자=전체 */
   var TAB_ROLES = {
-    rooms: ['admin', 'accounting', 'info', 'rounding', 'waiter', 'store_owner', 'store_staff'],
+    rooms: ['admin', 'info', 'rounding', 'waiter', 'store_owner', 'store_staff'],
     persons: ['admin', 'waiter', 'store_owner', 'store_staff'],
-    fifth: ['admin', 'accounting', 'info', 'rounding', 'waiter', 'store_owner', 'store_staff'],
-    log: ['admin', 'accounting', 'info', 'waiter', 'store_owner'],
-    summary: ['admin', 'accounting', 'info', 'store_owner']
+    fifth: ['admin', 'waiter', 'store_owner', 'store_staff'],
+    log: ['admin', 'store_owner'],
+    summary: ['admin', 'accounting']
   };
   /* 기존 'user'·빈칸은 기본값 'waiter'(웨이터) 로 하위 호환 */
   function normRoleKey(r) {
@@ -1408,6 +1418,32 @@
     return r === 'store_staff' || r === 'store_owner' || r === 'admin';
   }
   function canSeeTab(tab) { var list = TAB_ROLES[tab]; return !list || list.indexOf(roleKey()) >= 0; }
+  /* v26.8: 역할별 메인 탭 — 인포·라운딩·웨이터=각층룸 / 매점직원=주문상태 / 매점사장=주문로그 / 경리실=정산 / 관리자=각층룸.
+     허용되지 않은 탭·뒤로가기·첫 진입은 모두 이 메인 탭으로 온다. */
+  var ROLE_HOME_TAB = {
+    admin: 'rooms', info: 'rooms', rounding: 'rooms', waiter: 'rooms',
+    store_staff: 'fifth', store_owner: 'log', accounting: 'summary'
+  };
+  function roleHomeTab(role) {
+    var r = normRoleKey(role || roleKey());
+    var home = ROLE_HOME_TAB[r];
+    if (home) {
+      var hl = TAB_ROLES[home];
+      if (!hl || hl.indexOf(r) >= 0) return home;
+    }
+    for (var i = 0; i < TAB_IDS.length; i++) {
+      var list = TAB_ROLES[TAB_IDS[i]];
+      if (!list || list.indexOf(r) >= 0) return TAB_IDS[i];
+    }
+    return 'rooms';
+  }
+  function firstAllowedTab(role) { return roleHomeTab(role); }
+  function ensureAllowedTab() {
+    if (TAB_IDS.indexOf(S.tab) >= 0 && canSeeTab(S.tab)) return false;
+    S.tab = roleHomeTab();
+    saveTabPref();
+    return true;
+  }
 
   /* ════════════════ v25: 각층룸 hall(입실 등록 · 초이스/담초) ════════════════ */
   function hallSigOf(h) {
@@ -1920,6 +1956,7 @@
   function openHallModal() {
     if (!canPerm('registerRoom')) { toast('입실 등록은 인포·관리자만 할 수 있어요'); return; }
     S.hallForm.open = true;
+    pushHistoryMark_('hall'); /* v26.8: 뒤로가기로 닫기 */
     S.hallForm.busy = false;
     S.hallForm.floorFilter = loadHallFloorPref(); /* v26.1: 마지막으로 체크해 둔 층 필터 복원 (기본 전체 층) */
     syncHallFloorFilterDom();
@@ -2237,6 +2274,7 @@
   function openChoiceModal() {
     if (!canPerm('choice')) { toast('순번 등록은 라운딩·관리자만 할 수 있어요'); return; }
     S.choiceForm.open = true;
+    pushHistoryMark_('choice'); /* v26.8: 뒤로가기로 닫기 */
     var sel = $('cmRoom');
     /* v26.1: 현재 입실한 방만 노출 (빈 방 · 예약만 된 방 · 아웃·오비 제외) — 직접 입력칸은 그대로 유지 */
     var rooms = choiceOccupiedRooms();
@@ -2392,6 +2430,9 @@
   function loadTabPref() {
     var t = readStore('babylon_last_tab');
     if (t && TAB_IDS.indexOf(t) >= 0) S.tab = t;
+    else S.tab = ''; /* v26.8: 저장된 탭 없음 → 승인 직후 roleHomeTab() 으로 진입 */
+    /* v26.8: 마지막 탭 복원 시 그 역할에 허용되지 않으면 roleHomeTab() 으로 */
+    if (S.device && S.device.approved && (TAB_IDS.indexOf(S.tab) < 0 || !canSeeTab(S.tab))) { S.tab = roleHomeTab(); saveTabPref(); }
     var fs = readStore('babylon_last_fifth_sub');
     if (fs === '채팅') {
       /* v26.3: 예전 '채팅' 서브탭 저장값 → 주문상태 목록은 그대로 두고 하단 채팅 패널로 (주문·채팅 동시 표시) */
@@ -2669,6 +2710,7 @@
     S.chat.returnSub = (S.tab === 'fifth' && S.fifthSub && FIFTH_SUBS.indexOf(S.fifthSub) >= 0) ? S.fifthSub : '매점통합';
     S.chat.panelOpen = true;
     S.chat.infoClosed = false;
+    pushHistoryMark_('chat'); /* v26.8: 뒤로가기로 닫기 */
     markChatRead();
     ensureChatConnected();
     renderMain();
@@ -2878,6 +2920,7 @@
     S.chat.returnSub = (S.fifthSub && FIFTH_SUBS.indexOf(S.fifthSub) >= 0) ? S.fifthSub : '매점통합';
     S.chat.panelOpen = true;
     S.chat.infoClosed = false;
+    pushHistoryMark_('chat'); /* v26.8: 뒤로가기로 닫기 */
     markChatRead();
     ensureChatConnected();
     renderMain();
@@ -3714,7 +3757,7 @@
     if (role === 'admin' || role === '') S.testPreviewRole = '';
     else if (ROLE_KEYS.indexOf(role) >= 0) S.testPreviewRole = role;
     else return;
-    if (!canSeeTab(S.tab)) { S.tab = 'rooms'; saveTabPref(); }
+    if (TAB_IDS.indexOf(S.tab) < 0 || !canSeeTab(S.tab)) { S.tab = roleHomeTab(); saveTabPref(); } /* v26.8: 역할 메인 탭으로 */
     renderMain(); /* 권한 모드 바 + 탭·버튼 권한 즉시 갱신 */
     toast('권한 모드: ' + roleLabelOf(effRole()) + ' (테스트용 · 실제 권한은 그대로)');
   }
@@ -4691,6 +4734,8 @@
   /* ════════════════ v7: 승인관리 (관리자 전용) ════════════════ */
   function openAdminModal() {
     if (!S.device.approved || S.device.role !== 'admin') return;
+    S.adminOpen = true; /* v26.8 */
+    pushHistoryMark_('admin'); /* v26.8: 뒤로가기로 닫기 */
     $('adminModal').classList.remove('hidden');
     $('adNewPin').value = '';
     $('adTitle').textContent = '승인관리 (대기 ' + (S.pendingDevices || 0) + ')';
@@ -4723,6 +4768,7 @@
   }
   function closeAdminModal() {
     S.adminBusy = false;
+    S.adminOpen = false; /* v26.8 */
     $('adminModal').classList.add('hidden');
   }
   function updatePendingFromDevices() {
@@ -5362,8 +5408,25 @@
   function isTodayRow(o) { return !o.date || o.date === S.today; }
   function workingOrders() { return S.orders.filter(isTodayRow); }
   function ordersOf(target) { return workingOrders().filter(function (o) { return o.target === target; }); }
+  /* v26.8: 주문로그 최신순 — 날짜(yyyy-MM-dd) 내림차순 → 주문시각 HH:mm 내림차순 → 행 번호 내림차순.
+     같은 줄에 같은 품목을 다시 주문하면 행 번호는 그대로이고 주문시각만 새로 찍히므로
+     행 번호만으로 정렬하면 최신 주문이 아래로 내려가는 버그가 있었다. 낙관적 임시 주문은 항상 최상단. */
+  function orderNewestFirst_(a, b) {
+    var ao = !!(a && a.optimistic), bo = !!(b && b.optimistic);
+    if (ao !== bo) return ao ? -1 : 1;
+    if (ao && bo) {
+      var at = Number(String((a && a.tempId) || '').replace('tmp-', '')) || 0;
+      var bt = Number(String((b && b.tempId) || '').replace('tmp-', '')) || 0;
+      if (at !== bt) return bt - at;
+    }
+    var ad = String((a && a.date) || S.today || ''), bd = String((b && b.date) || S.today || '');
+    if (ad !== bd) return ad < bd ? 1 : -1;
+    var am = hhmmMinutes_(a && a.orderTime), bm = hhmmMinutes_(b && b.orderTime);
+    if (am !== bm) return bm - am;
+    return (Number(b && b.row) || 0) - (Number(a && a.row) || 0);
+  }
   function sortOrdersNewestFirst(list) {
-    list.sort(function (a, b) { return (Number(b.row) || 0) - (Number(a.row) || 0); });
+    list.sort(orderNewestFirst_);
     return list;
   }
   function recentOrderList(limit) {
@@ -5668,15 +5731,51 @@
     return g;
   }
 
+  /* v26.8: 폰/브라우저 뒤로가기 — 열려 있는 모달·채팅 패널·방 상세 주문 화면을 먼저 닫고,
+     다 닫힌 상태면 현재 탭이 역할 메인 탭(roleHomeTab)이 아닐 때 메인 탭으로 이동한다.
+     이미 메인 탭이고 열린 것도 없으면 아무 일도 하지 않는다. */
+  function anyOverlayOpen_() {
+    try {
+      if (S.pin.open) { closePinModal(); return true; }
+      if (S.rename.open) { closeNameModal(); return true; }
+      if (S.move.open) { closeMoveModal(); return true; }
+      if (S.manage.open) { closeManage(); return true; }
+      if (S.menuForm.open) { closeMenuForm(); return true; }
+      if (S.picker.open) { closePicker(); return true; }
+      if (S.hallForm.open) { closeHallModal(); return true; }
+      if (S.choiceForm.open) { closeChoiceModal(); return true; }
+      if (S.roomState.open) { closeRoomStatusModal(); return true; }
+      if (S.adminOpen) { closeAdminModal(); return true; }
+      if (chatPanelOpenNow()) { closeChatPanel(); return true; }
+      if (S.current) { closeDetail(); return true; }
+    } catch (e) {}
+    return false;
+  }
+  function pushHistoryMark_(kind) {
+    try { if (typeof history !== 'undefined' && history && typeof history.pushState === 'function') history.pushState({ maejeom: kind || 'nav' }, ''); } catch (e) {}
+  }
+  function onBackPop_() {
+    if (anyOverlayOpen_()) return 'closed';
+    var home = roleHomeTab();
+    if (S.tab !== home) {
+      S.tab = home;
+      S.query = '';
+      try { var si = $('searchInput'); if (si) si.value = ''; } catch (e1) {}
+      saveTabPref();
+      renderMain();
+      return 'home';
+    }
+    return 'stay';
+  }
+
   /* ════════════════ 메인 화면 렌더 ════════════════ */
   function renderMain() {
     S.renderTick = (S.renderTick || 0) + 1; /* v24: 렌더 횟수 계측(캐시와 동일한 데이터면 불필요한 재렌더 방지) */
-    /* v25: 역할 권한 — 볼 수 없는 탭은 숨기고, 현재 탭이 권한 밖이면 각층룸으로 */
-    if (S.device.approved && S.loaded && !canSeeTab(S.tab)) { S.tab = 'rooms'; saveTabPref(); }
+    /* v25/v26.8: 역할 권한 — 볼 수 없는 탭은 숨기고, 현재 탭이 없거나 권한 밖이면 그 역할의 메인 탭(roleHomeTab)으로 */
+    if (S.device.approved && S.loaded && (TAB_IDS.indexOf(S.tab) < 0 || !canSeeTab(S.tab))) { S.tab = roleHomeTab(); saveTabPref(); }
     /* v26.3: 예전 '채팅' 서브탭 상태가 남아 있으면 주문상태 목록으로 돌아가며 하단 chatPanel 로 표시 */
     if (S.tab === 'fifth') normalizeLegacyChatSub();
-    /* v26.3: 인포는 주문상태 탭 = 채팅 — 들어오면 하단 채팅 패널을 열어 둔다 (✕ 로 닫으면 그대로 · 탭을 다시 누르면 열림) */
-    if (S.device.approved && S.loaded && S.tab === 'fifth' && roleKey() === 'info' && !S.chat.panelOpen && !S.chat.infoClosed) { S.chat.panelOpen = true; markChatRead(); ensureChatConnected(); }
+    /* v26.8: 인포는 각층룸만 — 주문상태로 자동 이동/채팅 패널 자동 열기 예외 제거 (채팅은 플로팅 💬) */
     var tabs = document.querySelectorAll('#tabBar .tab');
     for (var i = 0; i < tabs.length; i++) {
       var tk = tabs[i].getAttribute('data-tab');
@@ -5695,7 +5794,7 @@
 
     var el = $('mainView');
     if (!API_OK) {
-      el.innerHTML = '<div class="errorbox">이 화면은 인터넷 주소(웹앱 또는 GitHub Pages)로 열어야 동작해요.<br>스마트폰에서 <b>바빌론 매점</b> 주소를 열어 주세요.</div>';
+      el.innerHTML = '<div class="errorbox">이 화면은 인터넷 주소(웹앱 또는 GitHub Pages)로 열어야 동작해요.<br>스마트폰에서 <b>바빌론</b> 주소를 열어 주세요.</div>';
       return;
     }
     if (!S.device.approved) { el.innerHTML = ''; return; }
@@ -5862,6 +5961,7 @@
   function openRoomStatusModal(seq, roomNo) {
     if (!canPerm('roomStatus')) { toast('아웃·오비·재진행은 웨이터·관리자만 할 수 있어요'); return; }
     S.roomState.open = true;
+    pushHistoryMark_('roomstate'); /* v26.8: 뒤로가기로 닫기 */
     S.roomState.seq = String(seq == null ? '' : seq).trim();
     S.roomState.roomNo = String(roomNo == null ? '' : roomNo).trim();
     renderRoomStatusModal();
@@ -6477,6 +6577,16 @@
     html += '</div>';
     return html;
   }
+  /* v26.8: 주문로그 현재 주문 상태 배지 — 준비중 / 완성=수령대기중 / 취소요청=취소요청중 / 수령완료 */
+  function logStatusBadgeHtml(o) {
+    var st = String((o && o.status) || '').trim();
+    if (!st) return '';
+    if (st === '준비중') return '<span class="log-status st-prep">준비중</span>';
+    if (st === '완성') return '<span class="log-status st-done">수령대기중</span>';
+    if (st === CANCEL_REQ_STATUS) return '<span class="log-status st-cancelreq">취소요청중</span>';
+    if (st === '수령완료') return '<span class="log-status st-served">수령완료</span>';
+    return '<span class="log-status st-etc">' + esc(st) + '</span>';
+  }
   function logHtml() {
     var q = S.query.trim().toLowerCase();
     var base = S.orders.slice();
@@ -6552,7 +6662,7 @@
       html += '<div class="log-row' + (vdLg2 ? ' void' : '') + '">';
       html += '<div class="log-main">';
       // v12: 1줄 메뉴(제일 크게) → 2줄 방·구좌·담당(또는 주문·담당) → 3줄 261231목 12:16 태구
-      html += '<div class="log-l1"><span class="log-item">' + esc(o.item) + (o.qty > 1 ? ' ×' + o.qty : '') + (vdLg2 ? '<span class="obi-chip">오비</span>' : '') + '</span><span class="log-amt">' + (vdLg2 ? '0원' : won(o.amount)) + '</span></div>';
+      html += '<div class="log-l1"><span class="log-l1-main">' + logStatusBadgeHtml(o) + '<span class="log-item">' + esc(o.item) + (o.qty > 1 ? ' ×' + o.qty : '') + (vdLg2 ? '<span class="obi-chip">오비</span>' : '') + '</span></span><span class="log-amt">' + (vdLg2 ? '0원' : won(o.amount)) + '</span></div>';
       html += '<div class="log-l2 log-who' + (isRoom ? '' : ' person') + '">' + (isRoom ? roomWhoHtml(o) : esc(orderWhoLine(o))) + '</div>';
       html += '<div class="log-l3 log-stamp">' + esc(fifthStampLine(o, true)) + '</div>';
       html += '</div>';
@@ -9131,7 +9241,7 @@
 
     el = t.closest('[data-recent-all]');
     if (el) {
-      S.tab = 'log';
+      S.tab = canSeeTab('log') ? 'log' : roleHomeTab(); /* v26.8: 주문로그 권한 없으면 역할 메인 탭 */
       S.query = '';
       $('searchInput').value = '';
       S.logFilter = 'all';
@@ -9154,14 +9264,17 @@
 
     el = t.closest('[data-tab]');
     if (el) {
-      S.tab = el.getAttribute('data-tab');
+      var wantTab = el.getAttribute('data-tab');
+      var prevTab = S.tab;
+      /* v26.8: 허용되지 않은 탭 클릭은 그 역할의 메인 탭으로 리다이렉트 */
+      S.tab = canSeeTab(wantTab) ? wantTab : roleHomeTab();
+      if (S.tab !== prevTab) pushHistoryMark_('tab'); /* v26.8: 뒤로가기 → 메인 탭 */
       S.query = '';
       $('searchInput').value = '';
       saveTabPref(); /* v24: 기기별 마지막 탭 기억 */
       if (S.tab === 'fifth') {
         normalizeLegacyChatSub(); /* v26.3: 예전 '채팅' 서브탭 저장 상태 → 주문상태 목록 + 하단 채팅 패널 */
-        if (roleKey() === 'info') { S.chat.infoClosed = false; S.chat.panelOpen = true; markChatRead(); ensureChatConnected(); }
-        else if (chatPanelOpenNow()) { markChatRead(); ensureChatConnected(); }
+        if (chatPanelOpenNow()) { markChatRead(); ensureChatConnected(); }
       }
       renderMain();
       return;
@@ -9306,11 +9419,7 @@
     });
     if (typeof window !== 'undefined' && window.addEventListener) {
       window.addEventListener('popstate', function () {
-        if (S.move.open) { closeMoveModal(); }
-        else if (S.manage.open) { closeManage(); }
-        else if (S.menuForm.open) { closeMenuForm(); }
-        else if (S.picker.open) { closePicker(); }
-        else if (S.current) { closeDetail(); }
+        onBackPop_(); /* v26.8: 모달·채팅·상세 먼저 닫고 → 역할 메인 탭으로 */
       });
     }
     $('nmCancel').addEventListener('click', closeNameModal);
@@ -9435,6 +9544,10 @@
       buildPushSubPayload: buildPushSubPayload, postPushSubscription: postPushSubscription, refreshPushState: refreshPushState, notifyChatPush_: notifyChatPush_, chatPushSubscriptions: chatPushSubscriptions,
       /* v25 */
       normRoleKey: normRoleKey, roleKey: roleKey, roleLabelOf: roleLabelOf, waiterMenuOn: waiterMenuOn, canPerm: canPerm, canSetStatus: canSetStatus, canSeeTab: canSeeTab,
+      /* v26.8 */
+      firstAllowedTab: firstAllowedTab, roleHomeTab: roleHomeTab, ensureAllowedTab: ensureAllowedTab,
+      ROLE_HOME_TAB: ROLE_HOME_TAB, anyOverlayOpen_: anyOverlayOpen_, onBackPop_: onBackPop_, pushHistoryMark_: pushHistoryMark_,
+      orderNewestFirst_: orderNewestFirst_, sortOrdersNewestFirst: sortOrdersNewestFirst, logStatusBadgeHtml: logStatusBadgeHtml,
       realRoleKey: realRoleKey, isRealAdmin: isRealAdmin, effRole: effRole, hasPerm: function (p) { return canPerm(p); },
       ROLE_MODE_OPTIONS: ROLE_MODE_OPTIONS, testPreviewRoleOn: testPreviewRoleOn, renderRoleModeBar: renderRoleModeBar, setTestPreviewRole: setTestPreviewRole,
       hallSigOf: hallSigOf, hallInfoFor: hallInfoFor, applyHallChoiceLocal: applyHallChoiceLocal, setRoomChoice: setRoomChoice,

@@ -1,7 +1,7 @@
 {
-  "name": "바빌론 매점",
-  "short_name": "바빌론 매점",
-  "description": "바빌론 매점 · 회사상품 주문",
+  "name": "바빌론",
+  "short_name": "바빌론",
+  "description": "바빌론 · 회사상품 주문",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
