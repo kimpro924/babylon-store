@@ -1,7 +1,7 @@
 /* 바빌론 매점 PWA Service Worker — 앱 셸만 가볍게 캐시, API·주문 데이터는 항상 네트워크 직통
    HTML·manifest는 HTTP 캐시(max-age=600)까지 건너뛰고 항상 최신본(no-store)을 받는다.
    v23(v24): 카톡형 백그라운드 웹 푸시 — push 이벤트로 알림 표시 + notificationclick 으로 앱 창 포커스/열기 */
-var CACHE_NAME = 'babylon-maejeom-shell-v37';
+var CACHE_NAME = 'babylon-maejeom-shell-v38';
 var SHELL = [
   './',
   './index.html',
@@ -122,6 +122,20 @@ self.addEventListener('push', function (event) {
   event.waitUntil(
     self.registration.showNotification(title, options).catch(function () {})
   );
+  /* v26.6: 열려 있는 모든 앱 창(PC·폰)에 즉시 갱신 신호 — 푸시 받은 순간 새로고침 */
+  var syncMsg = {
+    type: 'BABYLON_PUSH_SYNC',
+    data: { title: title, body: body, tag: tag, url: url, kind: (extra && extra.kind) ? String(extra.kind) : '' }
+  };
+  try {
+    event.waitUntil(
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+        for (var i = 0; i < list.length; i++) {
+          try { if (list[i] && typeof list[i].postMessage === 'function') list[i].postMessage(syncMsg); } catch (e) {}
+        }
+      }).catch(function () {})
+    );
+  } catch (eSync) {}
 });
 
 /* 알림 탭 → 열려 있는 앱 창 포커스, 없으면 앱 열기 */

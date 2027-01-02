@@ -279,6 +279,9 @@
   .fg-count { font-size: 11px; font-weight: 800; color: #8b93a0; flex: none; }
   .fg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
   .fg-empty { padding: 10px 4px 6px; text-align: center; font-size: 12px; font-weight: 700; color: #9aa1ab; }
+  /* v26.6: 각층룸 2층 맨 아래 아웃/오비 별도 구역 */
+  .fg-sec.fg-ended { border-color: #f0c894; background: #fff9f2; }
+  .fg-sec.fg-ended .fg-floor { color: #b45309; font-size: 17px; }
   /* ───────── v11: 주문·완료 시각 표시 + 셋트 ───────── */
   .f5-time { font-size: 13px; font-weight: 900; color: #111827; margin-top: 3px; letter-spacing: -0.01em; }
   .f5-card.done .f5-time { color: #0f8a4b; }
@@ -1115,7 +1118,7 @@
 <div id="hallModal" class="hidden">
   <div class="pin-card hall-card">
     <div class="pin-title">＋ 입실 등록</div>
-    <div class="pin-msg">방예약은 구좌명(원하면 인원도)을 적어 미리 잡아 두고, 손님 도착 후 인원을 넣어 입실 등록하세요. 예약한 방은 구좌명이 자동으로 채워져요. 방번호는 목록에서 고르거나 직접 적어도 돼요.</div>
+    <div class="pin-msg">방예약(대기실/X)은 구좌명(원하면 인원도)을 적어 미리 잡아 두고, 손님 도착 후 인원을 넣어 입실 등록하세요. 예약한 방은 구좌명이 자동으로 채워져요. 방번호는 목록에서 고르거나 직접 적어도 돼요.</div>
     <div class="hall-floors" id="hmFloors">
       <label class="hf-chip"><input type="checkbox" id="hmFloor5" class="hm-floor" value="5" checked>5층</label>
       <label class="hf-chip"><input type="checkbox" id="hmFloor4" class="hm-floor" value="4" checked>4층</label>
@@ -1134,7 +1137,7 @@
     <div id="hmErr" class="pin-err hidden"></div>
     <div class="pin-acts hall-acts">
       <button type="button" class="pin-cancel" id="hmCancel">취소</button>
-      <button type="button" class="pin-reserve" id="hmReserve">방예약</button>
+      <button type="button" class="pin-reserve" id="hmReserve">방예약(대기실/X)</button>
       <button type="button" class="pin-ok" id="hmOk">입실 등록</button>
     </div>
   </div>
@@ -1312,6 +1315,9 @@
     /* v26.5: 취소 수락 낙관적 제거 잠금 — 이전 폴링 피드가 승인한 주문을 되살리지 않게 (row → {ts, id}, TTL 15초) */
     pendingCancelOps: {},
     cancelOpSeq: 0,
+    /* v26.6: Service Worker 푸시 수신 → 즉시 갱신 디바운스 타이머 · 진행 중이면 1회 예약 */
+    pushSyncTimer: null,
+    pushSyncQueued: false,
     /* v26: 방상태 팝업 · 일괄 이동 중복 방지 */
     roomState: { open: false, seq: '', roomNo: '' },
     choiceBatchBusy: false
@@ -1322,6 +1328,9 @@
   var ROLE_LABELS = { admin: '👑 관리자', accounting: '💼 경리실', info: '💁 인포', rounding: '🚶 라운딩', waiter: '🤵 웨이터', store_owner: '🏪 매점사장님', store_staff: '🍳 매점직원' };
   /* v26.5: 기존 주문 취소요청 승인제 — K열 상태 '취소요청' */
   var CANCEL_REQ_STATUS = '취소요청';
+  /* v26.6: 폴링 8초(12000→8000ms, 무료 Apps Script 한도 안전선) · 푸시 수신 즉시 갱신 디바운스 500ms */
+  var POLL_INTERVAL_MS = 8000;
+  var PUSH_SYNC_DEBOUNCE_MS = 500;
   var TAB_ROLES = {
     rooms: ['admin', 'accounting', 'info', 'rounding', 'waiter', 'store_owner', 'store_staff'],
     persons: ['admin', 'waiter', 'store_owner', 'store_staff'],
@@ -4363,7 +4372,7 @@
   function startPolling() {
     if (S.pollTimer) return;
     if (typeof setInterval !== 'function') return;
-    S.pollTimer = setInterval(pollTick, 12000);
+    S.pollTimer = setInterval(pollTick, POLL_INTERVAL_MS);
   }
   function stopPolling() {
     if (S.pollTimer && typeof clearInterval === 'function') clearInterval(S.pollTimer);
@@ -4382,13 +4391,42 @@
     S.pollBusy = true;
     api('getStatusFeed', { menuSig: S.menuSig || '' }, function (res) { /* v23.2: 메뉴 지문이 바뀐 경우에만 서버가 menu·menuCats 를 함께 내려준다 */
       S.pollBusy = false;
-      if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { startGate(res.status); return; }
-      if (!res || !res.ok) return;
+      if (res && res.ok === false && res.code === 'DEVICE_NOT_APPROVED') { S.pushSyncQueued = false; startGate(res.status); return; }
+      if (!res || !res.ok) { S.pushSyncQueued = false; return; }
       S.lastLoad = Date.now();
       var changed = applyFeed(res);
       if (changed) afterLocalChange();
       saveBootstrapCache(); // v24: 다음에 열 때 즉시 로딩용 스냅샷 갱신
+      /* v26.6: 푸시로 예약된 즉시 갱신 — 이번 요청이 끝난 뒤 한 번만 더 */
+      if (S.pushSyncQueued) { S.pushSyncQueued = false; pollFeed(); }
     });
+  }
+
+  /* ════════════════ v26.6: Service Worker 푸시 수신 → 앱 즉시 갱신 브리지 ════════════════
+     sw.js push 핸들러가 열려 있는 모든 창에 postMessage({ type: 'BABYLON_PUSH_SYNC', data }) 를 보낸다.
+     받은 순간 500ms 디바운스 뒤 pollFeed() 1회 — 이미 진행 중이면 1회만 예약, hidden 탭은 기존 절전 유지. */
+  function runPushSyncFetch_() {
+    S.pushSyncTimer = null;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (!S.device.approved || !S.loaded) return;
+    if (S.pollBusy) { S.pushSyncQueued = true; return; }
+    pollFeed();
+  }
+  function onPushSyncMessage_(ev) {
+    var d = ev && ev.data;
+    if (!d || d.type !== 'BABYLON_PUSH_SYNC') return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (!S.device.approved || !S.loaded) return;
+    if (S.pushSyncTimer && typeof clearTimeout === 'function') { try { clearTimeout(S.pushSyncTimer); } catch (e) {} }
+    S.pushSyncTimer = setTimeout(runPushSyncFetch_, PUSH_SYNC_DEBOUNCE_MS);
+  }
+  function schedulePushSyncFetch_() { onPushSyncMessage_({ data: { type: 'BABYLON_PUSH_SYNC' } }); }
+  function bindPushSyncBridge_() {
+    try {
+      if (typeof navigator === 'undefined' || !navigator || !navigator.serviceWorker || !navigator.serviceWorker.addEventListener) return false;
+      navigator.serviceWorker.addEventListener('message', onPushSyncMessage_);
+      return true;
+    } catch (e) { return false; }
   }
 
   /* ════════════════ v12: 관리자 비밀번호 입력 팝업 ════════════════ */
@@ -5909,10 +5947,17 @@
       }
     } else {
     if (!anyFloor) html += '<div class="empty">보기 ON인 층이 없어요.<br>위 <b>보기</b> 버튼으로 층을 켜세요.</div>';
+    /* v26.6: 5·4·3·2층에는 진행 중인 방만 — 아웃/오비(종료) 방은 2층 맨 아래 별도 '아웃/오비' 구역으로 모아 방순 오름차순 */
+    var activeShown = [], endedShown = [];
+    for (i = 0; i < shown.length; i++) {
+      if (shown[i].closed) endedShown.push(shown[i]);
+      else activeShown.push(shown[i]);
+    }
+    endedShown.sort(roomCardSort);
     for (var fi = 0; fi < FLOOR_SECTIONS.length; fi++) {
       var fk = FLOOR_SECTIONS[fi];
       if (!floorViewOn(fk)) continue;
-      var list = shown.filter(function (c) { return ledgerFloorOf(c.roomNo) === fk; });
+      var list = activeShown.filter(function (c) { return ledgerFloorOf(c.roomNo) === fk; });
       list.sort(roomCardSort);
       html += '<div class="fg-sec" data-rfloor="' + fk + '">';
       html += '<div class="fg-head"><span class="fg-floor">' + fk + '층</span><span class="fg-line"></span><span class="fg-count">' + (list.length ? list.length + '곳' : '') + '</span></div>';
@@ -5924,6 +5969,14 @@
         html += '</div>';
       }
       html += '</div>';
+    }
+    /* v26.6: 종료방 숨김 OFF 일 때만 — 아웃·오비 방을 모두 모아 방순 오름차순으로 (0개면 섹션 없음) */
+    if (!S.hideClosed && endedShown.length) {
+      html += '<div class="fg-sec fg-ended" data-rfloor="ended">';
+      html += '<div class="fg-head"><span class="fg-floor">아웃/오비</span><span class="fg-line"></span><span class="fg-count">' + endedShown.length + '곳</span></div>';
+      html += '<div class="fg-grid">';
+      for (i = 0; i < endedShown.length; i++) html += roomCardHtml(endedShown[i]);
+      html += '</div></div>';
     }
     }
     html += '</div>';
@@ -9022,6 +9075,7 @@
       if (tg.id === 'gateName') requestDeviceApproval();
       else if (tg.id === 'gateAdminPin' || tg.id === 'gateAdminName') submitClaimAdmin();
     });
+    bindPushSyncBridge_(); /* v26.6: SW 푸시 수신 → 즉시 갱신 브리지 */
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
       if (!S.device.approved) return;
@@ -9148,7 +9202,11 @@
       CANCEL_REQ_STATUS: CANCEL_REQ_STATUS, canApproveCancel: canApproveCancel,
       requestCancelOrder: requestCancelOrder, approveCancelOrder: approveCancelOrder, rejectCancelOrder: rejectCancelOrder,
       reconcilePendingCancelOps: reconcilePendingCancelOps, PENDING_CANCEL_TTL_MS: PENDING_CANCEL_TTL_MS,
-      fifthOrderNewestFirst: fifthOrderNewestFirst, fifthCancelReqCardHtml: fifthCancelReqCardHtml
+      fifthOrderNewestFirst: fifthOrderNewestFirst, fifthCancelReqCardHtml: fifthCancelReqCardHtml,
+      /* v26.6 */
+      POLL_INTERVAL_MS: POLL_INTERVAL_MS, PUSH_SYNC_DEBOUNCE_MS: PUSH_SYNC_DEBOUNCE_MS,
+      bindPushSyncBridge_: bindPushSyncBridge_, onPushSyncMessage_: onPushSyncMessage_,
+      runPushSyncFetch_: runPushSyncFetch_, schedulePushSyncFetch_: schedulePushSyncFetch_
     };
   }
 
