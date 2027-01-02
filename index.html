@@ -756,6 +756,9 @@
   .chat-panel-close { flex: none; border: 0; background: #f1f3f5; color: #6b7280; width: 30px; height: 30px; border-radius: 50%; font-size: 14px; font-weight: 800; }
   .chat-panel-list { flex: 1 1 auto; overflow-y: auto; margin: 0; padding: 8px 10px; -webkit-overflow-scrolling: touch; }
   .chat-panel-input { flex: none; padding: 6px 10px 10px; border-top: 1px solid #eceff3; }
+  /* v26.3: 패널 안 💬 플로팅 버튼 표시 ON/OFF 줄 — 패널 높이를 아끼는 컴팩트 행 */
+  .chat-panel-fabrow { flex: none; margin: 0; padding: 5px 10px; border-bottom: 1px solid #eceff3; gap: 6px; }
+  .chat-panel-fabrow .chat-fabtoggle { padding: 4px 8px; font-size: 11px; }
   /* v26.1: 패널이 열려 있는 동안 💬 버튼은 패널 위쪽으로 올라가 다시 누르면 닫기 토글 */
   .chat-fab.on-chat { bottom: calc(42vh + 18px + env(safe-area-inset-bottom, 0px)); }
   .chat-fab-badge { position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; line-height: 18px; border-radius: 9px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 800; padding: 0 5px; }
@@ -1252,7 +1255,7 @@
     swrPending: false,
     cacheSig: '',
     push: { cfg: null, supported: false, permission: 'default', subscribed: false, busy: false, endpoint: '' },
-    chat: { ws: null, connected: false, connecting: false, retry: 0, retryTimer: null, msgs: [], unread: 0, lastRead: 0, online: 0, name: '', input: '', subsCache: null, subsAt: 0, panelOpen: false, panelSig: '', returnTab: '', returnSub: '' },
+    chat: { ws: null, connected: false, connecting: false, retry: 0, retryTimer: null, msgs: [], unread: 0, lastRead: 0, online: 0, name: '', input: '', subsCache: null, subsAt: 0, panelOpen: false, panelSig: '', returnTab: '', returnSub: '', infoClosed: false },
     /* v25: 입실 등록·초이스/담초(hall) · 7개 역할 권한 · 웨이터 메뉴 관리 스위치 */
     hall: { rooms: [], choice: [], damcho: [] },
     hallSig: '',
@@ -2219,7 +2222,8 @@
   }
   /* ════════════════ v24: 0.1초 즉시 로딩 · 마지막 화면 기억 · 실시간 채팅 · 카톡형 웹 푸시 ════════════════ */
   var TAB_IDS = ['rooms', 'persons', 'fifth', 'log', 'summary'];
-  var FIFTH_SUBS = ['매점통합', '룸주문', '개인주문', '채팅'];
+  /* v26.3: 주문상태 서브탭은 3분류만 — 💬 채팅은 서브탭이 아니라 하단 컴팩트 채팅 패널(chatPanel) 토글 */
+  var FIFTH_SUBS = ['매점통합', '룸주문', '개인주문'];
   var CACHE_KEY = 'babylon_bootstrap_cache_v1';
   var CACHE_VER = 1;
   var CHAT_READ_KEY = 'babylon_chat_last_read';
@@ -2231,7 +2235,12 @@
     var t = readStore('babylon_last_tab');
     if (t && TAB_IDS.indexOf(t) >= 0) S.tab = t;
     var fs = readStore('babylon_last_fifth_sub');
-    if (fs && FIFTH_SUBS.indexOf(fs) >= 0) S.fifthSub = fs;
+    if (fs === '채팅') {
+      /* v26.3: 예전 '채팅' 서브탭 저장값 → 주문상태 목록은 그대로 두고 하단 채팅 패널로 (주문·채팅 동시 표시) */
+      S.fifthSub = '매점통합';
+      if (S.tab === 'fifth') S.chat.panelOpen = true;
+      saveFifthSub();
+    } else if (fs && FIFTH_SUBS.indexOf(fs) >= 0) S.fifthSub = fs;
     var rd = Number(readStore(CHAT_READ_KEY) || 0);
     S.chat.lastRead = (isFinite(rd) && rd > 0) ? Math.floor(rd) : 0;
   }
@@ -2327,8 +2336,8 @@
     return base + '/chat/ws?room=main&name=' + enc(S.chat.name || '직원') + '&token=' + enc(cfg.chatToken);
   }
   function chatIsOpen() {
-    /* v26.1: 주문상태→채팅 서브탭 또는 하단 💬 채팅 패널이 열려 있을 때 */
-    return (S.tab === 'fifth' && S.fifthSub === '채팅' || !!S.chat.panelOpen) && !(typeof document !== 'undefined' && document.hidden);
+    /* v26.3: 하단 컴팩트 채팅 패널(chatPanel)이 열려 있을 때 — 주문상태 상단 💬 채팅 버튼 · 플로팅 버튼 공통 */
+    return !!S.chat.panelOpen && !(typeof document !== 'undefined' && document.hidden);
   }
   function ensureChatConnected() {
     if (!S.push.cfg || !S.push.cfg.chatToken) return;
@@ -2367,7 +2376,7 @@
     S.chat.retry = (S.chat.retry || 0) + 1;
     try { if (S.chat.retryTimer) clearTimeout(S.chat.retryTimer); } catch (e) {}
     S.chat.retryTimer = setTimeout(function () { S.chat.retryTimer = null; connectChat(); }, delay);
-    if (S.tab === 'fifth' && S.fifthSub === '채팅' && !refreshChatDom()) renderMain();
+    if (chatIsOpen() && !refreshChatDom()) renderMain();
   }
   function handleChatMessage(raw) {
     var data = null;
@@ -2493,19 +2502,27 @@
     var hh = d.getHours(), mm = d.getMinutes();
     return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
   }
-  function openFifthChat() {
-    if (!(S.tab === 'fifth' && S.fifthSub === '채팅')) {
-      /* v26.1: 💬 닫기 토글 시 돌아갈 화면 기억 */
-      S.chat.returnTab = 'fifth';
-      S.chat.returnSub = (S.tab === 'fifth' && S.fifthSub && S.fifthSub !== '채팅') ? S.fifthSub : (S.chat.returnSub && S.chat.returnSub !== '채팅' ? S.chat.returnSub : '매점통합');
-    }
-    S.chat.panelOpen = false; /* v26.1: 주문상태→채팅 서브탭을 열면 하단 패널은 숨김 */
-    S.fifthSub = '채팅';
-    saveFifthSub();
+  /* v26.3: 주문상태 상단 💬 채팅 버튼 = 하단 컴팩트 채팅 패널(chatPanel) 열기/닫기 토글.
+     닫혀 있으면 → 주문 목록(준비중·완성됨)은 절대 숨기지 않고 그대로 둔 채 패널만 열고 버튼 파란 활성(on),
+     열려 있으면 같은 버튼(또는 패널 ✕) → 패널만 닫고 버튼 비활성 복귀. */
+  function toggleFifthChatPanel() {
+    if (chatPanelOpenNow()) { closeChatPanel(); return; }
+    S.chat.returnTab = 'fifth';
+    S.chat.returnSub = (S.tab === 'fifth' && S.fifthSub && FIFTH_SUBS.indexOf(S.fifthSub) >= 0) ? S.fifthSub : '매점통합';
+    S.chat.panelOpen = true;
+    S.chat.infoClosed = false;
     markChatRead();
     ensureChatConnected();
     renderMain();
-    scrollChatToBottom();
+    syncChatPanel(true);
+  }
+  /* v26.3: 예전 '채팅' 서브탭 상태가 남아 있으면 주문상태(목록)로 돌아가며 하단 chatPanel 로 표시 */
+  function normalizeLegacyChatSub() {
+    if (S.fifthSub !== '채팅') return false;
+    S.fifthSub = '매점통합';
+    if (S.tab === 'fifth') S.chat.panelOpen = true;
+    saveFifthSub();
+    return true;
   }
   /* v26.1: 💬 하단 컴팩트 채팅 패널 — 화면 아래 약 42%만 차지하고 배경을 막지 않아
      위쪽 주문상태(준비중·완성됨 등)·다른 탭 화면을 그대로 보며 조작할 수 있다. */
@@ -2517,6 +2534,12 @@
     h += '<button type="button" class="chat-pushbtn' + (S.push.subscribed ? ' on' : '') + '" data-push-toggle="1">' + esc(pushBtnLabel()) + '</button>';
     h += '<button type="button" class="chat-panel-close" data-chat-panel-close="1" aria-label="채팅 닫기">✕</button>';
     h += '</div>';
+    /* v26.3: 💬 플로팅 버튼 표시 ON/OFF 스위치 — 패널 안에도 그대로 유지해 언제든 켜고 끌 수 있게 보존 */
+    h += '<div class="chat-fabrow chat-panel-fabrow">';
+    h += '<button type="button" class="chat-fabtoggle' + (S.chatFabVisible ? ' on' : '') + '" data-chat-fab-visible="1" aria-pressed="' + (S.chatFabVisible ? 'true' : 'false') + '">' + (S.chatFabVisible ? '💬 플로팅 버튼 표시 ON' : '💬 플로팅 버튼 표시 OFF') + '</button>';
+    h += '<span class="chat-fabhint">각층룸 💬 · 꾹 누르면 이동</span>';
+    h += '</div>';
+    if (isIosSafariNoHome()) h += '<div class="chat-note">홈 화면에 추가 후 켜기</div>';
     h += '<div class="chat-list chat-panel-list" id="chatList">' + chatListHtml() + '</div>';
     h += '<div class="chat-inputrow chat-panel-input">';
     h += '<input id="chatInput" class="chat-input" type="text" placeholder="메시지 입력" autocomplete="off" enterkeyhint="send" value="' + esc(S.chat.input || '') + '">';
@@ -2525,10 +2548,11 @@
     return h;
   }
   function chatPanelSig() {
-    return String(S.chat.msgs.length) + '|' + (S.chat.connected ? '1' : '0') + '|' + (S.push.subscribed ? '1' : '0') + '|' + (S.chat.online || 0);
+    return String(S.chat.msgs.length) + '|' + (S.chat.connected ? '1' : '0') + '|' + (S.push.subscribed ? '1' : '0') + '|' + (S.chat.online || 0) + '|' + (S.chatFabVisible ? '1' : '0'); /* v26.3: 패널 안 플로팅 버튼 토글 상태도 반영 */
   }
   function chatPanelOpenNow() {
-    return !!S.chat.panelOpen && !(S.tab === 'fifth' && S.fifthSub === '채팅');
+    /* v26.3: 하단 채팅 패널 표시 여부 · 주문상태 상단 💬 채팅 버튼 활성(on)의 단일 기준 */
+    return !!S.chat.panelOpen;
   }
   function syncChatPanel(forceRender) {
     var el = $('chatPanel');
@@ -2548,29 +2572,18 @@
   }
   function closeChatPanel() {
     S.chat.panelOpen = false;
+    if (roleKey() === 'info') S.chat.infoClosed = true; /* v26.3: 인포가 ✕ 로 닫으면 다시 열지 않음(주문상태 탭을 다시 누르면 열림) */
     syncChatPanel(true);
     renderMain();
   }
   /* v25: 💬 플로팅 버튼 → 채팅 열기 · v26.1: 이미 열려 있으면 다시 누를 때 닫기(토글) */
   function openChatFromRooms() {
-    if (chatPanelOpenNow()) { closeChatPanel(); return; } /* 패널 열려 있음 → 숨기기 */
-    if (S.tab === 'fifth' && S.fifthSub === '채팅') {
-      /* 주문상태→채팅 서브탭으로 열려 있으면 이전 화면으로 닫기 */
-      var backTab = S.chat.returnTab || 'rooms';
-      if (TAB_IDS.indexOf(backTab) < 0 || !canSeeTab(backTab)) backTab = 'rooms';
-      var backSub = S.chat.returnSub || '매점통합';
-      if (FIFTH_SUBS.indexOf(backSub) < 0 || backSub === '채팅') backSub = '매점통합';
-      S.tab = backTab;
-      S.fifthSub = backSub;
-      saveTabPref();
-      saveFifthSub();
-      renderMain();
-      return;
-    }
+    if (chatPanelOpenNow()) { closeChatPanel(); return; } /* 패널 열려 있음 → 숨기기 (v26.3: 주문상태 상단 💬 채팅 버튼과 같은 토글) */
     /* 패널은 현재 화면 위에 뜬다 — 탭을 바꾸지 않아 위쪽 주문 목록·다른 탭을 그대로 보고 조작 가능 */
     S.chat.returnTab = (S.tab && TAB_IDS.indexOf(S.tab) >= 0) ? S.tab : 'rooms';
-    S.chat.returnSub = (S.fifthSub && S.fifthSub !== '채팅') ? S.fifthSub : '매점통합';
+    S.chat.returnSub = (S.fifthSub && FIFTH_SUBS.indexOf(S.fifthSub) >= 0) ? S.fifthSub : '매점통합';
     S.chat.panelOpen = true;
+    S.chat.infoClosed = false;
     markChatRead();
     ensureChatConnected();
     renderMain();
@@ -2828,28 +2841,6 @@
     if (S.chat.connecting) return '연결 중…';
     return '재연결 중…';
   }
-  function chatHtml() {
-    var h = '';
-    h += '<div class="chat-head">';
-    h += '<span class="chat-dot' + (S.chat.connected ? ' on' : '') + '" id="chatDot"></span>';
-    h += '<span class="chat-status" id="chatStatus">' + esc(chatStatusText()) + '</span>';
-    h += '<button type="button" class="chat-pushbtn' + (S.push.subscribed ? ' on' : '') + '" data-push-toggle="1">' + esc(pushBtnLabel()) + '</button>';
-    h += '</div>';
-    /* v25.6: 💬 플로팅 버튼 표시 ON/OFF 토글 — 기기별 · 모든 역할이 여기서 다시 켜고 끌 수 있음 */
-    h += '<div class="chat-fabrow">';
-    h += '<button type="button" class="chat-fabtoggle' + (S.chatFabVisible ? ' on' : '') + '" data-chat-fab-visible="1" aria-pressed="' + (S.chatFabVisible ? 'true' : 'false') + '">' + (S.chatFabVisible ? '💬 플로팅 버튼 표시 ON' : '💬 플로팅 버튼 표시 OFF') + '</button>';
-    h += '<span class="chat-fabhint">각층룸 💬 · 꾹 누르면 이동</span>';
-    h += '</div>';
-    if (isIosSafariNoHome()) h += '<div class="chat-note">홈 화면에 추가 후 켜기</div>';
-    h += '<div class="chat-list" id="chatList">' + chatListHtml() + '</div>';
-    h += '<div class="chat-inputrow">';
-    h += '<input id="chatInput" class="chat-input" type="text" placeholder="메시지 입력" autocomplete="off" enterkeyhint="send" value="' + esc(S.chat.input || '') + '">';
-    h += '<button type="button" class="chat-send" data-chat-send="1">보내기</button>';
-    h += '</div>';
-    h += '<div class="chat-hint">Enter 전송 · 최근 300개 자동 보관' + (S.chat.connected ? '' : ' · 연결 대기 중') + '</div>';
-    return h;
-  }
-
   /* ── v24: 카톡형 백그라운드 웹 푸시 (Service Worker push + VAPID, Cloudflare Worker 중계) ── */
   function urlBase64ToUint8Array(base64String) {
     try {
@@ -2900,7 +2891,7 @@
         return g.then(function (sub) {
           S.push.subscribed = !!sub;
           S.push.endpoint = (sub && sub.endpoint) ? String(sub.endpoint) : '';
-          if (S.tab === 'fifth' && S.fifthSub === '채팅') renderMain();
+          if (S.tab === 'fifth' || chatPanelOpenNow()) renderMain(); /* v26.3: 패널이 열려 있으면 푸시 버튼 라벨도 갱신 */
         });
       }).catch(function () {});
     } catch (e) {}
@@ -2975,7 +2966,7 @@
         S.push.busy = false;
         S.push.subscribed = !!ok;
         toast(ok ? '푸시 알림을 켰어요' : '푸시 알림 등록에 실패했어요');
-        if (S.tab === 'fifth' && S.fifthSub === '채팅') renderMain();
+        if (S.tab === 'fifth' || chatPanelOpenNow()) renderMain(); /* v26.3 */
       }).catch(function () {
         S.push.busy = false;
         toast('푸시 알림을 켜지 못했어요');
@@ -3007,7 +2998,7 @@
           } catch (e2) {}
         }
         toast('푸시 알림을 껐어요');
-        if (S.tab === 'fifth' && S.fifthSub === '채팅') renderMain();
+        if (S.tab === 'fifth' || chatPanelOpenNow()) renderMain(); /* v26.3 */
       }).catch(function () { S.push.busy = false; });
     } catch (e) { S.push.busy = false; }
   }
@@ -3713,14 +3704,13 @@
       var on = catSoundOn(g.key);
       h += '<button type="button" class="f5-snd' + (on ? ' on' : '') + '" data-cat-sound="' + esc(g.key) + '">' + (on ? '🔔 ' : '🔕 ') + esc(g.label) + ' ' + (on ? 'ON' : 'OFF') + '</button>';
     }
-    /* v24: 주문상태 4번째 서브탭 — 채팅 (안 읽은 메시지 빨간 배지) */
-    h += '<button type="button" class="f5-snd chat' + (S.fifthSub === '채팅' ? ' on' : '') + '" data-f5-chat-tab="1">💬 채팅' + (S.chat.unread > 0 ? '<span class="f5-chat-badge">' + S.chat.unread + '</span>' : '') + '</button>';
+    /* v26.3: 💬 채팅 버튼 = 하단 컴팩트 채팅 패널 열기/닫기 토글 (안 읽은 메시지 빨간 배지) — 주문 목록은 그대로 */
+    h += '<button type="button" class="f5-snd chat' + (chatPanelOpenNow() ? ' on' : '') + '" data-f5-chat-tab="1">💬 채팅' + (S.chat.unread > 0 ? '<span class="f5-chat-badge">' + S.chat.unread + '</span>' : '') + '</button>';
     h += '</div>';
     return h;
   }
   function fifthHtml() {
-    /* v24: 주문상태 서브탭 — 매점통합 · 룸주문 · 개인주문 · 채팅 */
-    if (S.fifthSub === '채팅') return fifthSoundBarHtml() + chatHtml();
+    /* v26.3: 주문상태는 항상 주문 목록(매점통합·룸주문·개인주문) — 채팅은 하단 chatPanel 로 함께 표시 */
     /* v13: 매점주문 / 가게주문 / 셋트주문 ON/OFF — 꺼진 분류는 준비중·완성됨·수령완료 목록에서 숨김 */
     var list = fifthOrders().filter(orderCatOn);
     var prep = [], done = [], served = [];
@@ -4943,7 +4933,6 @@
   function toggleCatSound(cat) {
     cat = String(cat == null ? '' : cat);
     if (FIFTH_CAT_KEYS.indexOf(cat) < 0) return;
-    if (S.fifthSub === '채팅') { S.fifthSub = cat; saveFifthSub(); renderMain(); return; } /* v24: 채팅 서브탭 → 구분 탭으로 복귀 */
     S.fifthSub = cat;
     saveFifthSub();
     var was = catSoundOn(cat);
@@ -5282,8 +5271,10 @@
     S.renderTick = (S.renderTick || 0) + 1; /* v24: 렌더 횟수 계측(캐시와 동일한 데이터면 불필요한 재렌더 방지) */
     /* v25: 역할 권한 — 볼 수 없는 탭은 숨기고, 현재 탭이 권한 밖이면 각층룸으로 */
     if (S.device.approved && S.loaded && !canSeeTab(S.tab)) { S.tab = 'rooms'; saveTabPref(); }
-    /* v25: 인포는 주문상태 목록 대신 채팅만 (주문상태 탭 = 💬 채팅) */
-    if (S.device.approved && S.loaded && S.tab === 'fifth' && roleKey() === 'info' && S.fifthSub !== '채팅') { S.fifthSub = '채팅'; saveFifthSub(); }
+    /* v26.3: 예전 '채팅' 서브탭 상태가 남아 있으면 주문상태 목록으로 돌아가며 하단 chatPanel 로 표시 */
+    if (S.tab === 'fifth') normalizeLegacyChatSub();
+    /* v26.3: 인포는 주문상태 탭 = 채팅 — 들어오면 하단 채팅 패널을 열어 둔다 (✕ 로 닫으면 그대로 · 탭을 다시 누르면 열림) */
+    if (S.device.approved && S.loaded && S.tab === 'fifth' && roleKey() === 'info' && !S.chat.panelOpen && !S.chat.infoClosed) { S.chat.panelOpen = true; markChatRead(); ensureChatConnected(); }
     var tabs = document.querySelectorAll('#tabBar .tab');
     for (var i = 0; i < tabs.length; i++) {
       var tk = tabs[i].getAttribute('data-tab');
@@ -5315,10 +5306,9 @@
     if (S.tab === 'rooms') el.innerHTML = roomsHtml(); /* roomsHtml 끝에 💬 플로팅 버튼 포함 */
     else if (S.tab === 'persons') el.innerHTML = personsHtml() + chatFabHtml();
     else if (S.tab === 'fifth') {
-      if (S.fifthSub === '채팅') markChatRead(); /* v24: 채팅 화면을 보고 있으면 읽음 처리 */
       /* v26.1: 주문상태 화면에도 💬 플로팅 버튼 — 채팅 패널 열기/닫기 토글 */
+      /* v26.3: 주문 목록은 그대로 두고 채팅은 하단 chatPanel 로 함께 (서브탭 전환 없음) */
       el.innerHTML = fifthHtml() + chatFabHtml();
-      if (S.fifthSub === '채팅') scrollChatToBottom();
     }
     else if (S.tab === 'log') el.innerHTML = logHtml() + chatFabHtml();
     else el.innerHTML = summaryHtml() + chatFabHtml();
@@ -8374,9 +8364,9 @@
     el = t.closest('[data-cat-sound]');
     if (el) { toggleCatSound(el.getAttribute('data-cat-sound') || '매점통합'); return; }
 
-    /* v24: 주문상태 서브탭 — 채팅 · 보내기 · 푸시 알림 토글 */
+    /* v26.3: 주문상태 상단 💬 채팅 버튼 = 하단 컴팩트 채팅 패널 열기/닫기 토글 · 보내기 · 푸시 알림 토글 */
     el = t.closest('[data-f5-chat-tab]');
-    if (el) { openFifthChat(); return; }
+    if (el) { toggleFifthChatPanel(); return; }
 
     el = t.closest('[data-chat-send]');
     if (el) { sendChatMessage(null); return; }
@@ -8632,8 +8622,11 @@
       S.query = '';
       $('searchInput').value = '';
       saveTabPref(); /* v24: 기기별 마지막 탭 기억 */
-      if (S.tab === 'fifth' && S.fifthSub === '채팅') { markChatRead(); ensureChatConnected(); }
-      if (S.tab === 'fifth' && roleKey() === 'info') { S.fifthSub = '채팅'; saveFifthSub(); ensureChatConnected(); }
+      if (S.tab === 'fifth') {
+        normalizeLegacyChatSub(); /* v26.3: 예전 '채팅' 서브탭 저장 상태 → 주문상태 목록 + 하단 채팅 패널 */
+        if (roleKey() === 'info') { S.chat.infoClosed = false; S.chat.panelOpen = true; markChatRead(); ensureChatConnected(); }
+        else if (chatPanelOpenNow()) { markChatRead(); ensureChatConnected(); }
+      }
       renderMain();
       return;
     }
@@ -8889,7 +8882,7 @@
       loadTabPref: loadTabPref, saveTabPref: saveTabPref, saveFifthSub: saveFifthSub,
       cacheDataSig: cacheDataSig, saveBootstrapCache: saveBootstrapCache, clearBootstrapCache: clearBootstrapCache, readBootstrapCache: readBootstrapCache, applyBootstrapCache: applyBootstrapCache, updateSyncHint: updateSyncHint,
       chatUrl: chatUrl, chatIsOpen: chatIsOpen, connectChat: connectChat, ensureChatConnected: ensureChatConnected, handleChatMessage: handleChatMessage, mergeChatMessages: mergeChatMessages,
-      recomputeChatUnread: recomputeChatUnread, markChatRead: markChatRead, openFifthChat: openFifthChat, sendChatMessage: sendChatMessage, chatHtml: chatHtml, chatTimeText: chatTimeText, chatStatusText: chatStatusText, chatListHtml: chatListHtml, refreshChatDom: refreshChatDom,
+      recomputeChatUnread: recomputeChatUnread, markChatRead: markChatRead, toggleFifthChatPanel: toggleFifthChatPanel, normalizeLegacyChatSub: normalizeLegacyChatSub, sendChatMessage: sendChatMessage, chatTimeText: chatTimeText, chatStatusText: chatStatusText, chatListHtml: chatListHtml, refreshChatDom: refreshChatDom,
       urlBase64ToUint8Array: urlBase64ToUint8Array, pushSupported: pushSupported, isIosSafariNoHome: isIosSafariNoHome, pushBtnLabel: pushBtnLabel, togglePush: togglePush, subscribePush: subscribePush, unsubscribePush: unsubscribePush,
       buildPushSubPayload: buildPushSubPayload, postPushSubscription: postPushSubscription, refreshPushState: refreshPushState, notifyChatPush_: notifyChatPush_, chatPushSubscriptions: chatPushSubscriptions,
       /* v25 */
