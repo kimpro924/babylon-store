@@ -452,6 +452,8 @@
   .mg-del:active { background: #fdf2f2; }
   .mg-hint { flex: none; padding: 9px 14px calc(9px + env(safe-area-inset-bottom)); border-top: 1px solid #eceff3; background: #fafbfc; font-size: 11px; color: #8b93a0; line-height: 1.5; font-weight: 600; }
   .p-chip.p-manage { background: #fff4e5; color: #b45309; border: 1px dashed #f0c98a; }
+  /* v26.2: 피커 '최근' 탭 — 최근 선택한 메뉴 안내 한 줄 (그리드 전체 폭) */
+  .pk-recent-note { grid-column: 1 / -1; margin: 2px 2px 4px; padding: 7px 10px; border-radius: 10px; background: #eef4fe; color: #1b5fd9; font-size: 11.5px; font-weight: 800; line-height: 1.35; }
   /* v15: 카테고리 관리 섹션 */
   .mg-catsec { flex: none; padding: 4px 12px 8px; border-bottom: 1px solid #eceff3; }
   .mg-catsec-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
@@ -1201,8 +1203,11 @@
     recentSeg: 'room',
     personTeam: 'all',
     current: null,
-    picker: { open: false, group: '매점', cat: '전체', query: '' },
+    /* v26.2: 피커 기본 카테고리 — 매점은 '최근'(최근 선택한 메뉴 최신순), 가게주문·셋트는 '전체' 유지 */
+    picker: { open: false, group: '매점', cat: '최근', query: '', recentNames: [], recentGroup: '' },
     draftCart: {},
+    /* v26.2: 기기별 최근 선택한 메뉴 (구분 → 메뉴명 배열 · 앞이 가장 최근) — localStorage */
+    recentMenu: {},
     submitting: false,
     menuForm: { open: false, group: '매점', cat: '기타', saving: false },
     manage: { open: false, group: '매점', query: '', prices: {}, saving: false, catEdit: '', catBusy: false },
@@ -1228,7 +1233,8 @@
     hideClosed: true,
     choiceOnly: false,
     closeBusy: false,
-    catSound: { '매점통합': true, '룸주문': true, '개인주문': true },
+    /* v26.2: 주문상태 3분류 표시·알림 토글 — 상호 배타(매점통합 ON ↔ 룸주문·개인주문 ON). 기본은 매점통합만 ON */
+    catSound: { '매점통합': true, '룸주문': false, '개인주문': false },
     catSeen: {},
     floorSeen: {},
     floorView: { '5': true, '4': true, '3': true, '2': true },
@@ -3070,13 +3076,26 @@
   /* v21: 주문상태 3분류(매점통합 / 룸주문 / 개인주문) 알림음·표시 ON·OFF — 기기별 localStorage
      새 키 babylon_cat_sound_v2 사용. 예전 babylon_cat_sound_v1 만 있으면 '매점' 설정을 승계(매점 OFF 였으면 세 분류 모두 OFF). */
   var FIFTH_CAT_KEYS = ['매점통합', '룸주문', '개인주문'];
+  /* v26.2: 3분류 상호 배타 — 매점통합 ON 이면 룸주문·개인주문은 OFF(중복 표시 방지).
+     룸주문·개인주문은 서로 겹치지 않아 둘 다 ON 가능. 예전에 셋 다 ON 이던 저장값도 불러올 때 여기서 정리한다. */
+  function normalizeCatSound(cs) {
+    var out = {
+      '매점통합': !(cs && cs['매점통합'] === false),
+      '룸주문': !(cs && cs['룸주문'] === false),
+      '개인주문': !(cs && cs['개인주문'] === false)
+    };
+    if (out['매점통합']) { out['룸주문'] = false; out['개인주문'] = false; }
+    return out;
+  }
   function loadCatSoundPref() {
     var out = { '매점통합': true, '룸주문': true, '개인주문': true };
+    var hadV2 = false;
     try {
       var raw = readStore('babylon_cat_sound_v2');
       if (raw) {
         var j = JSON.parse(raw);
         if (j && typeof j === 'object') {
+          hadV2 = true;
           for (var i = 0; i < FIFTH_CAT_KEYS.length; i++) if (j[FIFTH_CAT_KEYS[i]] === false) out[FIFTH_CAT_KEYS[i]] = false;
         }
       } else {
@@ -3089,7 +3108,11 @@
         }
       }
     } catch (e) {}
-    S.catSound = out;
+    var norm = normalizeCatSound(out);
+    var changed = hadV2 && (norm['매점통합'] !== out['매점통합'] || norm['룸주문'] !== out['룸주문'] || norm['개인주문'] !== out['개인주문']);
+    S.catSound = norm;
+    /* 예전에 둘 다 ON 이던 저장값 → 정리된 상호 배타 값으로 다시 저장 */
+    if (changed) saveCatSoundPref();
   }
   function saveCatSoundPref() {
     try { writeStore('babylon_cat_sound_v2', JSON.stringify(S.catSound)); } catch (e) {}
@@ -4924,9 +4947,15 @@
     S.fifthSub = cat;
     saveFifthSub();
     var was = catSoundOn(cat);
-    S.catSound[cat] = !was;
+    var next = !was;
+    S.catSound[cat] = next;
+    /* v26.2: 상호 배타 — 매점통합을 켜면 룸주문·개인주문 OFF / 룸주문·개인주문 중 하나를 켜면 매점통합 OFF */
+    if (next) {
+      if (cat === '매점통합') { S.catSound['룸주문'] = false; S.catSound['개인주문'] = false; }
+      else { S.catSound['매점통합'] = false; }
+    }
     saveCatSoundPref();
-    if (S.catSound[cat]) {
+    if (next) {
       /* v19: ON 으로 켤 때 소리·진동 없음 — 지금 있는 기존 준비중/완성 주문은 기준선에 넣고 이후 새 주문만 운다 */
       snapshotCatSeen(cat);
       if (S.soundOn) unlockAudio();
@@ -6629,6 +6658,8 @@
     if (next > 0) d[item] = next;
     else delete d[item];
     if (!Object.keys(d).length) delete S.draftCart[draftKeyOf(target)];
+    /* v26.2: 새로 담은(선택한) 메뉴를 기기 최근 목록 맨 앞으로 — 빼기는 순서를 바꾸지 않는다 */
+    if (next > 0 && Math.round(Number(delta) || 0) > 0) recordRecentMenu(item);
     saveDraftCart();
     afterDraftChange();
   }
@@ -7084,14 +7115,107 @@
     if (res && res.menu) S.menu = res.menu;
   }
 
+  /* ════════════════ v26.2: 최근 선택한 메뉴 (기기별 localStorage · 최신순) ════════════════ */
+  var RECENT_CAT = '최근';                       /* 피커 전용 가상 카테고리 (서버 카테고리 아님) */
+  var RECENT_MENU_KEY = 'babylon_recent_menu_v1';
+  var RECENT_MENU_MAX = 30;
+  function defaultPickerCat(group) { return normGroup(group) === '매점' ? RECENT_CAT : '전체'; }
+  /* localStorage: { "매점": ["메뉴명", ...], ... } — 앞이 가장 최근 */
+  function loadRecentMenuPref() {
+    var out = {};
+    try {
+      var raw = readStore(RECENT_MENU_KEY);
+      if (raw) {
+        var jj = JSON.parse(raw);
+        if (jj && typeof jj === 'object') {
+          Object.keys(jj).forEach(function (g) {
+            var arr = jj[g];
+            if (!arr || typeof arr.push !== 'function') return;
+            var clean = [];
+            for (var i = 0; i < arr.length && clean.length < RECENT_MENU_MAX; i++) {
+              var nm = String(arr[i] == null ? '' : arr[i]).trim();
+              if (nm && clean.indexOf(nm) < 0) clean.push(nm);
+            }
+            if (clean.length) out[normGroup(g)] = clean;
+          });
+        }
+      }
+    } catch (e) { out = {}; }
+    S.recentMenu = out;
+  }
+  function saveRecentMenuPref() {
+    try { writeStore(RECENT_MENU_KEY, JSON.stringify(S.recentMenu || {})); } catch (e) {}
+  }
+  /* 메뉴를 선택(장바구니에 담기)할 때마다 맨 앞으로 — 같은 메뉴는 하나만, 최대 30개 */
+  function recordRecentMenu(name) {
+    name = String(name == null ? '' : name).trim();
+    if (!name) return;
+    var m = menuOf(name);
+    var g = m ? normGroup(m.group) : '매점';
+    if (!S.recentMenu || typeof S.recentMenu !== 'object') S.recentMenu = {};
+    var list = (S.recentMenu[g] || []).slice();
+    var idx = list.indexOf(name);
+    if (idx >= 0) list.splice(idx, 1);
+    list.unshift(name);
+    if (list.length > RECENT_MENU_MAX) list = list.slice(0, RECENT_MENU_MAX);
+    S.recentMenu[g] = list;
+    saveRecentMenuPref();
+  }
+  /* 이 기기가 최근에 주문한 메뉴(서버 주문 이력 · 최신 row 우선) — 기기 최근 선택 뒤를 채운다 */
+  function orderRecentMenuNames(group) {
+    var g = normGroup(group);
+    var mine = String(S.deviceId || '');
+    var own = [];
+    for (var i = 0; i < S.orders.length; i++) {
+      var o = S.orders[i];
+      if (!o || o.row == null || isObiVoidOrder(o)) continue;
+      if (mine && String(o.orderedByDevice || '') !== mine) continue;
+      if (orderGroupOf(o) !== g) continue;
+      own.push(o);
+    }
+    own.sort(function (a, b) { return (Number(b.row) || 0) - (Number(a.row) || 0); });
+    var out = [];
+    for (var k = 0; k < own.length; k++) {
+      var nm = String(own[k].item == null ? '' : own[k].item).trim();
+      if (nm && out.indexOf(nm) < 0) out.push(nm);
+    }
+    return out;
+  }
+  /* 최근 탭 목록: ① 이 기기 최근 선택(localStorage, 최신순) ② 내 주문 이력(최신순) — 지금 메뉴에 있는 것만 */
+  function recentMenuNamesOf(group) {
+    var g = normGroup(group);
+    var out = [], seen = {};
+    function addFrom(arr) {
+      if (!arr) return;
+      for (var i = 0; i < arr.length && out.length < RECENT_MENU_MAX; i++) {
+        var nm = String(arr[i] == null ? '' : arr[i]).trim();
+        if (!nm || seen[nm]) continue;
+        var m = menuOf(nm);
+        if (!m || normGroup(m.group) !== g) continue;
+        if (S.menu.indexOf(m) < 0) continue; /* 숨김·삭제된 메뉴 제외 */
+        seen[nm] = true;
+        out.push(nm);
+      }
+    }
+    addFrom((S.recentMenu && S.recentMenu[g]) || []);
+    addFrom(orderRecentMenuNames(g));
+    return out;
+  }
+  /* 피커를 열 때 최근 목록 스냅샷 — 담는 동안 손가락 밑에서 타일 순서가 바뀌지 않게 고정 */
+  function snapshotPickerRecent() {
+    S.picker.recentNames = recentMenuNamesOf(S.picker.group);
+    S.picker.recentGroup = S.picker.group;
+  }
+
   function openPicker(group) {
     if (!S.current) return;
     S.picker.open = true;
     S.picker.group = normGroup(group);
-    S.picker.cat = '전체';
+    S.picker.cat = defaultPickerCat(S.picker.group); /* v26.2: 매점은 '최근'이 기본 탭 */
     S.picker.query = '';
     $('pSearch').value = '';
     $('pickerModal').classList.remove('hidden');
+    snapshotPickerRecent();
     try { history.pushState({ maejeom: 'picker' }, ''); } catch (e) {}
     renderPicker();
   }
@@ -7110,8 +7234,9 @@
       tabs[i].className = on ? 'on' : '';
     }
     $('pSearch').setAttribute('placeholder', groupLabel(S.picker.group) + ' 검색');
-    var cats = ['전체'].concat(menuCatsOf(S.picker.group));
-    if (cats.indexOf(S.picker.cat) < 0) S.picker.cat = '전체';
+    /* v26.2: 매점은 맨 앞에 '최근' 탭 — 최근 선택한 메뉴를 최신순으로 */
+    var cats = (S.picker.group === '매점' ? [RECENT_CAT] : []).concat(['전체'], menuCatsOf(S.picker.group));
+    if (cats.indexOf(S.picker.cat) < 0) S.picker.cat = defaultPickerCat(S.picker.group);
     var html = '';
     for (var c = 0; c < cats.length; c++) {
       html += '<button type="button" class="p-chip' + (cats[c] === S.picker.cat ? ' on' : '') + '" data-pchip="' + esc(cats[c]) + '">' + esc(cats[c]) + '</button>';
@@ -7138,7 +7263,7 @@
     if (!S.current) return;
     if (!canPerm('menu')) { toast('메뉴 관리는 매점사장님·관리자만 할 수 있어요' + (roleKey() === 'waiter' ? ' (스위치 OFF)' : '')); return; }
     var group = normGroup(S.picker.group);
-    var cat = (S.picker.cat && S.picker.cat !== '전체') ? S.picker.cat : '기타';
+    var cat = (S.picker.cat && S.picker.cat !== '전체' && S.picker.cat !== RECENT_CAT) ? S.picker.cat : '기타';
     if (menuCatsOf(group).indexOf(cat) < 0) cat = '기타';
     S.menuForm.open = true;
     S.menuForm.group = group;
@@ -7227,7 +7352,7 @@
     var name = cleanCatInput(inp ? inp.value : '');
     var group = normGroup(S.menuForm.group);
     if (!name) { toast('새 카테고리 이름을 입력해 주세요.'); return; }
-    if (name === '전체') { toast("'전체'는 쓸 수 없는 이름이에요."); return; }
+    if (name === '전체' || name === RECENT_CAT) { toast("'" + name + "'는 쓸 수 없는 이름이에요."); return; }
     if (menuCatsOf(group).indexOf(name) >= 0) {
       S.menuForm.cat = name;
       if (inp) inp.value = '';
@@ -7259,7 +7384,7 @@
     var name = cleanCatInput(inp ? inp.value : '');
     var group = normGroup(S.manage.group);
     if (!name) { toast('새 카테고리 이름을 입력해 주세요.'); return; }
-    if (name === '전체') { toast("'전체'는 쓸 수 없는 이름이에요."); return; }
+    if (name === '전체' || name === RECENT_CAT) { toast("'" + name + "'는 쓸 수 없는 이름이에요."); return; }
     if (menuCatsOf(group).indexOf(name) >= 0) { toast('이미 있는 카테고리예요 · ' + name); return; }
     if (S.manage.catBusy) return;
     S.manage.catBusy = true;
@@ -7286,7 +7411,7 @@
     var inp = $('mgCatEditInput');
     var to = cleanCatInput(inp ? inp.value : '');
     if (!to) { toast('새 카테고리 이름을 입력해 주세요.'); return; }
-    if (to === '전체') { toast("'전체'는 쓸 수 없는 이름이에요."); return; }
+    if (to === '전체' || to === RECENT_CAT) { toast("'" + to + "'는 쓸 수 없는 이름이에요."); return; }
     if (to === cat) { cancelCatRename(); return; }
     if (menuCatsOf(group).indexOf(to) >= 0) { toast('이미 같은 카테고리가 있어요: ' + to); return; }
     if (S.manage.catBusy) return;
@@ -7321,7 +7446,7 @@
       if (!res || !res.ok) { toast((res && res.error) ? res.error : '카테고리 삭제에 실패했어요'); return; }
       applyCatsResponse(group, res);
       if (S.manage.catEdit === cat) S.manage.catEdit = '';
-      if (S.picker.cat === cat) S.picker.cat = '전체';
+      if (S.picker.cat === cat) S.picker.cat = defaultPickerCat(S.picker.group);
       if (S.menuForm.cat === cat) S.menuForm.cat = '기타';
       resetManagePrices();
       renderManage();
@@ -7662,12 +7787,37 @@
   function renderPickerGrid() {
     if (!S.picker.open || !S.current) return;
     var q = S.picker.query.trim().toLowerCase();
-    var list = S.menu.filter(function (m) {
-      if (m.group !== S.picker.group) return false;
-      if (S.picker.cat !== '전체' && m.cat !== S.picker.cat) return false;
-      if (q && m.name.toLowerCase().indexOf(q) < 0) return false;
-      return true;
-    });
+    var pgroup = S.picker.group;
+    var isRecent = (S.picker.cat === RECENT_CAT);
+    var recentFallback = false;
+    var list;
+    if (isRecent) {
+      if (q) {
+        /* v26.2: '최근' 탭에서도 검색하면 매점 전체 메뉴에서 찾는다 */
+        list = S.menu.filter(function (m) {
+          return m.group === pgroup && m.name.toLowerCase().indexOf(q) >= 0;
+        });
+      } else {
+        var snapNames = (S.picker.recentGroup === pgroup && S.picker.recentNames) ? S.picker.recentNames : [];
+        list = [];
+        for (var sn = 0; sn < snapNames.length; sn++) {
+          var rm = menuOf(snapNames[sn]);
+          if (rm && normGroup(rm.group) === pgroup && S.menu.indexOf(rm) >= 0) list.push(rm);
+        }
+        if (!list.length) {
+          /* 아직 최근 선택 이력이 없으면 빈 화면 대신 전체 메뉴를 보여 준다 */
+          recentFallback = true;
+          list = S.menu.filter(function (m) { return m.group === pgroup; });
+        }
+      }
+    } else {
+      list = S.menu.filter(function (m) {
+        if (m.group !== pgroup) return false;
+        if (S.picker.cat !== '전체' && m.cat !== S.picker.cat) return false;
+        if (q && m.name.toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      });
+    }
     var target = S.current.key;
     /* v18: 피커의 수량은 '새로 담은 장바구니' 기준. 기존 저장 주문은 작게 '기존 N' 힌트만 보여 준다 */
     var counts = {};
@@ -7688,6 +7838,9 @@
       }
     } else {
       var html = '';
+      if (isRecent && !q) {
+        html += '<div class="pk-recent-note">' + (recentFallback ? '최근 선택한 메뉴가 없어요 · 전체 메뉴를 보여드려요' : '최근 선택한 메뉴 · 최신순') + '</div>';
+      }
       for (var i = 0; i < list.length; i++) {
         var m = list[i];
         var qty = counts[m.name] || 0;
@@ -8509,14 +8662,22 @@
     }
 
     el = t.closest('[data-pchip]');
-    if (el) { S.picker.cat = el.getAttribute('data-pchip'); renderPicker(); return; }
+    if (el) {
+      var pickedCat = el.getAttribute('data-pchip');
+      /* v26.2: '최근' 칩을 누르면 그 사이 담은 것까지 최신순으로 다시 읽는다 */
+      if (pickedCat === RECENT_CAT) snapshotPickerRecent();
+      S.picker.cat = pickedCat;
+      renderPicker();
+      return;
+    }
 
     el = t.closest('[data-ptab]');
     if (el) {
       var g = el.getAttribute('data-ptab');
       if (S.picker.group !== g) {
         S.picker.group = g;
-        S.picker.cat = '전체';
+        S.picker.cat = defaultPickerCat(g); /* v26.2: 매점 탭은 '최근' 기본 */
+        snapshotPickerRecent();
         renderPicker();
       }
       return;
@@ -8530,6 +8691,7 @@
     loadChatFabPrefs();
     loadCatSoundPref();
     loadFloorPrefs();
+    loadRecentMenuPref(); /* v26.2: 기기별 최근 선택한 메뉴 */
     loadDraftCart();
     loadTabPref(); // v24: 이 기기에서 마지막으로 보던 탭·주문상태 서브탭 복원
     S.deviceId = getDeviceId();
@@ -8711,6 +8873,7 @@
       orderStamp: orderStamp, orderDateStamp: orderDateStamp, orderWhoLine: orderWhoLine, carrierLabel: carrierLabel,
       fifthCardHtml: fifthCardHtml, fifthItemLine: fifthItemLine, fifthStampLine: fifthStampLine, fifthSoundBarHtml: fifthSoundBarHtml,
       toggleCatSound: toggleCatSound, catSoundOn: catSoundOn, loadCatSoundPref: loadCatSoundPref, fifthCatsOf: fifthCatsOf,
+      /* v26.2 */ normalizeCatSound: normalizeCatSound, FIFTH_CAT_KEYS: FIFTH_CAT_KEYS,
       checkWaitReminders: checkWaitReminders, doneElapsedMin_: doneElapsedMin_, waitRemindKey_: waitRemindKey_,
       checkPrepReminders: checkPrepReminders, prepElapsedMin_: prepElapsedMin_, prepRemindKey_: prepRemindKey_, completeAlertRow: completeAlertRow,
       clearWaitRemindForRow_: clearWaitRemindForRow_,
@@ -8772,7 +8935,12 @@
       reconcilePendingHallChoice: reconcilePendingHallChoice, PENDING_HALL_TTL_MS: PENDING_HALL_TTL_MS,
       markPendingRoomOp: markPendingRoomOp, clearPendingRoomOp: clearPendingRoomOp,
       reconcilePendingRoomOps: reconcilePendingRoomOps, PENDING_ROOM_TTL_MS: PENDING_ROOM_TTL_MS,
-      chatPanelOpenNow: chatPanelOpenNow, syncChatPanel: syncChatPanel, closeChatPanel: closeChatPanel, chatPanelHtml: chatPanelHtml
+      chatPanelOpenNow: chatPanelOpenNow, syncChatPanel: syncChatPanel, closeChatPanel: closeChatPanel, chatPanelHtml: chatPanelHtml,
+      /* v26.2 */
+      RECENT_CAT: RECENT_CAT, RECENT_MENU_KEY: RECENT_MENU_KEY, RECENT_MENU_MAX: RECENT_MENU_MAX,
+      defaultPickerCat: defaultPickerCat, loadRecentMenuPref: loadRecentMenuPref, saveRecentMenuPref: saveRecentMenuPref,
+      recordRecentMenu: recordRecentMenu, recentMenuNamesOf: recentMenuNamesOf, orderRecentMenuNames: orderRecentMenuNames,
+      snapshotPickerRecent: snapshotPickerRecent
     };
   }
 
